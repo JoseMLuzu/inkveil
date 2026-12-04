@@ -1,0 +1,39 @@
+import { resolve } from "node:path";
+import { build } from "esbuild";
+import { readFile, writeFile, unlink } from "node:fs/promises";
+// Copia auxiliar autónoma para probar donde no se pueden abrir puertos locales.
+await build({
+  entryPoints: ["src/main.ts"],
+  bundle: true,
+  format: "iife",
+  outfile: "dist/file-preview.js",
+  minify: true,
+  loader: { ".png": "dataurl", ".jpg": "dataurl" },
+  plugins: [
+    {
+      name: "inline-game-sprites",
+      setup(build) {
+        build.onResolve(
+          {
+            filter:
+              /^\/assets\/(player|weapons|vfx|enemies|enemy-attacks|arena|intro|menu|pickups)\/.*\.(?:png|jpg)\?url$/,
+          },
+          ({ path }) => ({
+            path: resolve("public", path.slice(1, -4)),
+          }),
+        );
+      },
+    },
+  ],
+});
+const js = await readFile("dist/file-preview.js", "utf8"),
+  css = await readFile("dist/file-preview.css", "utf8");
+await writeFile(
+  "dist/jugar.html",
+  `<!doctype html><html lang="es"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Última Luz · Vista local</title><style>${css}</style><body><canvas id="game" aria-label="Arena El Archivo Olvidado"></canvas><div id="ui"></div><script>${js.replaceAll("</script", "<\\/script")}</script></body></html>`,
+);
+
+await Promise.all([
+  unlink("dist/file-preview.js"),
+  unlink("dist/file-preview.css"),
+]);
