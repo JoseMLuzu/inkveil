@@ -1,0 +1,28 @@
+import { C, clamp } from "./config";
+import { moveAroundStacks } from "./archive-layout";
+export const makePlayer = () => ({
+  x: 0,
+  z: 0,
+  hp: C.health,
+  maxHp: C.health,
+  flame: 75,
+  invincible: 0,
+});
+export type Player = ReturnType<typeof makePlayer>;
+export const power = (flame: number) => 0.65 + (0.75 * flame) / 100;
+export function updatePlayer(
+  p: Player,
+  dt: number,
+  axis: { x: number; z: number },
+) {
+  const n = Math.max(1, Math.hypot(axis.x, axis.z));
+  moveAroundStacks(
+    p,
+    (axis.x / n) * C.speed * dt,
+    (axis.z / n) * C.speed * dt,
+    0.32,
+    C.arena - 1,
+  );
+  p.invincible = Math.max(0, p.invincible - dt);
+  p.flame = clamp(p.flame + (p.flame < 16 ? 2.2 : -C.flameDrain) * dt, 0, 100);
+}
