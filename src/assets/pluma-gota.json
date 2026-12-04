@@ -1,0 +1,140 @@
+{
+  "duration": 4.3,
+  "quill": {
+    "file": "assets/pluma.png",
+    "size": [
+      1312,
+      1199
+    ],
+    "nibPivot": [
+      115,
+      1125
+    ],
+    "downwardRotationRad": -0.814
+  },
+  "dropFrames": [
+    {
+      "frame": 0,
+      "sourceRect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "trimBox": [
+        199,
+        140,
+        316,
+        312
+      ],
+      "export": "frames/gota-0.png"
+    },
+    {
+      "frame": 1,
+      "sourceRect": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "trimBox": [
+        198,
+        116,
+        315,
+        375
+      ],
+      "export": "frames/gota-1.png"
+    },
+    {
+      "frame": 2,
+      "sourceRect": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "trimBox": [
+        202,
+        178,
+        316,
+        409
+      ],
+      "export": "frames/gota-2.png"
+    },
+    {
+      "frame": 3,
+      "sourceRect": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "trimBox": [
+        203,
+        92,
+        317,
+        425
+      ],
+      "export": "frames/gota-3.png"
+    },
+    {
+      "frame": 4,
+      "sourceRect": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "trimBox": [
+        70,
+        315,
+        433,
+        446
+      ],
+      "export": "frames/gota-4.png"
+    },
+    {
+      "frame": 5,
+      "sourceRect": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "trimBox": [
+        66,
+        361,
+        437,
+        450
+      ],
+      "export": "frames/gota-5.png"
+    }
+  ],
+  "timeline": {
+    "entry": [
+      0,
+      0.95
+    ],
+    "tipDown": [
+      0.85,
+      1.55
+    ],
+    "bead": [
+      1.55,
+      1.95
+    ],
+    "fall": [
+      1.95,
+      2.55
+    ],
+    "impact": [
+      2.55,
+      2.85
+    ],
+    "retreat": [
+      2.6,
+      3.5
+    ]
+  },
+  "note": "Canvas demo coordinates, adapt to game camera. Quill is transformed by code; drop has six authored frames."
+}
