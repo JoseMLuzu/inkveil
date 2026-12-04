@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { build } from "esbuild";
 import { readFile, writeFile, unlink } from "node:fs/promises";
-// Copia auxiliar autónoma para probar donde no se pueden abrir puertos locales.
+// Build a standalone preview for environments where local ports are unavailable.
 await build({
   entryPoints: ["src/main.ts"],
   bundle: true,

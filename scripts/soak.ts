@@ -16,8 +16,8 @@ let maxEnemies = 0,
   choices = 0;
 const samples: number[] = [];
 const started = performance.now();
-// Esta prueba de resistencia fuerza invulnerabilidad: comprueba el ciclo completo,
-// no demuestra el equilibrio, la jugabilidad ni los FPS del renderizado.
+// This soak test forces invulnerability to exercise the full run.
+// Balance, playability, and rendered frame rates require browser playtesting.
 while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
   if (g.state === "cards") {
     const priorities = [
