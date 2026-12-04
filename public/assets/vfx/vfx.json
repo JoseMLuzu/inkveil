@@ -1,0 +1,79 @@
+{
+  "order": "row-major-top-left",
+  "assets": [
+    {
+      "id": "katana-corte",
+      "name": "Corte de tinta",
+      "image": "katana-corte.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "id": "brocha-brochazo",
+      "name": "Brochazo",
+      "image": "brocha-brochazo.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "id": "sello-impresion",
+      "name": "Impresión del sello",
+      "image": "sello-impresion.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "id": "tintero-salpicadura",
+      "name": "Salpicadura",
+      "image": "tintero-salpicadura.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "id": "pistolas-yin-yang",
+      "name": "Proyectiles yin-yang",
+      "image": "pistolas-yin-yang.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 12,
+      "loop": true,
+      "regions": {
+        "black": {
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 256
+        },
+        "white": {
+          "x": 0,
+          "y": 256,
+          "width": 512,
+          "height": 256
+        }
+      }
+    }
+  ]
+}
