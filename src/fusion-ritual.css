@@ -1,0 +1,314 @@
+.ritual-overlay {
+  position: fixed;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  background: none;
+}
+.ritual-stage {
+  --ritual-time: 0s;
+  --focus-x: 50%;
+  --focus-y: 56%;
+  --stage-width: min(88vw, 790px);
+  --ink-pool: #733950;
+  --ritual-gold: #f2c680;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  color: #f9e7c5;
+  text-align: center;
+}
+.ritual-stage[data-motion="bow"] { --ink-pool: #8d5a41; --ritual-gold: #ffd482; }
+.ritual-stage:is([data-motion="blades"], [data-motion="rings"]) { --ink-pool: #654974; --ritual-gold: #f2cbe1; }
+.ritual-stage[data-motion="stamp"] { --ink-pool: #903e4b; }
+.ritual-stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 60% 65% at var(--focus-x) var(--focus-y),
+    #2110160c 1%, #26151d38 21%, #21141cbd 63%, #100e15f7 100%);
+  content: "";
+}
+.ritual-footlight {
+  position: absolute;
+  left: var(--focus-x);
+  top: var(--focus-y);
+  width: clamp(115px, 16vw, 260px);
+  height: clamp(27px, 4vh, 57px);
+  border: 1px solid #ffe0a2bd;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ffdb9733 8%, #ffce684b 41%, #7d324caf 64%, transparent 73%);
+  box-shadow: 0 0 28px #f4af5c48, inset 0 0 14px #ebbc8a51;
+  animation: ritual-footlight var(--ritual-duration) linear both paused;
+}
+.ritual-table {
+  position: absolute;
+  container-type: inline-size;
+  left: clamp(calc(var(--stage-width) / 2), var(--focus-x), calc(100% - var(--stage-width) / 2));
+  bottom: max(26dvh, calc(100% - var(--focus-y) + 4dvh));
+  width: var(--stage-width);
+  height: clamp(140px, 48dvh, 440px);
+  transform: translateX(-50%);
+  isolation: isolate;
+}
+.ritual-ingredient { position: absolute; inset: 0; }
+.ritual-left { --from: -28cqi; --pull: -13cqi; --ink-edge: #87586c; --ink-wet: #3f1e3a; --lean: -14deg; }
+.ritual-right { --from: 28cqi; --pull: 13cqi; --ink-edge: #d5af8c; --ink-wet: #653642; --lean: 14deg; }
+.ritual-source {
+  position: absolute;
+  inset: 13% auto auto calc(50% + var(--from));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  width: 41%;
+  height: 82%;
+  font: 690 clamp(12px, 2.55cqi, 23px) / 1.1 var(--display);
+  text-shadow: 0 2px 6px #150d16, 0 1px 3px #150d16;
+  animation: ritual-dissolve var(--ritual-duration) linear both paused;
+}
+.ritual-source > span:last-child { padding: 5px; }
+.ritual-source .weapon-portrait { filter: drop-shadow(0 6px 9px #120915dc) drop-shadow(0 0 7px #e8a78572); }
+.ritual-ink {
+  position: absolute;
+  inset: auto auto 15% 50%;
+  width: 36%;
+  height: 50%;
+  border-radius: 45% 54% 46% 53%;
+  background:
+    radial-gradient(ellipse at 40% 40%, #ffe5acb2 0 1%, #dda8977d 3%, transparent 17%),
+    radial-gradient(ellipse at 65% 66%, #dd95aa9a 0 1%, transparent 29%),
+    radial-gradient(ellipse, #1b0e1c 11%, var(--ink-wet) 58%, var(--ink-edge) 66%, #20101b18 77%);
+  clip-path: polygon(1% 43%, 8% 39%, 15% 24%, 23% 20%, 31% 8%, 44% 15%, 54% 3%, 69% 16%, 79% 15%, 89% 33%, 100% 42%, 91% 54%, 98% 64%, 86% 70%, 79% 85%, 66% 78%, 56% 94%, 44% 85%, 31% 92%, 27% 77%, 13% 72%, 9% 58%, 2% 53%);
+  animation: ritual-pull var(--ritual-duration) linear both paused;
+}
+.ritual-center {
+  position: absolute;
+  inset: 47% auto auto 50%;
+  width: 52%;
+  height: 37%;
+  border-radius: 48% 51% 45% 50%;
+  background:
+    conic-gradient(from 15deg, #b681755a, transparent 11%, #c18d811c 29%, #eed5a463 41%, transparent 65%, #a96c856b 83%, #b681755a),
+    radial-gradient(ellipse at 52% 62%, #21101e 13%, var(--ink-pool) 61%, transparent 74%);
+  border: 1px solid #d98c8673;
+  box-shadow: inset 0 0 0 5px #31182563, 0 0 28px #371b2a8f;
+  animation: ritual-merge var(--ritual-duration) linear both paused;
+}
+.ritual-aura {
+  position: absolute;
+  inset: -3% 7% 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 49%, #ffdf992d 0%, #e5914f40 19%, #cc72532e 47%, transparent 68%),
+    repeating-conic-gradient(from 8deg at 50% 48%, #ffdca724 0 2deg, transparent 4deg 18deg);
+  mask-image: radial-gradient(ellipse, #000 18%, #000d 48%, transparent 73%);
+  animation: ritual-halo var(--ritual-duration) linear both paused;
+}
+.ritual-aura i, .ritual-aura b {
+  position: absolute;
+  width: min(69%, 420px);
+  height: 81%;
+  border: 3px double var(--ritual-gold);
+  border-radius: 49% 53% 47% 51%;
+  box-shadow: 0 0 22px #f0a95555, inset 0 0 18px #f0a95544;
+  transform: rotate(-12deg);
+}
+.ritual-aura b {
+  width: min(58%, 345px);
+  height: 89%;
+  border-width: 1px;
+  border-style: dashed;
+  opacity: .68;
+  transform: rotate(20deg);
+}
+.ritual-art {
+  position: absolute;
+  inset: -8% 2% 0;
+  animation: ritual-emerge var(--ritual-duration) linear both paused;
+}
+.ritual-art > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ritual-art-hero { opacity: calc(.28 + .72 * var(--portrait-mix, 1)); }
+.ritual-art-echo { opacity: calc(1 - var(--portrait-mix, 1)); }
+.ritual-art .weapon-portrait {
+  height: min(100%, 85cqi);
+  filter: drop-shadow(0 9px 10px #190c18b8) drop-shadow(0 0 13px #ffca73b8);
+}
+.ritual-drops, .ritual-showcase { position: absolute; inset: 0; pointer-events: none; }
+.ritual-drops i {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: calc(var(--drop) * 1.8);
+  height: var(--drop);
+  border-radius: 7px 60% 64% 54%;
+  background: radial-gradient(ellipse at 72% 28%, #fff0c5 0%, #ad6886 20%, #361327 49% 100%);
+  box-shadow: 0 1px 4px #140913ae;
+  animation: ritual-splash var(--ritual-duration) linear both paused;
+}
+.ritual-showcase i { position: absolute; top: 49%; left: 50%; }
+.showcase-arrow {
+  width: clamp(32px, 13cqi, 104px);
+  height: clamp(7px, 2.9cqi, 18px);
+  border: 1px solid #e4aa7b;
+  background: linear-gradient(0deg, #411c31, #1d1020 42%, #e2a77d 57%, #35162d 75%);
+  clip-path: polygon(0 45%, 67% 33%, 71% 1%, 100% 50%, 71% 99%, 66% 67%, 0 56%);
+  animation: ritual-arrow-burst var(--ritual-duration) linear both paused;
+}
+.showcase-arrow:nth-child(even) { background: linear-gradient(0deg, #916050, #ffdb9e 46%, #fff7d4 62%, #a56c60 82%); }
+.showcase-arrow.showcase-launch { animation-name: ritual-arrow-launch; width: clamp(47px, 15cqi, 120px); }
+.showcase-slash {
+  width: 66cqi;
+  height: 26cqi;
+  border-radius: 51%;
+  border: solid transparent;
+  border-width: 8px 3px clamp(9px, 2.3cqi, 17px);
+  border-bottom-color: #fff0cbcd;
+  border-left-color: #48213c;
+  box-shadow: 0 6px 8px -2px #2b1028b7;
+  animation: ritual-blade-trace var(--ritual-duration) linear both paused;
+}
+.showcase-slash:nth-child(2) { border-bottom-color: #ddafb4dd; }
+.ritual-result {
+  position: absolute;
+  inset: auto 8px clamp(59px, 11dvh, 102px);
+  margin: auto;
+  width: min(calc(100% - 20px), 740px);
+  animation: ritual-inscription var(--ritual-duration) linear both paused;
+}
+.ritual-result::before {
+  position: absolute;
+  inset: -12px -10px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #23121dbd 16%, #2415215e 48%, transparent 73%);
+  content: "";
+}
+.ritual-result h1 {
+  margin: 3px 0 5px;
+  color: #ffebc3;
+  font: italic 740 clamp(32px, 7vw, 77px) / .97 var(--display);
+  letter-spacing: -.037em;
+  text-wrap: balance;
+  text-shadow: 0 2px 2px #2e1520, 0 5px 12px #180c16, 0 8px 30px #160d14;
+}
+.ritual-result p {
+  margin: 6px auto 0;
+  max-width: 560px;
+  color: #f3dec0;
+  font: 570 clamp(14px, 2.35vw, 22px) / 1.18 var(--display);
+  text-wrap: balance;
+  text-shadow: 0 2px 7px #160d14;
+}
+.ritual-seal {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: var(--ritual-gold);
+  font-size: 15px;
+}
+.ritual-seal::before, .ritual-seal::after {
+  width: min(16%, 100px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ritual-gold));
+  content: "";
+}
+.ritual-seal::after { transform: scaleX(-1); }
+.ritual-continue.book-control {
+  position: absolute;
+  bottom: max(13px, 3dvh);
+  left: 50%;
+  padding-inline: 16px;
+  transform: translateX(-50%);
+  border-color: #cca07c97;
+  background: var(--dark-leather);
+  color: #f4e1c5;
+  box-shadow: inset 0 0 0 2px #291b2370;
+  white-space: nowrap;
+}
+.ritual-stage[data-phase="revealed"] .ritual-continue { background: var(--seal-paint); }
+
+.ritual-stage :is(.ritual-footlight, .ritual-source, .ritual-ink, .ritual-center, .ritual-aura, .ritual-art, .ritual-drops i, .ritual-showcase i, .ritual-result) {
+  animation-delay: calc(-1 * var(--ritual-time));
+}
+@keyframes ritual-footlight {
+  0% { opacity: .08; transform: translate(-50%, -50%) scale(.64); }
+  22% { opacity: .8; transform: translate(-50%, -50%) scale(1); }
+  46% { opacity: .92; transform: translate(-50%, -50%) scale(1.3); }
+  83% { opacity: .65; transform: translate(-50%, -50%) scale(1.04); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.8); }
+}
+@keyframes ritual-dissolve {
+  0% { opacity: .3; transform: translate(-50%, 66%) scale(.32) rotate(var(--lean)); clip-path: polygon(0 0,100% 0,100% 100%,78% 100%,56% 100%,37% 100%,13% 100%,0 100%); }
+  13% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0deg); clip-path: polygon(0 0,100% 0,100% 100%,78% 100%,56% 100%,37% 100%,13% 100%,0 100%); }
+  20% { opacity: 1; transform: translate(-50%, -7%) scale(.98) rotate(var(--lean)); clip-path: polygon(0 0,100% 0,100% 100%,78% 100%,56% 100%,37% 100%,13% 100%,0 100%); }
+  28% { opacity: .84; transform: translate(-50%, 8%) scale(.89); clip-path: polygon(0 0,100% 0,100% 58%,78% 69%,56% 55%,37% 72%,13% 54%,0 52%); }
+  36%, 100% { opacity: 0; transform: translate(-50%, 33%) scale(.62, .42); clip-path: polygon(0 19%,100% 19%,100% 43%,78% 55%,56% 35%,37% 56%,13% 32%,0 37%); }
+}
+@keyframes ritual-pull {
+  0%, 18% { opacity: 0; transform: translateX(calc(-50% + var(--from))) scale(.29, .41); }
+  26% { opacity: 1; transform: translateX(calc(-50% + var(--from))) scale(.78, .74); }
+  33% { opacity: .97; transform: translateX(calc(-50% + var(--pull))) scale(1.47, .44); }
+  41% { opacity: .92; transform: translateX(-50%) scale(1.44, .81); }
+  50%, 100% { opacity: 0; transform: translateX(-50%) scale(.74, .47); }
+}
+@keyframes ritual-merge {
+  0%, 32% { opacity: 0; transform: translateX(-50%) scale(.2, .35); }
+  40% { opacity: .94; transform: translateX(-50%) scale(1.12, .74) rotate(-7deg); }
+  45% { opacity: .96; transform: translateX(-50%) scale(1.27, .83) rotate(5deg); }
+  61%, 100% { opacity: .28; transform: translateX(-50%) scale(1.42, .87) rotate(22deg); }
+}
+@keyframes ritual-halo {
+  0%, 38% { opacity: 0; transform: scale(.43) rotate(-13deg); }
+  49% { opacity: 1; transform: scale(1.24) rotate(-5deg); }
+  58% { opacity: .87; transform: scale(1.16) rotate(4deg); }
+  68% { opacity: .95; transform: scale(1.22) rotate(10deg); }
+  85% { opacity: .62; transform: scale(1.09) rotate(15deg); }
+  100% { opacity: 0; transform: scale(.93) rotate(22deg); }
+}
+@keyframes ritual-splash {
+  0%, 36% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)) scale(.4); }
+  43% { opacity: .96; transform: translate(calc(-50% + var(--x) * .48), calc(-50% + var(--y) * .44 - 33px)) rotate(var(--angle)) scale(1.6, .78); }
+  57% { opacity: .86; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--angle)) scale(.98, .64); }
+  79%, 100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.13), calc(-50% + var(--y) + 27px)) rotate(var(--angle)) scale(.67, .32); }
+}
+@keyframes ritual-emerge {
+  0%, 38% { opacity: 0; transform: translateY(21%) scale(.36, .24) rotate(-9deg); }
+  46% { opacity: .96; transform: translateY(-2%) scale(1.09) rotate(2deg); }
+  52% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  64% { opacity: 1; transform: translateY(-2%) scale(1.08) rotate(-3deg); }
+  76% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  89% { opacity: 1; transform: translateY(-1%) scale(1); }
+  100% { opacity: .11; transform: translateY(7%) scale(.93); }
+}
+@keyframes ritual-arrow-launch {
+  0%, 53% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(3cqi) scale(.43); }
+  57% { opacity: .94; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(15cqi) scale(1.03); }
+  62%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(43cqi) scale(1.15, .73); }
+}
+@keyframes ritual-arrow-burst {
+  0%, 62% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(4cqi) scale(.56); }
+  67% { opacity: .94; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(28cqi) scale(1.06); }
+  74%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(47cqi) scale(1.17, .72); }
+}
+@keyframes ritual-blade-trace {
+  0%, 56% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--turn) - .4rad)) scale(.58, .27); }
+  63% { opacity: .91; transform: translate(-50%, -50%) rotate(var(--turn)) scale(1.04, .58); }
+  72%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--turn) + .23rad)) scale(1.1, .33); }
+}
+@keyframes ritual-inscription {
+  0%, 41% { opacity: 0; transform: translateY(13px); }
+  51%, 91% { opacity: 1; transform: translateY(0); }
+  100% { opacity: .14; transform: translateY(5px); }
+}
+@media (max-width: 480px) {
+  .ritual-stage { --stage-width: min(96vw, 470px); }
+  .ritual-table { height: clamp(145px, 43dvh, 285px); }
+  .ritual-source { width: 44%; }
+  .ritual-result { bottom: max(65px, 11dvh); }
+}
