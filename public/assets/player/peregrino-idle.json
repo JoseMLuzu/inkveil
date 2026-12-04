@@ -1,0 +1,17 @@
+{
+  "image": "peregrino-idle.png",
+  "width": 1086,
+  "height": 1448,
+  "aspectRatio": 0.75,
+  "anchor": {
+    "x": 0.469153,
+    "y": 0.037983,
+    "origin": "bottom-left",
+    "description": "Punto de apoyo aproximado de las suelas; coordenadas normalizadas para THREE.Sprite.center"
+  },
+  "pose": "front-idle",
+  "animated": false,
+  "background": "transparent",
+  "artStyle": "hand-drawn",
+  "notes": "Llama, herida y bufanda forman parte de la misma imagen; no son capas independientes."
+}
