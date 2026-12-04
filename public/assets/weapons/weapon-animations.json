@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "style": "hand-drawn stop-motion",
+  "order": "row-major-top-left",
+  "assets": [
+    {
+      "id": "katana-de-tinta",
+      "name": "Katana de tinta",
+      "image": "katana-de-tinta-anim.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 6,
+      "fps": 6,
+      "loopPreview": true,
+      "motion": "Preparación, corte y recuperación",
+      "suggestedEventFrames": [
+        2,
+        3
+      ],
+      "anchorCalibrated": false
+    },
+    {
+      "id": "pistolas-duales",
+      "name": "Pistolas duales",
+      "image": "pistolas-duales-anim.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 6,
+      "fps": 6,
+      "loopPreview": true,
+      "motion": "Impulsos alternos y retorno",
+      "suggestedEventFrames": [
+        1,
+        3
+      ],
+      "anchorCalibrated": false
+    },
+    {
+      "id": "brocha-del-autor",
+      "name": "Brocha del autor",
+      "image": "brocha-del-autor-anim.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 6,
+      "fps": 6,
+      "loopPreview": true,
+      "motion": "Preparación, brochazo y regreso",
+      "suggestedEventFrames": [
+        3
+      ],
+      "anchorCalibrated": false
+    },
+    {
+      "id": "tintero-encadenado",
+      "name": "Tintero encadenado",
+      "image": "tintero-encadenado-anim.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 6,
+      "fps": 6,
+      "loopPreview": true,
+      "motion": "Balanceo, oleaje y goteo",
+      "suggestedEventFrames": [
+        3
+      ],
+      "anchorCalibrated": false
+    },
+    {
+      "id": "sello-de-sentencia",
+      "name": "Sello de sentencia",
+      "image": "sello-de-sentencia-anim.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frameCount": 6,
+      "fps": 6,
+      "loopPreview": true,
+      "motion": "Elevación, estampado y rebote",
+      "suggestedEventFrames": [
+        3
+      ],
+      "anchorCalibrated": false
+    }
+  ]
+}
