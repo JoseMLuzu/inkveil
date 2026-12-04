@@ -1,0 +1,54 @@
+{
+  "formation": {
+    "file": "formacion/gota-a-flecha.png",
+    "columns": 3,
+    "rows": 2,
+    "frameSize": [512, 512],
+    "frames": 6,
+    "tailAnchor": [60, 256],
+    "baseChargeSeconds": 0.64,
+    "secondArrowFormationSeconds": 0.18,
+    "tipAnchor": [482, 258]
+  },
+  "bows": {
+    "atlas": "assets/arcos-vacios-atlas.png",
+    "columns": 3,
+    "rows": 2,
+    "cells": [512, 512],
+    "levels": 5,
+    "lastCell": "unused",
+    "models": [
+      {
+        "file": "bow-1.png",
+        "size": [293, 449],
+        "string": [0.518, 0.5]
+      },
+      {
+        "file": "bow-2.png",
+        "size": [303, 453],
+        "string": [0.574, 0.5]
+      },
+      {
+        "file": "bow-3.png",
+        "size": [335, 457],
+        "string": [0.575, 0.5]
+      },
+      {
+        "file": "bow-4.png",
+        "size": [349, 460],
+        "string": [0.551, 0.5]
+      },
+      {
+        "file": "bow-5.png",
+        "size": [349, 475],
+        "string": [0.58, 0.5]
+      }
+    ]
+  },
+  "arrow": {
+    "file": "flecha-tinta-viva.png",
+    "size": [436, 61],
+    "tip": [434, 30]
+  },
+  "note": "Sprite formation and runtime transforms; no wooden shaft or feather fletching. Actual hit effects reused."
+}
