@@ -1,0 +1,133 @@
+{
+  "bow": [
+    {
+      "level": 1,
+      "file": "assets/bow-1.png",
+      "size": [
+        389,
+        597
+      ],
+      "sourceX": [
+        0,
+        430
+      ]
+    },
+    {
+      "level": 2,
+      "file": "assets/bow-2.png",
+      "size": [
+        398,
+        598
+      ],
+      "sourceX": [
+        430,
+        840
+      ]
+    },
+    {
+      "level": 3,
+      "file": "assets/bow-3.png",
+      "size": [
+        415,
+        606
+      ],
+      "sourceX": [
+        840,
+        1255
+      ]
+    },
+    {
+      "level": 4,
+      "file": "assets/bow-4.png",
+      "size": [
+        410,
+        584
+      ],
+      "sourceX": [
+        1255,
+        1665
+      ]
+    },
+    {
+      "level": 5,
+      "file": "assets/bow-5.png",
+      "size": [
+        505,
+        663
+      ],
+      "sourceX": [
+        1665,
+        2172
+      ]
+    }
+  ],
+  "disc": [
+    {
+      "level": 1,
+      "file": "assets/disc-1.png",
+      "size": [
+        265,
+        284
+      ],
+      "sourceX": [
+        0,
+        330
+      ]
+    },
+    {
+      "level": 2,
+      "file": "assets/disc-2.png",
+      "size": [
+        345,
+        346
+      ],
+      "sourceX": [
+        330,
+        720
+      ]
+    },
+    {
+      "level": 3,
+      "file": "assets/disc-3.png",
+      "size": [
+        378,
+        397
+      ],
+      "sourceX": [
+        720,
+        1140
+      ]
+    },
+    {
+      "level": 4,
+      "file": "assets/disc-4.png",
+      "size": [
+        449,
+        465
+      ],
+      "sourceX": [
+        1140,
+        1620
+      ]
+    },
+    {
+      "level": 5,
+      "file": "assets/disc-5.png",
+      "size": [
+        508,
+        539
+      ],
+      "sourceX": [
+        1620,
+        2172
+      ]
+    }
+  ],
+  "arrow": {
+    "file": "assets/arrow.png",
+    "size": [
+      2083,
+      330
+    ]
+  }
+}
