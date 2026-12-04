@@ -1,0 +1,43 @@
+{
+  "columns": 3,
+  "rows": 2,
+  "frameSize": [
+    512,
+    512
+  ],
+  "frameCount": 6,
+  "frameDurationMs": 50,
+  "loop": false,
+  "durationMs": 300,
+  "arrowPivots": [
+    [
+      256,
+      256
+    ],
+    [
+      175,
+      256
+    ],
+    [
+      150,
+      256
+    ],
+    [
+      130,
+      260
+    ],
+    [
+      180,
+      256
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "discPivot": [
+    256,
+    256
+  ],
+  "trigger": "confirmed hit, once per hit; never every frame"
+}
