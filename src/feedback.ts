@@ -1,0 +1,65 @@
+export type CueKind =
+  | "hit"
+  | "ink-hit"
+  | "impact"
+  | "death"
+  | "boss"
+  | "pickup"
+  | "hurt"
+  | "burst";
+
+export interface CombatCue {
+  kind: CueKind;
+  x: number;
+  z: number;
+  at: number;
+  amount: number;
+  seed: number;
+}
+
+export const weaponFeedback = {
+  heavyDamage: 50,
+  damageForFullImpact: 145,
+  impactGap: 0.09,
+  shakeDuration: 0.16,
+  markDuration: 0.34,
+};
+
+export class CombatFeedback {
+  readonly cues: CombatCue[] = [];
+  private sequence = 0;
+  private lastImpact?: CombatCue;
+
+  emit(kind: CueKind, x: number, z: number, at: number, amount = 0) {
+    if (this.cues.length >= 64) {
+      const preserve = this.cues[0] === this.lastImpact &&
+        at - this.cues[0].at < weaponFeedback.markDuration;
+      this.cues.splice(preserve ? 1 : 0, 1);
+    }
+    const cue = { kind, x, z, at, amount, seed: ++this.sequence };
+    this.cues.push(cue);
+    return cue;
+  }
+
+  impact(x: number, z: number, at: number, strength: number) {
+    const last = this.lastImpact;
+    if (last && at - last.at < weaponFeedback.impactGap) {
+      // La fusión puede reforzar un golpe del mismo paso sin apilar sacudidas.
+      if (at === last.at && strength > last.amount) Object.assign(last, { x, z, amount: strength });
+      return;
+    }
+    this.lastImpact = this.emit("impact", x, z, at, strength);
+  }
+
+  expire(now: number) {
+    let count = 0;
+    while (count < this.cues.length && now - this.cues[count].at > 0.68)
+      count++;
+    if (count) this.cues.splice(0, count);
+  }
+
+  clear() {
+    this.cues.length = 0;
+    this.lastImpact = undefined;
+  }
+}
