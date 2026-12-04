@@ -1,0 +1,27 @@
+{
+  "purpose": "SIMULATION ONLY — forced invulnerability",
+  "state": "won",
+  "time": 480.01666666655876,
+  "kills": 3029,
+  "level": 68,
+  "choices": 67,
+  "steps": 28801,
+  "bossSpawned": true,
+  "bossDead": true,
+  "evolved": [
+    "cone",
+    "spark",
+    "orbit"
+  ],
+  "peaks": {
+    "enemies": 80,
+    "shots": 68,
+    "pickups": 147
+  },
+  "simulationStepMs": {
+    "median": 0.011249999999989768,
+    "p99": 0.044125000000008185,
+    "max": 0.38204200000001265
+  },
+  "wallMs": 378.116583
+}
