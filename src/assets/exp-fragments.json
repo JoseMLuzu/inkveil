@@ -1,0 +1,32 @@
+{
+  "assets": [
+    {
+      "id": "trazo",
+      "file": "exp-trazo.png",
+      "size": [
+        341,
+        327
+      ],
+      "tier": 1
+    },
+    {
+      "id": "palabra",
+      "file": "exp-palabra.png",
+      "size": [
+        507,
+        447
+      ],
+      "tier": 2
+    },
+    {
+      "id": "recuerdo",
+      "file": "exp-recuerdo.png",
+      "size": [
+        520,
+        528
+      ],
+      "tier": 3
+    }
+  ],
+  "note": "Concept art exported as separate PNGs; adapt scale and simplify details for small gameplay pickups. XP amounts not yet assigned."
+}
