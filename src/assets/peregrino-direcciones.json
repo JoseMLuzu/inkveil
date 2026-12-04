@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "frameSize": [512, 512],
+  "sheetSize": [1536, 1024],
+  "columns": 3,
+  "rows": 2,
+  "frames": 6,
+  "frameDurationMs": 88,
+  "anchor": [0.5, 0.94],
+  "directions": {
+    "down": {
+      "sheet": "assets/walk-front.png",
+      "flipX": false
+    },
+    "up": {
+      "sheet": "assets/walk-back.png",
+      "flipX": false
+    },
+    "left": {
+      "sheet": "assets/walk-side.png",
+      "flipX": false
+    },
+    "right": {
+      "sheet": "assets/walk-side.png",
+      "flipX": true
+    }
+  },
+  "note": "Authored illustrated cycles; alignment and animation speed may need calibration at final game size. Right is mirrored, including scarf and badges."
+}

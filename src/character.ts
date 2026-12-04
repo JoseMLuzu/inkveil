@@ -1,0 +1,316 @@
+import * as T from "three";
+import frontUrl from "/assets/player/direcciones/walk-front.png?url";
+import sideUrl from "/assets/player/direcciones/walk-side.png?url";
+import backUrl from "/assets/player/direcciones/walk-back.png?url";
+import idleUrl from "/assets/player/direcciones/idle-poses.png?url";
+import { preloadImage } from "./image-preload";
+import { C, clamp } from "./config";
+import { PeregrinoAura } from "./peregrino-aura";
+import type { Player } from "./player";
+import {
+  type Facing,
+  facingArt,
+  facingForMotion,
+  gaitAt,
+  idle,
+  idleUV,
+  walk,
+  walkCycle,
+  walkFrame,
+  walkStart,
+  walkUV,
+} from "./peregrino-animation";
+
+import { PLAYER_VISUAL_HEIGHT as SPRITE_HEIGHT } from "./enemy-clips";
+
+const silhouette = { width: 1.03, height: 0.9 };
+
+const sheets = { front: frontUrl, side: sideUrl, back: backUrl, idle: idleUrl };
+type Sheet = keyof typeof sheets;
+
+export class Character {
+  readonly root = new T.Group();
+  private readonly material = new T.SpriteMaterial({
+    color: 0xffffff,
+    toneMapped: false,
+    transparent: true,
+    alphaTest: 0.075,
+    depthTest: true,
+    depthWrite: false,
+  });
+  private readonly sprite = new T.Sprite(this.material);
+  private readonly inkReveal = { value: 1 };
+  private readonly cellUV = { value: new T.Vector4() };
+  private readonly scarfMotion = { value: 0 };
+  private readonly scarfSide = { value: 1 };
+  private readonly shadowTime = { value: 0 };
+  private readonly shadowAura = { value: 0 };
+  private readonly aura: PeregrinoAura;
+  private player?: Player;
+  private readonly textures: Record<Sheet, T.Texture>;
+  private readonly ready = new Set<Sheet>();
+  private displayed?: Facing;
+  private facing: Facing = "down";
+  private frame = -1;
+  private moving = false;
+  private movement = 0;
+  private lean = 0;
+  private scarfPhase = 0;
+  private lastStop = -1;
+  private size = 1;
+  private distance = 0;
+  private lastTime = 0;
+  private lastX = 0;
+  private lastZ = 0;
+  private readonly shadow = new T.Mesh(
+    new T.PlaneGeometry(1.38, 0.87),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { shadowTime: this.shadowTime, shadowAura: this.shadowAura },
+      vertexShader: `
+        varying vec2 shadowUv;
+        void main() {
+          shadowUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 shadowUv;
+        uniform float shadowTime;
+        uniform float shadowAura;
+        void main() {
+          vec2 p = shadowUv - 0.5;
+          float angle = atan(p.y, p.x + 0.0001);
+          float swell = sin(shadowTime * 1.5) * 0.045 + sin(angle * 3.0 + shadowTime * 0.9) * 0.036;
+          float falloff = 1.0 - smoothstep(0.0, 0.48 + swell * shadowAura, length(p));
+          float fringe = (1.0 - smoothstep(0.38, 0.48, length(p))) *
+            smoothstep(0.21, 0.36, length(p));
+          gl_FragColor = vec4(0.034, 0.022, 0.045, 0.75 * falloff + fringe * shadowAura * 0.10);
+        }
+      `,
+    }),
+  );
+
+  constructor(cameraUpY: number) {
+    this.aura = new PeregrinoAura(cameraUpY);
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.position.y = 0.04;
+    this.sprite.visible = false;
+    this.sprite.position.y = 0.025;
+    this.root.add(this.shadow, this.aura.root, this.sprite);
+    const loader = new T.TextureLoader();
+    this.textures = {
+      front: this.load(loader, "front"),
+      side: this.load(loader, "side"),
+      back: this.load(loader, "back"),
+      idle: this.load(loader, "idle"),
+    };
+    this.material.onBeforeCompile = (shader) => {
+      shader.uniforms.inkReveal = this.inkReveal;
+      shader.uniforms.peregrinoCell = this.cellUV;
+      shader.uniforms.scarfMotion = this.scarfMotion;
+      shader.uniforms.scarfSide = this.scarfSide;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `
+          #include <common>
+          uniform float inkReveal;
+          uniform vec4 peregrinoCell;
+          uniform float scarfMotion;
+          uniform float scarfSide;
+          `,
+        )
+        .replace(
+          "#include <map_fragment>",
+          `
+          vec2 cell = (vMapUv - peregrinoCell.xy) / peregrinoCell.zw;
+          // Mueve el extremo de la bufanda dentro de su celda sin arrastrar sombrero ni botas.
+          float tip = smoothstep(0.67, 0.96, 0.5 + (cell.x - 0.5) * scarfSide);
+          float scarfBand = smoothstep(0.43, 0.55, cell.y) *
+            (1.0 - smoothstep(0.68, 0.73, cell.y));
+          vec2 swayed = vec2(cell.x, clamp(cell.y + scarfMotion * tip * scarfBand, 0.0, 1.0));
+          diffuseColor *= texture2D(map, peregrinoCell.xy + swayed * peregrinoCell.zw);
+
+          if (inkReveal < 0.999) {
+            float fringe = sin(cell.x * 19.0) * 0.018 + sin(cell.x * 73.0) * 0.008;
+            float inkHeight = inkReveal * 1.13 - cell.y + fringe;
+            diffuseColor.a *= smoothstep(-0.035, 0.035, inkHeight);
+            diffuseColor.rgb = mix(vec3(0.033, 0.021, 0.038), diffuseColor.rgb,
+              smoothstep(0.04, 0.32, inkHeight));
+          }
+        `,
+        );
+    };
+  }
+
+  private load(loader: T.TextureLoader, sheet: Sheet) {
+    const texture = loader.load(
+      sheets[sheet],
+      () => this.ready.add(sheet),
+      undefined,
+      (error) =>
+        console.error(
+          "No se pudo cargar la vista del Peregrino.",
+          sheet,
+          error,
+        ),
+    );
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearFilter;
+    texture.generateMipmaps = false;
+    return texture;
+  }
+
+  async prepare() {
+    await Promise.all((Object.keys(sheets) as Sheet[]).map(async (sheet) => {
+      if (this.ready.has(sheet)) return;
+      const texture = this.textures[sheet];
+      texture.image = await preloadImage(sheets[sheet]);
+      texture.needsUpdate = true;
+      this.ready.add(sheet);
+    }));
+  }
+
+  private pose(direction: Facing, frame: number) {
+    // Si la textura de reposo aún está cargando, muestra la primera pose disponible.
+    if (frame < 0 && !this.ready.has("idle")) frame = walkFrame(walkStart);
+    if (frame >= 0 && !this.ready.has(facingArt[direction].sheet))
+      direction = "down";
+    const view = facingArt[direction];
+    const resting = frame < 0;
+    const sheet = resting ? "idle" : view.sheet;
+    if (
+      !this.ready.has(sheet) ||
+      (this.displayed === direction && this.frame === frame)
+    )
+      return;
+
+    this.displayed = direction;
+    this.frame = frame;
+    const rect = resting ? idleUV(direction) : walkUV(frame);
+    const texture = this.textures[sheet];
+    texture.offset.set(view.flipX ? rect.u + rect.width : rect.u, rect.v);
+    texture.repeat.set(view.flipX ? -rect.width : rect.width, rect.height);
+    this.material.map = texture;
+    this.sprite.visible = true;
+    this.cellUV.value.set(rect.u, rect.v, rect.width, rect.height);
+    this.scarfSide.value =
+      direction === "up" && frame >= 2 && frame <= 4 ? -1 : 1;
+    const layout = resting ? idle : walk;
+    const sole = resting ? idle.sole : view.soles[frame];
+    this.size = (SPRITE_HEIGHT * layout.cell) / layout.visibleHeight;
+    this.sprite.center.set(walk.anchorX, 1 - sole / layout.cell);
+  }
+
+  update(
+    p: Player,
+    time: number,
+    low: boolean,
+    { x, z }: Pick<Player, "x" | "z">,
+    reveal = 1,
+  ) {
+    this.inkReveal.value = reveal;
+    this.root.position.set(x, 0, z);
+    this.root.visible = reveal > 0;
+    this.root.scale.set(1 + (1 - reveal) * 0.13, 0.35 + reveal * 0.65, 1);
+
+    const elapsed = time - this.lastTime;
+    if (elapsed < 0 || reveal < 1) this.facing = "down";
+    if (elapsed < 0 || p.hp <= 0 || reveal < 1) {
+      this.moving = false;
+      this.distance = this.movement = this.lean = this.scarfPhase = 0;
+      this.lastStop = -1;
+    } else if (elapsed > 0) {
+      const dx = x - this.lastX;
+      const dz = z - this.lastZ;
+      const travel = Math.hypot(dx, dz);
+      const wasMoving = this.moving;
+      this.moving = travel > 1e-5;
+      if (this.moving) {
+        this.facing = facingForMotion(dx, dz, this.facing);
+        this.distance = wasMoving
+          ? (this.distance + travel) % walkCycle
+          : walkStart;
+      } else if (wasMoving) {
+        this.lastStop = time;
+      }
+
+      const easing = 1 - Math.exp(-elapsed * 23);
+      this.movement +=
+        (clamp(travel / (elapsed * C.speed), 0, 1) - this.movement) * easing;
+      this.lean +=
+        (clamp(dx / (elapsed * C.speed), -1, 1) - this.lean) * easing;
+      this.scarfPhase =
+        (this.scarfPhase + elapsed * (6 + 6 * this.movement)) % (Math.PI * 2);
+    }
+    this.lastTime = time;
+    this.lastX = x;
+    this.lastZ = z;
+    this.pose(this.facing, this.moving ? walkFrame(this.distance) : -1);
+
+    const animated = !low && p.hp > 0 && reveal >= 1;
+    const pace = animated && this.moving ? this.movement : 0;
+    const gait = gaitAt(this.distance);
+    const lift = (1 - gait.plant) * 0.5 * pace;
+    const breath = animated ? Math.sin(time * 3.4) * (1 - this.movement) : 0;
+    const stopAge = time - this.lastStop;
+    const settle =
+      animated && !this.moving
+        ? Math.sin(stopAge * 23) * Math.exp(-stopAge * 16)
+        : 0;
+    const stretch =
+      -gait.plant * pace * 0.023 + breath * 0.011 - settle * 0.095;
+    this.material.rotation = animated
+      ? -this.lean * 0.053 + gait.sway * pace * 0.021 + breath * 0.007
+      : 0;
+    this.scarfMotion.value = animated
+      ? Math.sin(this.scarfPhase) * (0.023 + this.movement * 0.042) +
+        settle * 0.11
+      : 0;
+    this.sprite.position.y = 0.025 + lift * 0.035;
+    this.sprite.scale.set(
+      this.size * silhouette.width * (1 - stretch * 0.52),
+      this.size * silhouette.height * (1 + stretch),
+      1,
+    );
+    this.shadow.scale.set(1 - lift * 0.12 + settle * 0.11, 1 - lift * 0.1, 1);
+
+    const flicker =
+      p.hp > 0 && p.invincible > 0 && !low && Math.floor(time * 16) % 2 === 1;
+    this.material.opacity = reveal * (flicker ? 0.58 : 1);
+  }
+
+  showBody(visible: boolean) {
+    this.sprite.visible = visible && this.displayed !== undefined;
+  }
+
+  updateAura(player: Player, time: number, enabled: boolean, reduced: boolean) {
+    const visible = enabled && player.hp > 0 && this.sprite.visible;
+    if (player !== this.player || (this.aura.root.visible && !visible))
+      this.aura.reset(time);
+    this.player = player;
+    this.aura.root.visible = visible;
+    this.shadowTime.value = time;
+    this.shadowAura.value = visible && !reduced ? 1 : 0;
+    if (visible)
+      this.aura.draw(
+        time,
+        reduced,
+        this.moving,
+        this.sprite,
+        this.displayed ?? this.facing,
+      );
+  }
+
+  dispose() {
+    this.aura.dispose();
+    for (const texture of Object.values(this.textures)) texture.dispose();
+    this.material.dispose();
+    this.shadow.geometry.dispose();
+    this.shadow.material.dispose();
+    this.root.removeFromParent();
+  }
+}
