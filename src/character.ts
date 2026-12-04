@@ -126,7 +126,7 @@ export class Character {
           "#include <map_fragment>",
           `
           vec2 cell = (vMapUv - peregrinoCell.xy) / peregrinoCell.zw;
-          // Mueve el extremo de la bufanda dentro de su celda sin arrastrar sombrero ni botas.
+          // Move the scarf tip within its cell while keeping the hat and boots anchored.
           float tip = smoothstep(0.67, 0.96, 0.5 + (cell.x - 0.5) * scarfSide);
           float scarfBand = smoothstep(0.43, 0.55, cell.y) *
             (1.0 - smoothstep(0.68, 0.73, cell.y));
@@ -175,7 +175,7 @@ export class Character {
   }
 
   private pose(direction: Facing, frame: number) {
-    // Si la textura de reposo aún está cargando, muestra la primera pose disponible.
+    // Show the first available pose while the idle texture loads.
     if (frame < 0 && !this.ready.has("idle")) frame = walkFrame(walkStart);
     if (frame >= 0 && !this.ready.has(facingArt[direction].sheet))
       direction = "down";

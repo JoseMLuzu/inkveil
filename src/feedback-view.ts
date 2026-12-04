@@ -151,7 +151,7 @@ export class FeedbackView {
       return false;
     const x = (this.screen.x + 1) * innerWidth * 0.5;
     let y = (1 - this.screen.y) * innerHeight * 0.5;
-    // Abre espacio para una segunda línea sin llenar la horda de cifras.
+    // Leave room for a second line while keeping damage numbers sparse.
     for (let i = 0; i < index; i++) {
       if (
         Math.abs(x - this.numberX[i]) >= 26 ||
@@ -191,7 +191,7 @@ export class FeedbackView {
       marks = 0,
       labels = 0,
       trails = 0;
-    // Prioriza los golpes nuevos si coinciden muchos impactos.
+    // Prioritize recent hits when several impacts overlap.
     for (let i = g.feedback.cues.length - 1; i >= 0; i--) {
       const cue = g.feedback.cues[i];
       const age = g.time - cue.at;

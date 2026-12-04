@@ -71,7 +71,7 @@ export class FusionView {
       texture.colorSpace = T.SRGBColorSpace;
       texture.minFilter = T.LinearFilter;
       texture.generateMipmaps = false;
-      // La celda de reposo contiene el arma sin el ataque de las otras poses.
+      // The idle cell shows the weapon at rest.
       texture.repeat.set(511 / 1536, 511 / 1024);
       texture.offset.set(0.5 / 1536, (512 + 0.5) / 1024);
       this.sheets.set(id, texture);

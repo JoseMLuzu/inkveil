@@ -128,7 +128,7 @@ export class RangedInkView {
   ) {
     const map = this.texture(rangedArt.formation);
     const tile = formationTile(charge.frame);
-    // Solo hay un arco equipado y una flecha en formación a la vez.
+    // Only one bow can be equipped and one arrow can form at a time.
     map.offset.set(tile.u, tile.v);
     map.repeat.set(tile.width, tile.height);
     const mesh = this.quad(map);

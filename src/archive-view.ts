@@ -185,7 +185,7 @@ export class ArchiveView {
     const scratches = new T.Mesh(this.surface, this.ink);
     paper.position.y = 0.01;
     abyss.renderOrder = -11;
-    // El relieve pertenece a la ilustración. Los objetivos siguen siendo visibles sobre ella.
+    // The relief is part of the illustration. Targets remain visible above it.
     paper.renderOrder = -10;
     border.renderOrder = -4;
     scratches.renderOrder = -3;

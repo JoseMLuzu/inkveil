@@ -212,7 +212,7 @@ export class PeregrinoAura {
       const age = time - d.born;
       const fall = clamp((age - aura.formTime) / aura.fallTime, 0, 1);
       if (age <= aura.formTime) this.anchor(body, facing, d.side, d.origin);
-      // La tercera gota se queda suspendida y regresa al ala que tenga cerca.
+      // The third drop hovers and returns to whichever wing is closer.
       const turnsAt = 0.79;
       const floor = 0.052;
       const descend = Math.min(fall, d.returns ? turnsAt : 1);

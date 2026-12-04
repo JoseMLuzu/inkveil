@@ -5,7 +5,7 @@ export interface InkTransitionOptions {
   prepare?: () => Promise<void>;
 }
 
-// Adaptación del controlador Canvas del paquete INKVEIL al bucle del juego.
+// Adapts the INKVEIL package Canvas controller to the game loop.
 export class InkTransition {
   busy = false;
   private readonly canvas = document.createElement("canvas");

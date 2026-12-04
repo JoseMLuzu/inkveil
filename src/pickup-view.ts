@@ -120,7 +120,7 @@ export class XpPickupView {
     this.pose.updateMatrix();
     mesh.setMatrixAt(mesh.count++, this.pose.matrix);
 
-    // Coloca el halo detrás del papel para mantener nítida la caligrafía.
+    // Keep the halo behind the paper so the lettering stays sharp.
     this.pose.translateZ(-0.035);
     const spread = 1.78 + (low ? 0 : Math.sin(phase * 0.73) * 0.08);
     this.pose.scale.set(height * aspect * spread, height * spread, 1);

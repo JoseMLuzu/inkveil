@@ -4,7 +4,7 @@ import { archivePageDepth, archivePageWidth } from "./archive-layout";
 export const archiveVoid = 0x262024;
 
 const relief = [
-  // Centros y extensiones en coordenadas de la ilustración, del borde al suelo libre.
+  // Centers and bounds in illustration coordinates, from the edge toward open ground.
   { u: 0.14, v: 0.165, width: 0.17, depth: 0.16, height: 1.48 },
   { u: 0.205, v: 0.077, width: 0.13, depth: 0.16, height: 1.62 },
   { u: 0.855, v: 0.154, width: 0.18, depth: 0.17, height: 1.75 },
@@ -44,7 +44,7 @@ export function makeArchiveRelief() {
   for (let vertex = 0; vertex < points.count; vertex++) {
     const height = archiveElevation(uv.getX(vertex), 1 - uv.getY(vertex));
     points.setY(vertex, height);
-    // Compensa parte de la altura para que las ruinas sigan alineadas con la pintura.
+    // Offset some height to keep the ruins aligned with the painting.
     points.setZ(vertex, points.getZ(vertex) + height * 0.58);
   }
   geometry.computeVertexNormals();
@@ -89,7 +89,7 @@ export function parchmentMaterial(paper: T.Texture) {
         float folds = 1.0 + clamp(slope * 0.42, -0.22, 0.22);
         base *= folds;
 
-        // El brillo se mueve solo sobre la silueta oscura del derrame.
+        // Animate the sheen within the dark silhouette of the spill.
         vec2 spill = (pageUV - vec2(0.813, 0.151)) / vec2(0.148, 0.115);
         float mask = (1.0 - smoothstep(0.54, 1.05, length(spill))) *
           (1.0 - smoothstep(0.078, 0.19, dot(base, vec3(0.299, 0.587, 0.114))));

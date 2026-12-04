@@ -5,7 +5,7 @@ import { blankPageRadius, blankPageTiming, type BlankPage } from "./blank-page";
 import { clamp } from "./config";
 import { PLAYER_VISUAL_HEIGHT } from "./enemy-clips";
 
-// Medidas del atlas de Página en blanco, en píxeles de cada celda.
+// Blank Page atlas dimensions in pixels per cell.
 const cell = 512;
 const radiiX = [62, 135, 186, 240, 239, 238];
 const radiiY = [61, 111, 151, 174, 172, 164];
@@ -14,7 +14,7 @@ const gestureSole = 0.94;
 const dissolveFrame = 0.94;
 
 function tile(texture: T.Texture, index: number) {
-  // Medio texel de margen para evitar muestrear las celdas contiguas.
+  // A half-texel margin avoids sampling adjacent cells.
   texture.repeat.set((cell - 1) / (cell * 3), (cell - 1) / (cell * 2));
   texture.offset.set((index % 3 + 0.5 / cell) / 3, (1 - Math.floor(index / 3) + 0.5 / cell) / 2);
 }
@@ -82,7 +82,7 @@ export class BlankPageView {
         ? Math.min(3, Math.floor(4 * (age - prepare) / (expanded - prepare)))
         : age < dissolveFrame ? 4 : 5;
       tile(this.waveTexture, frame);
-      // El plano XZ ya se acorta con la cámara, igual que el radio de combate.
+      // The camera foreshortens the XZ plane and combat radius equally.
       this.wave.position.set(page.x, 0.065, page.z);
       this.wave.scale.set(radius * cell / radiiX[frame], radius * cell / radiiY[frame], 1);
       const fade = 1 - clamp((age - dissolveFrame) / (dissolved - dissolveFrame), 0, 1);

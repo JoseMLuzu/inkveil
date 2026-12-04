@@ -35,12 +35,12 @@ export const evolvedWeaponSheets: Record<keyof typeof weaponSheets, string> = {
   kusarigama: evolutionKusarigama,
 };
 
-// Las armas junto al cuerpo van detrás del Peregrino y de los avisos de ataque.
+// Weapons held close to the body sit behind the Pilgrim and attack telegraphs.
 export const heldWeaponOrder = -0.5;
 
 const portraits = new Map<string, string>();
 
-// Las armas de fuego originales se representan con el mismo motivo de sus ataques.
+// The original firearms share visual motifs with their attack effects.
 function fireIllustration(id: string) {
   const cached = portraits.get(id);
   if (cached) return cached;

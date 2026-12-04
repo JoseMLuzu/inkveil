@@ -14,7 +14,7 @@ const cueRank: Record<CueKind, number> = {
   boss: 7,
 };
 
-// Síntesis local. No se descarga audio ni se inicia sin un gesto del jugador.
+// Synthesize audio locally and start playback after player interaction.
 export class Sound {
   context: AudioContext | undefined;
   enabled = false;

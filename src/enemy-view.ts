@@ -25,7 +25,7 @@ import recorteAttack from "/assets/enemy-attacks/recorte-area.png?url";
 import projectile from "/assets/enemy-attacks/errata-projectile.png?url";
 import puddle from "/assets/enemy-attacks/devorador-puddle.png?url";
 
-// Escala visual por familia de enemigo. Los alcances y avisos se miden en el suelo.
+// Visual scale by enemy family. Range and telegraphs are measured on the ground.
 export const enemyVisualScale = [1.28, 1.27, 1.31, 1.24, 1, 1.67] as const;
 
 const art = [
@@ -119,7 +119,7 @@ export class EnemyView {
       enemyTuning.devorador.cap,
       1,
     );
-    // Prepara a Borrón durante el menú. El resto se carga al aparecer.
+    // Preload Borrón while the menu is open. Load the other enemies when they spawn.
     this.batch(borronWalk);
     this.batch(borronAttack);
   }

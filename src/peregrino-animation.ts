@@ -60,7 +60,7 @@ export function walkFrame(distance: number) {
 export function gaitAt(distance: number) {
   const phase = (distance / walkCycle) * Math.PI * 2;
   return {
-    // Dos apoyos por ciclo. El peso cambia de lado en cada pisada.
+    // Two footfalls per cycle. The weight shifts sides with each step.
     plant: Math.cos(phase * 2),
     sway: Math.sin(phase),
   };
@@ -74,7 +74,7 @@ export function facingForMotion(
   const horizontal = Math.abs(x);
   const vertical = Math.abs(z);
   if (horizontal + vertical < 1e-5) return previous;
-  // Conserva el eje cerca de una diagonal para evitar cambios de vista por roces con el mapa.
+  // Keep the current axis near diagonals so grazing the map does not flip the view.
   const wasHorizontal = previous === "left" || previous === "right";
   const useX = wasHorizontal
     ? horizontal * 1.14 >= vertical

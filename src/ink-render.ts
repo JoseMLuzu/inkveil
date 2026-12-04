@@ -53,7 +53,7 @@ const effects = {
   kusarigama: sickleCut,
 };
 
-// Giros de las seis poses existentes, aplicados al dibujo de cada nivel.
+// Rotations from the six existing poses apply to the artwork for each level.
 const levelPoseRoll = {
   katana: [-0.24, 1.22, 0.68, -1.34, -0.36, -0.22],
   brush: [0, 0.28, 0, -0.42, -0.23, 0],
@@ -82,7 +82,7 @@ export function atlasBounds(
   const column = frame % CELL_COLUMNS;
   const row = Math.floor(frame / CELL_COLUMNS);
   const half = region !== "full";
-  // Medio texel de margen para que el filtro lineal no mezcle celdas contiguas.
+  // A half-texel margin keeps linear filtering from blending neighboring cells.
   const padX = 0.5 / (cell * CELL_COLUMNS);
   const padY = 0.5 / (cell * CELL_ROWS);
   return {
@@ -444,7 +444,7 @@ export class InkView {
     const normalized = T.MathUtils.clamp(age / INK_VFX_DURATION, 0, 1);
     const lasting = impact.weapon === "seal";
     const frames = Math.max(0, age * INK_VFX_FPS + 1e-8);
-    // Al terminar el barrido, la impresión permanece un instante en el suelo.
+    // The print lingers briefly on the ground after the sweep.
     const frame = lasting
       ? Math.min(4, Math.floor(frames))
       : Math.min(INK_FRAMES - 1, Math.floor(frames));
@@ -544,7 +544,7 @@ export class InkView {
       const mesh =
         drawing ?? this.quad(weaponSheets.pistols, frame, region, flipped);
       if (mesh) {
-        // El retroceso se comprime hacia la boca y mantiene el destello en el cañón.
+        // Recoil compresses toward the muzzle, keeping the flash anchored to the barrel.
         const width = 1.52 - (low ? 0 : kick ** 2 * 0.11);
         const height = 0.76;
         const [muzzleX, muzzleY] = drawing
@@ -735,7 +735,7 @@ export class InkView {
     for (const id of castWeaponIds) {
       const owned = g.build.weapons[id];
       if (!owned) continue;
-      // Prepara ambas hojas cuando se equipa el arma, antes del primer golpe.
+      // Prepare both blades on equip so they are ready for the first hit.
       this.sheet(effects[id]);
       const cast = g.inkCasts[id];
       const level = cast?.level ?? owned - 1;

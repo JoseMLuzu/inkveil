@@ -123,7 +123,7 @@ export class UI {
   }
 
   choose(index: number, token = this.g.choiceToken) {
-    // Evita que el segundo clic de un doble clic alcance el siguiente nivel.
+    // Keep the second click of a double-click from selecting the next level-up card.
     const now = performance.now();
     if (now - this.lastChoiceAt < 250) return false;
     if (!this.g.choose(index, token)) return false;

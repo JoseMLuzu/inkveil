@@ -44,7 +44,7 @@ export class CombatFeedback {
   impact(x: number, z: number, at: number, strength: number) {
     const last = this.lastImpact;
     if (last && at - last.at < weaponFeedback.impactGap) {
-      // La fusión puede reforzar un golpe del mismo paso sin apilar sacudidas.
+      // A fusion can strengthen a hit in the same step while keeping a single shake.
       if (at === last.at && strength > last.amount) Object.assign(last, { x, z, amount: strength });
       return;
     }

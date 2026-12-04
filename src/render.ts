@@ -223,7 +223,7 @@ export class View {
     const w = Math.max(1, innerWidth);
     const h = Math.max(1, innerHeight);
     const aspect = w / h;
-    // En pantallas estrechas conserva margen lateral para leer y esquivar ataques.
+    // Leave room on either side to read and dodge attacks on narrow screens.
     const span = clamp(
       portraitHalfWidth / aspect,
       arenaHalfHeight,
