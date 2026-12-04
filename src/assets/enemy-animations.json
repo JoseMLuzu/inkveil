@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "order": "row-major-top-left",
+  "assets": [
+    {
+      "id": "borron-walk",
+      "name": "Borrón · caminar",
+      "file": "borron-walk.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 8,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "tachon-run",
+      "name": "Tachón · correr",
+      "file": "tachon-run.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 10,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "recorte-walk",
+      "name": "Recorte · caminar",
+      "file": "recorte-walk.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "errata-float",
+      "name": "Errata · levitar",
+      "file": "errata-float.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "devorador-crawl",
+      "name": "Devorador · avanzar",
+      "file": "devorador-crawl.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": 8,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "recorte-area",
+      "name": "Recorte · golpe de área",
+      "file": "recorte-area.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "fps": null,
+      "loop": false,
+      "anchorCalibrated": false,
+      "frameDurationsMs": [
+        180,
+        320,
+        400,
+        100,
+        350,
+        350
+      ],
+      "impactAtMs": 900,
+      "windupMs": 900,
+      "impactMs": 100,
+      "recoveryMs": 700,
+      "cooldownStartToStartMs": 5500,
+      "stopMovingDuringAttack": true
+    }
+  ]
+}

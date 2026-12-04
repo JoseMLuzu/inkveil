@@ -1,0 +1,59 @@
+{
+  "player": {
+    "hp": 100,
+    "speedReference": 1,
+    "directHitProtectionMs": 500
+  },
+  "enemies": {
+    "borron": {
+      "hp": 30,
+      "speedRatio": 0.55,
+      "contactDamage": 8,
+      "cooldownMs": 1000
+    },
+    "tachon": {
+      "hp": 18,
+      "speedRatio": 0.9,
+      "contactDamage": 5,
+      "dashSpeedRatio": 2.4,
+      "dashDurationMs": 350,
+      "dashDamage": 14,
+      "bleedDamagePerTick": 3,
+      "bleedTicks": 3,
+      "bleedIntervalMs": 1000,
+      "cooldownMs": 4000
+    },
+    "recorte": {
+      "hp": 180,
+      "speedRatio": 0.35,
+      "contactDamage": 12,
+      "areaDamage": 25,
+      "windupMs": 900,
+      "impactMs": 100,
+      "recoveryMs": 700,
+      "areaRadiusInPlayerHeights": 2,
+      "cooldownMs": 5500
+    },
+    "errata": {
+      "hp": 10,
+      "speedRatio": 0.4,
+      "contactDamage": 4,
+      "projectileDamage": 18,
+      "windupMs": 450,
+      "projectileSpeedRatio": 1.35,
+      "projectileLifetimeMs": 2500,
+      "cooldownMs": 2200
+    },
+    "devorador": {
+      "hp": 80,
+      "speedRatio": 0.45,
+      "contactDamage": 10,
+      "windupMs": 650,
+      "puddleLifetimeMs": 3500,
+      "puddleDamagePerTick": 4,
+      "puddleIntervalMs": 500,
+      "puddleRadiusInPlayerHeights": 1,
+      "cooldownMs": 6500
+    }
+  }
+}
