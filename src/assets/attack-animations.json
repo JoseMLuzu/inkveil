@@ -1,0 +1,153 @@
+{
+  "order": "row-major-top-left",
+  "assets": [
+    {
+      "id": "borron-attack",
+      "name": "Borrón · golpe cercano",
+      "file": "borron-attack.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        80,
+        140,
+        100,
+        120,
+        120,
+        110
+      ],
+      "eventAtMs": 220,
+      "loop": false,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "tachon-attack",
+      "name": "Tachón · embestida",
+      "file": "tachon-attack.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        250,
+        300,
+        180,
+        170,
+        200,
+        250
+      ],
+      "eventAtMs": 550,
+      "loop": false,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "recorte-area",
+      "name": "Recorte · golpe de área",
+      "file": "recorte-area.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        180,
+        320,
+        400,
+        100,
+        350,
+        350
+      ],
+      "eventAtMs": 900,
+      "loop": false,
+      "anchorCalibrated": false,
+      "reusedFromPreviousPack": true
+    },
+    {
+      "id": "errata-attack",
+      "name": "Errata · disparo",
+      "file": "errata-attack.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        180,
+        270,
+        100,
+        120,
+        130,
+        200
+      ],
+      "eventAtMs": 450,
+      "loop": false,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "devorador-attack",
+      "name": "Devorador · vómito",
+      "file": "devorador-attack.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        250,
+        400,
+        120,
+        120,
+        140,
+        170
+      ],
+      "eventAtMs": 650,
+      "loop": false,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "errata-projectile",
+      "name": "Proyectil de Errata",
+      "file": "errata-projectile.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "eventAtMs": null,
+      "loop": true,
+      "anchorCalibrated": false
+    },
+    {
+      "id": "devorador-puddle",
+      "name": "Charco corrosivo",
+      "file": "devorador-puddle.png",
+      "columns": 3,
+      "rows": 2,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "frames": 6,
+      "frameDurationsMs": [
+        200,
+        200,
+        1900,
+        600,
+        400,
+        200
+      ],
+      "eventAtMs": null,
+      "loop": false,
+      "anchorCalibrated": false
+    }
+  ]
+}
