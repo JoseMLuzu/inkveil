@@ -1,0 +1,111 @@
+import * as T from "three";
+import { archivePageDepth, archivePageWidth } from "./archive-layout";
+
+export const archiveVoid = 0x262024;
+
+const relief = [
+  // Centros y extensiones en coordenadas de la ilustración, del borde al suelo libre.
+  { u: 0.14, v: 0.165, width: 0.17, depth: 0.16, height: 1.48 },
+  { u: 0.205, v: 0.077, width: 0.13, depth: 0.16, height: 1.62 },
+  { u: 0.855, v: 0.154, width: 0.18, depth: 0.17, height: 1.75 },
+  { u: 0.918, v: 0.745, width: 0.147, depth: 0.17, height: 1.65 },
+  { u: 0.052, v: 0.627, width: 0.078, depth: 0.095, height: 0.55 },
+  { u: 0.634, v: 0.864, width: 0.083, depth: 0.08, height: 0.5 },
+] as const;
+
+export function archiveElevation(u: number, v: number) {
+  let height = 0;
+  for (const ridge of relief) {
+    const distance =
+      ((u - ridge.u) / ridge.width) ** 2 + ((v - ridge.v) / ridge.depth) ** 2;
+    const profile = Math.max(0, 1 - distance);
+    height = Math.max(height, ridge.height * profile * profile);
+  }
+  return height;
+}
+
+export function archiveSurfaceY(x: number, z: number) {
+  return archiveElevation(
+    x / archivePageWidth + 0.5,
+    z / archivePageDepth + 0.5,
+  );
+}
+
+export function makeArchiveRelief() {
+  const geometry = new T.PlaneGeometry(
+    archivePageWidth,
+    archivePageDepth,
+    72,
+    64,
+  );
+  geometry.rotateX(-Math.PI / 2);
+  const points = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
+  for (let vertex = 0; vertex < points.count; vertex++) {
+    const height = archiveElevation(uv.getX(vertex), 1 - uv.getY(vertex));
+    points.setY(vertex, height);
+    // Compensa parte de la altura para que las ruinas sigan alineadas con la pintura.
+    points.setZ(vertex, points.getZ(vertex) + height * 0.58);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function parchmentMaterial(paper: T.Texture) {
+  return new T.ShaderMaterial({
+    depthWrite: false,
+    uniforms: {
+      inkPaper: { value: paper },
+      tint: { value: new T.Color(0xe3ddd8) },
+      time: { value: 0 },
+      dawn: { value: 0 },
+      quality: { value: 1 },
+      voidTint: { value: new T.Color(archiveVoid) },
+    },
+    vertexShader: `
+      varying vec2 pageUV;
+      varying vec3 reliefNormal;
+      void main() {
+        pageUV = uv;
+        reliefNormal = normal;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D inkPaper;
+      uniform vec3 tint;
+      uniform float time;
+      uniform float dawn;
+      uniform float quality;
+      uniform vec3 voidTint;
+      varying vec2 pageUV;
+      varying vec3 reliefNormal;
+
+      void main() {
+        vec3 base = texture2D(inkPaper, pageUV).rgb * tint;
+        vec3 normal = normalize(reliefNormal);
+        vec3 key = normalize(mix(vec3(-0.62, 0.56, 0.56), vec3(0.48, 0.6, -0.60), dawn));
+        float slope = dot(normal, key) - key.y;
+        float folds = 1.0 + clamp(slope * 0.42, -0.22, 0.22);
+        base *= folds;
+
+        // El brillo se mueve solo sobre la silueta oscura del derrame.
+        vec2 spill = (pageUV - vec2(0.813, 0.151)) / vec2(0.148, 0.115);
+        float mask = (1.0 - smoothstep(0.54, 1.05, length(spill))) *
+          (1.0 - smoothstep(0.078, 0.19, dot(base, vec3(0.299, 0.587, 0.114))));
+        float wave = sin(spill.x * 17.0 + spill.y * 7.0 + sin(spill.y * 9.0) - time * 2.9);
+        float broken = 0.58 + 0.42 * sin(spill.y * 21.0 - spill.x * 13.0 + time * 1.5);
+        float sheen = smoothstep(0.83, 0.99, wave) * mask * quality * broken;
+        base += vec3(0.054, 0.034, 0.037) * sheen;
+
+        vec2 border = min(pageUV, 1.0 - pageUV);
+        float along = border.x < border.y ? pageUV.y : pageUV.x;
+        float fray = 0.026 + sin(along * 49.0) * 0.005 + sin(along * 121.0) * 0.003;
+        float paperEdge = smoothstep(0.0, fray, min(border.x, border.y));
+        base = mix(voidTint, base, paperEdge);
+        gl_FragColor = vec4(base, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
