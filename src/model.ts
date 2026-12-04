@@ -1,0 +1,478 @@
+import {
+  updatePaint,
+  updateInkStatuses,
+  queueSpread,
+  type PaintStrip,
+  type InkLink,
+  type InfectionEvent,
+} from "./ink-status";
+import { FusionCombat } from "./fusion-combat";
+import { fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
+import { VitalInk } from "./vital-ink";
+import { Kind, playerHitProtection } from "./enemy-clips";
+import { updateEnemyHazards } from "./enemy-attacks";
+import { CombatFeedback } from "./feedback";
+import { C, P, clamp, dist } from "./config";
+import { updateBlankPage, type BlankPage } from "./blank-page";
+import { startingBuild } from "./practice";
+import { makePlayer, updatePlayer } from "./player";
+import {
+  newBuild,
+  chooseCards,
+  fuse,
+  fusionCards,
+  applyUpgrade,
+  xpNeeded,
+  type Card,
+  type WeaponId,
+} from "./progression";
+import { updateInkWeapons, type InkCast, type InkImpact } from "./ink-combat";
+import type { PistolAim, PistolFlash } from "./pistol-pose";
+import { kusarigama, type CastWeaponId } from "./ink-config";
+import { updateKusarigama } from "./kusarigama";
+import { RangedInk } from "./ranged-ink";
+import { SpatialGrid } from "./grid";
+import { updateWeapons, updateShots } from "./combat";
+import { updateHordes, updateEnemies } from "./enemies";
+import type { State, Enemy, Shot, Pickup, Effect, InkHazard } from "./types";
+export class Game {
+  build = newBuild();
+  manuscript = false;
+  fusionReveal?: FusionId;
+  private fusionPrompt = false;
+  readonly fusionCombat = new FusionCombat();
+  level = 1;
+  xp = 0;
+  pending = 0;
+  cards: Card[] = [];
+  choiceToken = 0;
+  history: string[] = [];
+  state: State = "title";
+  time = 0;
+  kills = 0;
+  player = makePlayer();
+  enemies: Enemy[] = [];
+  shots: Shot[] = [];
+  pickups: Pickup[] = [];
+  effects: Effect[] = [];
+  starter: WeaponId = "spark";
+  practice = "";
+  inkCasts: Partial<Record<CastWeaponId, InkCast>> = {};
+  inkReady: Partial<Record<CastWeaponId, number>> = {};
+  inkImpacts: InkImpact[] = [];
+  rangedInk = new RangedInk();
+  kusarigamaAngle = 0;
+  previousKusarigamaAngle = 0;
+  paint: PaintStrip[] = [];
+  infectionEvents: InfectionEvent[] = [];
+  inkLinks: InkLink[] = [];
+  readonly vitalInk = new VitalInk();
+  pistolAim?: PistolAim;
+  pistolFlashes: [PistolFlash?, PistolFlash?] = [];
+  inkHazards: InkHazard[] = [];
+  puddleContact = 0;
+  bleedTicks = 0;
+  bleedAt = 0;
+  readonly previousPlayer = { x: 0, z: 0 };
+  readonly feedback = new CombatFeedback();
+  enemyPool: Enemy[] = [];
+  shotPool: Shot[] = [];
+  grid = new SpatialGrid();
+  spawn = 0;
+  attack = 0;
+  coneTimer = 0;
+  orbitTimer = 0;
+  trailTimer = 0;
+  id = 0;
+  burstCooldown = 0;
+  bossSpawned = false;
+  bossEnteredAt: number | undefined;
+  bossDead = false;
+  bossPattern = 0;
+  hitSerial = 0;
+  blankPage?: BlankPage;
+  constructor(public rng = Math.random) {}
+  restart(starter = this.starter) {
+    this.starter = starter;
+    this.build = startingBuild(starter, this.practice);
+    this.manuscript = false;
+    this.fusionReveal = undefined;
+    this.fusionPrompt = false;
+    this.clearPlayerInk();
+    this.clearEnemyHazards();
+    this.feedback.clear();
+    this.level = 1;
+    this.xp = 0;
+    this.pending = 0;
+    this.cards = [];
+    this.history = [];
+    this.choiceToken++;
+    this.time = 0;
+    this.kills = 0;
+    this.player = makePlayer();
+    this.previousPlayer.x = this.previousPlayer.z = 0;
+    this.enemyPool.push(...this.enemies);
+    this.shotPool.push(...this.shots);
+    this.enemies = [];
+    this.shots = [];
+    this.pickups = [];
+    this.effects = [];
+    this.grid.rebuild([]);
+    this.spawn = 0;
+    this.attack = 0;
+    this.coneTimer = 0;
+    this.orbitTimer = 0;
+    this.trailTimer = 0;
+    this.burstCooldown = 0;
+    this.blankPage = undefined;
+    this.bossSpawned = false;
+    this.bossEnteredAt = undefined;
+    this.bossDead = false;
+    this.bossPattern = 0;
+    this.state = "playing";
+  }
+  addInkImpact(
+    weapon: InkImpact["weapon"],
+    x: number,
+    z: number,
+    angle: number,
+    radius: number,
+    duration: number,
+    lead = 0,
+  ) {
+    if (weapon === "kusarigama") {
+      let count = 0;
+      for (let i = this.inkImpacts.length - 1; i >= 0; i--) {
+        if (
+          this.inkImpacts[i].weapon === weapon &&
+          ++count === kusarigama.cutCap
+        ) {
+          this.inkImpacts.splice(i, 1);
+          break;
+        }
+      }
+    }
+    if (this.inkImpacts.length >= 128) this.inkImpacts.shift();
+    this.inkImpacts.push({
+      weapon,
+      x,
+      z,
+      angle,
+      radius,
+      starts: this.time - lead,
+      ends: this.time + duration,
+    });
+  }
+  effect(
+    kind: Effect["kind"],
+    x: number,
+    z: number,
+    radius: number,
+    life: number,
+    angle = 0,
+  ) {
+    if (this.effects.length < C.effectsCap)
+      this.effects.push({ x, z, radius, life, maxLife: life, kind, angle });
+  }
+  private clearPlayerInk() {
+    this.fusionCombat.clear();
+    this.kusarigamaAngle = 0;
+    this.previousKusarigamaAngle = 0;
+    this.inkCasts = {};
+    this.inkReady = {};
+    this.inkImpacts = [];
+    this.rangedInk = new RangedInk();
+    this.paint = [];
+    this.infectionEvents = [];
+    this.inkLinks = [];
+    this.vitalInk.reset();
+    this.pistolAim = undefined;
+    this.pistolFlashes = [];
+  }
+  private clearEnemyHazards() {
+    this.inkHazards = [];
+    this.puddleContact = this.bleedTicks = this.bleedAt = 0;
+  }
+  takeDamage(amount: number, periodic = false) {
+    if (this.player.hp <= 0 || (!periodic && this.player.invincible > 0))
+      return false;
+    this.player.hp = Math.max(0, this.player.hp - amount);
+    if (!periodic) this.player.invincible = playerHitProtection;
+    this.hitSerial++;
+    this.feedback.emit("hurt", this.player.x, this.player.z, this.time);
+    this.effect("hit", this.player.x, this.player.z, 1, 0.3);
+    return true;
+  }
+  burst() {
+    if (
+      this.state !== "playing" ||
+      this.burstCooldown > 0 ||
+      this.player.flame < C.burstCost
+    )
+      return false;
+    this.player.flame -= C.burstCost;
+    this.burstCooldown = C.burstCooldown;
+    this.blankPage = {
+      x: this.player.x,
+      z: this.player.z,
+      started: this.time,
+      hits: new Set(),
+      announced: false,
+    };
+    this.player.invincible = Math.max(this.player.invincible, 0.6);
+    return true;
+  }
+  gainXp(amount: number) {
+    this.xp += amount;
+    while (this.xp >= xpNeeded(this.level)) {
+      this.xp -= xpNeeded(this.level);
+      this.level++;
+      this.pending++;
+    }
+    if (this.pending > 0 && this.state !== "cards") this.offer();
+  }
+  offer() {
+    this.cards = chooseCards(
+      this.build,
+      this.player.hp,
+      this.player.maxHp,
+      this.player.flame,
+      this.rng,
+      { time: this.time, level: this.level },
+    );
+    this.choiceToken++;
+    this.state = "cards";
+  }
+  openFusion() {
+    if (this.state !== "playing" || !this.manuscript) return false;
+    const cards = fusionCards(this.build);
+    if (!cards.length) return false;
+    this.cards = cards;
+    this.choiceToken++;
+    this.state = "fusion";
+    return true;
+  }
+  closeFusion() {
+    if (this.state !== "fusion") return false;
+    this.cards = [];
+    this.choiceToken++;
+    this.state = "playing";
+    return true;
+  }
+  private chooseFusion(index: number) {
+    const card = this.cards[index];
+    if (!this.manuscript || !card?.fusion || !fuse(this.build, card.fusion))
+      return false;
+    this.manuscript = false;
+    this.history.push(card.name);
+    for (const base of fusionRecipes[card.fusion].pair) {
+      if (base === "bow") {
+        this.rangedInk.bow = undefined;
+        this.rangedInk.bowReady = 0;
+        this.rangedInk.arrows = [];
+        this.rangedInk.echoes = [];
+      } else if (base === "disc") {
+        this.rangedInk.discReady = 0;
+        this.rangedInk.discs = [];
+      } else if (base !== "kusarigama") {
+        delete this.inkCasts[base];
+        delete this.inkReady[base];
+      }
+    }
+    this.cards = [];
+    this.choiceToken++;
+    this.fusionReveal = card.fusion;
+    this.state = "fusion-reveal";
+    return true;
+  }
+  finishFusion() {
+    if (this.state !== "fusion-reveal" || !this.fusionReveal) return false;
+    this.fusionCombat.prime(this.fusionReveal);
+    this.fusionReveal = undefined;
+    this.state = "playing";
+    return true;
+  }
+  choose(index: number, token: number) {
+    if (token !== this.choiceToken) return false;
+    if (this.state === "fusion") return this.chooseFusion(index);
+    if (this.state !== "cards") return false;
+    const c = this.cards[index];
+    if (
+      !c ||
+      !applyUpgrade(this.build, c.id, { time: this.time, level: this.level })
+    )
+      return false;
+    this.choiceToken++;
+    this.history.push(c.name);
+    if (c.id === "vitality") {
+      this.player.maxHp += P.vitality;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + P.vitality);
+    }
+    if (c.id === "heal") {
+      if (this.player.hp >= this.player.maxHp) this.player.maxHp += 5;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
+    }
+    if (c.id === "fuel")
+      this.player.flame = Math.min(100, this.player.flame + 40);
+    if (c.id === "growth2") {
+      this.player.maxHp += 8;
+      this.player.hp += 8;
+    }
+    if (c.id === "growth") {
+      this.player.maxHp += 5;
+      this.player.hp += 5;
+    }
+    this.pending--;
+    this.cards = [];
+    this.fusionPrompt ||= this.manuscript && this.build.weapons[c.id as WeaponId] === fusionLevel;
+    if (this.pending > 0) this.offer();
+    else {
+      this.state = "playing";
+      if (this.fusionPrompt) this.openFusion();
+      this.fusionPrompt = false;
+    }
+    return true;
+  }
+  step(dt: number, axis: { x: number; z: number }) {
+    if (this.state !== "playing") return;
+    this.time += dt;
+    this.feedback.expire(this.time);
+    const p = this.player;
+    this.previousKusarigamaAngle = this.kusarigamaAngle;
+    this.previousPlayer.x = p.x;
+    this.previousPlayer.z = p.z;
+    updatePlayer(p, dt, axis);
+    this.burstCooldown = Math.max(0, this.burstCooldown - dt);
+    this.effects = this.effects.filter((e) => {
+      e.life -= dt;
+      return e.life > 0;
+    });
+    updateHordes(this, dt);
+    updatePaint(this);
+    updateEnemies(this, dt, this.previousPlayer);
+    updateEnemyHazards(this, dt);
+    const waveRadius = updateBlankPage(this, dt);
+    this.grid.rebuild(this.enemies);
+    updateWeapons(this, dt, axis.x !== 0 || axis.z !== 0);
+    updateInkWeapons(this, dt);
+    updateKusarigama(this, dt, this.previousPlayer);
+    this.fusionCombat.update(this);
+    this.rangedInk.update(this, dt);
+    updateShots(this, dt, this.previousPlayer, waveRadius);
+    updateInkStatuses(this);
+    this.enemies = this.enemies.filter((e) => {
+      if (e.hp > 0) return true;
+      this.kills++;
+      queueSpread(this, e, false);
+      this.feedback.emit(
+        e.kind === Kind.boss ? "boss" : "death",
+        e.x,
+        e.z,
+        this.time,
+      );
+      if (e.kind === Kind.boss) {
+        this.bossDead = true;
+        p.flame = 100;
+      }
+      if (e.kind === Kind.recorte && !this.manuscript && !this.pickups.some((o) => o.kind === "manuscript"))
+        this.drop(e.x - 0.4, e.z, "manuscript", 1);
+      this.drop(
+        e.x,
+        e.z,
+        "xp",
+        e.kind === Kind.boss
+          ? 150
+          : e.kind === Kind.recorte
+            ? 22
+            : e.kind === Kind.devorador
+              ? 12
+              : 5,
+      );
+      if (e.kind === Kind.boss || this.rng() < 0.55)
+        this.drop(e.x + 0.4, e.z, "ember", C.emberGain);
+      this.enemyPool.push(e);
+      return false;
+    });
+    let gained = 0;
+    let collectedEmber = false;
+    let collectedManuscript = false;
+    const pickupRange = 1.5 + (this.build.passives.magnet ?? 0) * P.magnet;
+    this.pickups = this.pickups.filter((o) => {
+      const d = dist(o, p);
+      if (d < pickupRange && d > 0.6) {
+        const speed = (10 * dt) / d;
+        o.x += (p.x - o.x) * Math.min(1, speed);
+        o.z += (p.z - o.z) * Math.min(1, speed);
+      }
+      if (d < 0.7) {
+        if (o.kind === "xp") gained += o.value;
+        else if (o.kind === "manuscript") this.manuscript = collectedManuscript = true;
+        else {
+          p.flame = clamp(p.flame + o.value, 0, 100);
+          collectedEmber = true;
+        }
+        return false;
+      }
+      return true;
+    });
+    if (gained || collectedEmber || collectedManuscript)
+      this.feedback.emit("pickup", p.x, p.z, this.time, collectedEmber ? 1 : 0);
+    // Los resultados tienen prioridad sobre una elección pendiente.
+    if (p.hp <= 0) {
+      p.hp = 0;
+      this.clearEnemyHazards();
+      this.clearPlayerInk();
+      for (const enemy of this.enemies) {
+        enemy.attack = undefined;
+        enemy.ink = undefined;
+      }
+      this.shots = this.shots.filter((shot) => !shot.hostile);
+      this.blankPage = undefined;
+      this.state = "lost";
+      return;
+    }
+    if (this.time >= C.duration && this.bossDead) {
+      this.rangedInk = new RangedInk();
+      this.fusionCombat.clear();
+      this.blankPage = undefined;
+      this.state = "won";
+      return;
+    }
+    if (gained) this.gainXp(gained);
+    if (collectedManuscript) {
+      if (this.pending > 0) this.fusionPrompt = true;
+      else this.openFusion();
+    }
+  }
+  drop(x: number, z: number, kind: Pickup["kind"], value: number) {
+    if (this.pickups.length < C.pickupCap)
+      this.pickups.push({ x, z, kind, value });
+    else if (kind === "manuscript") {
+      // Haz sitio sin perder el valor del botín cuando se alcanza el límite.
+      const found = new Map<Pickup["kind"], Pickup>();
+      const index = this.pickups.findIndex((pickup) => {
+        if (pickup.kind === "manuscript") return false;
+        const copy = found.get(pickup.kind);
+        if (copy) {
+          copy.value += pickup.value;
+          return true;
+        }
+        found.set(pickup.kind, pickup);
+        return false;
+      });
+      if (index >= 0) this.pickups[index] = { x, z, kind, value };
+    } else {
+      let closest: Pickup | undefined;
+      let d = Infinity;
+      for (const o of this.pickups)
+        if (o.kind === kind) {
+          const n = Math.hypot(o.x - x, o.z - z);
+          if (n < d) {
+            d = n;
+            closest = o;
+          }
+        }
+      if (closest) closest.value += value;
+    }
+  }
+}
