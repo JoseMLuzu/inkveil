@@ -1,0 +1,106 @@
+import { Game } from "../src/model";
+import { C, dist } from "../src/config";
+let seed = 142;
+const rng = () => {
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  return (seed >>> 0) / 4294967296;
+};
+const g = new Game(rng);
+g.restart();
+let maxEnemies = 0,
+  maxShots = 0,
+  maxPickups = 0,
+  steps = 0,
+  choices = 0;
+const samples: number[] = [];
+const started = performance.now();
+// Esta prueba de resistencia fuerza invulnerabilidad: comprueba el ciclo completo,
+// no demuestra el equilibrio, la jugabilidad ni los FPS del renderizado.
+while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
+  if (g.state === "cards") {
+    const priorities = [
+      "evolve:spark",
+      "evolve:orbit",
+      "evolve:cone",
+      "orbit",
+      "cone",
+      "spark",
+      "bounce",
+      "magnet",
+      "duration",
+      "haste",
+      "range",
+      "vitality",
+      "heal",
+      "fuel",
+      "growth",
+      "growth2",
+    ];
+    let best = 0,
+      rank = 999;
+    g.cards.forEach((c, i) => {
+      const r = priorities.indexOf(c.id);
+      if (r >= 0 && r < rank) {
+        rank = r;
+        best = i;
+      }
+    });
+    g.choose(best, g.choiceToken);
+    choices++;
+    continue;
+  }
+  g.player.invincible = 2;
+  const p = g.player;
+  let target = g.pickups.reduce<(typeof g.pickups)[number] | undefined>(
+    (a, b) => (!a || dist(p, b) < dist(p, a) ? b : a),
+    undefined,
+  );
+  let x = 0,
+    z = 0;
+  if (target) {
+    const d = dist(p, target) || 1;
+    x = (target.x - p.x) / d;
+    z = (target.z - p.z) / d;
+  } else {
+    x = Math.cos(g.time * 0.3);
+    z = Math.sin(g.time * 0.3);
+  }
+  if (p.flame > 70 && g.enemies.some((e) => dist(e, p) < 4)) g.burst();
+  const before = performance.now();
+  g.step(C.step, { x, z });
+  samples.push(performance.now() - before);
+  maxEnemies = Math.max(maxEnemies, g.enemies.length);
+  maxShots = Math.max(maxShots, g.shots.length);
+  maxPickups = Math.max(maxPickups, g.pickups.length);
+  steps++;
+}
+samples.sort((a, b) => a - b);
+console.log(
+  JSON.stringify(
+    {
+      purpose: "SIMULATION ONLY — forced invulnerability",
+      state: g.state,
+      time: g.time,
+      kills: g.kills,
+      level: g.level,
+      choices,
+      steps,
+      bossSpawned: g.bossSpawned,
+      bossDead: g.bossDead,
+      evolved: g.build.evolved,
+      peaks: { enemies: maxEnemies, shots: maxShots, pickups: maxPickups },
+      simulationStepMs: {
+        median: samples[Math.floor(samples.length * 0.5)],
+        p99: samples[Math.floor(samples.length * 0.99)],
+        max: samples.at(-1),
+      },
+      wallMs: performance.now() - started,
+    },
+    null,
+    2,
+  ),
+);
+if (g.state !== "won" || g.time < C.duration || !g.bossDead)
+  process.exitCode = 1;
