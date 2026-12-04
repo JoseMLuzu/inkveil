@@ -14,7 +14,7 @@ export const fusionLevel = 5;
 export const fusionImpactAt = 0.55;
 export const fusionAnimationDuration = 1.3;
 
-// Equilibrio inicial. Alcances en metros, tiempos en segundos y daño base antes de pasivas y tinta.
+// Initial balance. Ranges use meters, timings use seconds, and damage excludes passive and ink bonuses.
 export const fusionRecipes = {
   crossfire_script: { name: "Crossfire Script", pair: ["katana", "pistols"], description: "Dos cortes cruzados desgarran a los enemigos y les aplican sangrado.", damage: 118, cooldown: 2.1, reach: 9, motion: "guns" },
   severed_verse: { name: "Severed Verse", pair: ["katana", "kusarigama"], description: "Dos hojas barren ambos lados del Peregrino y abren heridas de tinta.", damage: 135, cooldown: 2.25, reach: 6, motion: "blades" },

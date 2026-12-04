@@ -417,7 +417,7 @@ export class Game {
     });
     if (gained || collectedEmber || collectedManuscript)
       this.feedback.emit("pickup", p.x, p.z, this.time, collectedEmber ? 1 : 0);
-    // Los resultados tienen prioridad sobre una elección pendiente.
+    // Show the results before processing a queued choice.
     if (p.hp <= 0) {
       p.hp = 0;
       this.clearEnemyHazards();
@@ -448,7 +448,7 @@ export class Game {
     if (this.pickups.length < C.pickupCap)
       this.pickups.push({ x, z, kind, value });
     else if (kind === "manuscript") {
-      // Haz sitio sin perder el valor del botín cuando se alcanza el límite.
+      // Make room at the pickup cap while retaining the loot value.
       const found = new Map<Pickup["kind"], Pickup>();
       const index = this.pickups.findIndex((pickup) => {
         if (pickup.kind === "manuscript") return false;

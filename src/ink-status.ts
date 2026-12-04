@@ -102,7 +102,7 @@ export function updateInkStatuses(g: Game) {
           e.id !== event.source &&
           dist(event, e) <= infection.blastRadius + e.radius
         ) {
-          // Contagia antes de dañar para que la muerte pueda propagar en el siguiente paso.
+          // Infect before applying damage so a kill can spread infection on the next step.
           infect(e, now, event.infection);
           hurt(g, e, infection.blastDamage, "ink-hit");
         }

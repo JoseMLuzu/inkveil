@@ -92,7 +92,7 @@ function buildCast(g: Game, id: FusionId, scale: number, speed: number, debut: b
       pulses = [hit([band(7.2, 4.4)]), hit([band(4.6, 1.6)], undefined, fusionTuning.echoAt, 0.85)];
       break;
   }
-  // El estreno conserva la salida y el impacto. Omite parte de la preparación.
+  // The debut attack keeps the release and impact while skipping part of the wind-up.
   const started = g.time - (debut ? 0.29 / speed : 0);
   return { ...center, origin: { x: p.x, z: p.z }, angle: a, started, speed, scale, damage: recipe.damage * power(p.flame), pulses, nextPulse: 0 };
 }
@@ -104,7 +104,7 @@ function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
 
   let hitCount = 0;
   let impactPoint: { x: number; z: number; distance: number } | undefined;
-  // Cada enemigo se visita una vez por pulso, aunque quede sobre varias ramas.
+  // Visit each enemy once per pulse, even if it overlaps multiple branches.
   g.grid.query(cast.x, cast.z, reach + 2, (e) => {
     const overlaps = pulse.areas.some((area) => {
       if ("from" in area)

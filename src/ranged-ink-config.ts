@@ -1,4 +1,4 @@
-// Daño base de la guía. Alcances, anchos y velocidades iniciales en unidades de arena.
+// Base damage from the design guide. Initial ranges, widths, and speeds use arena units.
 export const rangedInkWeapons = {
   bow: {
     name: "Arco de calígrafo",

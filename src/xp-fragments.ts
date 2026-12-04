@@ -7,7 +7,7 @@ export const xpFragments = art.assets.map(
   }),
 );
 
-// Este umbral es visual. El valor de cada recogible se fija al derrotar al enemigo.
+// This threshold only affects appearance. Pickup value is set when the enemy dies.
 export function xpFragmentIndex(value: number) {
   if (value >= 40) return 2;
   return value >= 10 ? 1 : 0;

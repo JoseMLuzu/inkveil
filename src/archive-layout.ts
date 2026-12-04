@@ -3,12 +3,12 @@ import { clamp } from "./config";
 export const archivePageWidth = 52;
 export const archivePageDepth = 46.8;
 
-// El origen de la ilustración está arriba a la izquierda, como el de la imagen.
+// The illustration uses the upper-left corner as its origin.
 export function archivePoint(u: number, v: number) {
   return { x: (u - 0.5) * archivePageWidth, z: (v - 0.5) * archivePageDepth };
 }
 
-// Se usa la huella inferior de cada pila pintada para resolver los contactos.
+// Use the footprint at the base of each painted pile for collision checks.
 export const archiveStacks = [
   { ...archivePoint(0.374, 0.158), radius: 1.12 },
   { ...archivePoint(0.064, 0.666), radius: 1.16 },
@@ -40,7 +40,7 @@ export function moveAroundStacks(
     let nx = distance > 0 ? offsetX / distance : 1;
     let nz = distance > 0 ? offsetZ / distance : 0;
     if (steer && dx * nx + dz * nz < 0) {
-      // Al llegar de frente, rodea la esquina en vez de quedarse empujando.
+      // Slide around the corner on a head-on collision.
       const side = dx * nz - dz * nx < -1e-5 ? -1 : 1;
       const angle = (side * Math.hypot(dx, dz) * 0.63) / reach;
       const cos = Math.cos(angle),

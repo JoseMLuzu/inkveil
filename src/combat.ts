@@ -282,7 +282,7 @@ export function updateShots(
     }
     let hit: Enemy | undefined;
     let first = Infinity;
-    // Colisión barrida. El primer objetivo de la trayectoria recibe el disparo.
+    // Swept collision gives the shot to the first target along its path.
     const dx = s.x - startX;
     const dz = s.z - startZ;
     const lengthSq = dx * dx + dz * dz;

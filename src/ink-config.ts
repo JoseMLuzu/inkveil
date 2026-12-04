@@ -1,9 +1,9 @@
 import { rangedInkWeapons } from "./ranged-ink-config";
 
-// Valores iniciales de equilibrio. Distancias en unidades de arena, tiempos en segundos.
+// Initial balance values. Distances use arena units and times use seconds.
 export const kusarigama = {
   name: "Kusarigama de tinta",
-  // Equilibrio inicial en unidades de la arena, radianes y segundos.
+  // Initial balance in arena units, radians, and seconds.
   hitInterval: 0.35,
   bladeWidth: 0.51,
   chainWidth: 0.14,
@@ -13,7 +13,7 @@ export const kusarigama = {
   cutCap: 14,
   art: {
     frameSize: 512,
-    // Centro del remache en la base del mango y centro del filo del fotograma 0.
+    // Centers of the rivet at the base of the handle and the blade in frame 0.
     pivotX: 209,
     pivotY: 389,
     bladeX: 292,

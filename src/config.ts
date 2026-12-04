@@ -27,7 +27,7 @@ export const dist = (
   a: { x: number; z: number },
   b: { x: number; z: number },
 ) => Math.hypot(a.x - b.x, a.z - b.z);
-// Equilibrio: unidades en metros, segundos y puntos de recurso.
+// Balance values use meters, seconds, and resource points.
 export const W = {
   spark: {
     max: 5,

@@ -67,7 +67,7 @@ export function updateKusarigama(
       const handleZ = centerZ + sin * radius;
       const bladeX = handleX + cos * sickleBladeOut - sin * sickleBladeSide;
       const bladeZ = handleZ + sin * sickleBladeOut + cos * sickleBladeSide;
-      // Las celdas se consultan alrededor de cada tramo. El margen cubre el radio del jefe.
+      // Query cells around each segment with enough padding for the boss radius.
       const queryRadius = level.chainDamage ? reach + 2.8 : 2.8;
       const aim = angle + Math.PI / 2;
       g.grid.query(

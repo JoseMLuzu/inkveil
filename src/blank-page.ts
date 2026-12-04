@@ -27,7 +27,7 @@ export function blankPageRadius(age: number) {
   );
 }
 
-// Devuelve el radio solo durante el avance, incluido su último paso.
+// Returns the radius during expansion, including the last step.
 function crossingRadius(page: BlankPage, time: number, dt: number) {
   const age = time - page.started;
   if (age < blankPageTiming.prepare || age - dt >= blankPageTiming.expanded)

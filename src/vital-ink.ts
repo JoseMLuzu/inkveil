@@ -1,7 +1,7 @@
 import { vitalInk } from "./ink-config";
 import type { Player } from "./player";
 
-/** Presupuesto compartido por todas las armas sobre una ventana móvil de un segundo. */
+/** Shared budget across all weapons in a rolling one-second window. */
 export class VitalInk {
   private readonly credits: { time: number; hp: number }[] = [];
   private spent = 0;

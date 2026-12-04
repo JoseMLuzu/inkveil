@@ -61,7 +61,7 @@ export const enemyTuning = {
   },
 };
 
-// Las velocidades de marcha conservan margen para esquivar en la arena cerrada.
+// Walk speeds leave room to dodge in the enclosed arena.
 export const enemySpecs = [
   {
     hp: stats.borron.hp,
@@ -143,7 +143,7 @@ export function puddleRadius(age: number) {
   return enemyTuning.devorador.radius * Math.min(opening, drying);
 }
 
-/** Distancia mínima entre un segmento y un punto, al cuadrado. */
+/** Squared distance from a point to the nearest point on a segment. */
 export function segmentDistanceSq(
   ax: number,
   az: number,

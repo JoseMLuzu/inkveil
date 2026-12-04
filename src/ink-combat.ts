@@ -79,7 +79,7 @@ export const castFrame = (cast: InkCast, time: number) => {
   const age = (time - cast.starts) * cast.speedScale;
   const spec = inkWeapons[cast.weapon];
   if (cast.weapon === "pistols") return age * spec.fps;
-  // Recorre los dibujos de preparación/impacto en cada golpe de una secuencia.
+  // Play wind-up and impact frames for each hit in the sequence.
   const active = Math.min(cast.events.length - 1, cast.event);
   const target = cast.events[active];
   const before = active ? cast.events[active - 1] : 0;

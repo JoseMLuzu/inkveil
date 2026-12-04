@@ -1,5 +1,5 @@
 import type { Enemy } from "./types";
-// Se reconstruye una vez por paso; cada proyectil consulta solo celdas vecinas.
+// Rebuild once per step so each projectile only queries nearby cells.
 export class SpatialGrid {
   cells = new Map<number, Enemy[]>();
   size = 3;
