@@ -8,7 +8,7 @@ import {
   applyUpgrade,
 } from "../src/progression";
 import { Game } from "../src/model";
-test("evolución requiere arma máxima y pasiva 2, ocupa el mismo espacio", () => {
+test("Evolution requires a max-level weapon and level-two passive and reuses the slot", () => {
   const b = newBuild();
   assert.equal(canEvolve(b, "spark"), false);
   b.weapons.spark = 5;
@@ -20,7 +20,7 @@ test("evolución requiere arma máxima y pasiva 2, ocupa el mismo espacio", () =
   assert.equal(canEvolve(b, "spark"), false);
   assert.equal(applyUpgrade(b, "spark"), false);
 });
-test("cartas distintas, válidas y límites de inventario", () => {
+test("Cards are distinct and valid and respect inventory caps", () => {
   for (let i = 0; i < 300; i++) {
     const b = newBuild();
     b.passives = { bounce: 3, magnet: 3, duration: 3, range: 3 };
@@ -32,7 +32,7 @@ test("cartas distintas, válidas y límites de inventario", () => {
       assert.ok(availableCards(b, 50, 100, 40).some((v) => v.id === c.id));
   }
 });
-test("elecciones secuenciales y doble clic rechazado", () => {
+test("Choices resolve in sequence and ignore a rapid second click", () => {
   const g = new Game();
   g.restart();
   g.gainXp(100);
@@ -45,7 +45,7 @@ test("elecciones secuenciales y doble clic rechazado", () => {
   assert.equal(g.choose(0, t), false);
   assert.equal(g.state, "cards");
 });
-test("llama vacía no mata, se regenera y conserva ataque", () => {
+test("Empty flame is survivable, recovers, and leaves attacks available", () => {
   const g = new Game();
   g.restart();
   g.player.flame = 0;
@@ -60,7 +60,7 @@ test("llama vacía no mata, se regenera y conserva ataque", () => {
   assert.equal(g.player.flame, 22);
   assert.equal(g.burst(), false);
 });
-test("inventario agotado ofrece tres efectos válidos incluso a recursos llenos", () => {
+test("Exhausted upgrades offer three valid effects even at full resources", () => {
   const b = newBuild();
   b.weapons = { spark: 5, orbit: 5, cone: 5 };
   b.evolved = ["spark", "orbit", "cone"];
@@ -73,7 +73,7 @@ test("inventario agotado ofrece tres efectos válidos incluso a recursos llenos"
       assert.ok(a.every((c) => applyUpgrade(b, c.id)));
     }
 });
-test("reinicio limpia la partida y no permite usar una carta antigua", () => {
+test("Restart clears the run and rejects stale cards", () => {
   const g = new Game();
   g.restart();
   g.gainXp(25);

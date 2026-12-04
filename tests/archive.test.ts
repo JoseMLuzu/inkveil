@@ -17,7 +17,7 @@ import {
 } from "../src/archive-layout";
 import { archiveElevation, makeArchiveRelief } from "../src/archive-depth";
 
-test("el Archivo madura por etapas y la pincelada sigue la llegada real del jefe", () => {
+test("The Archive progresses in stages and the brushstroke follows the actual boss arrival", () => {
   assert.equal(archiveAge(0), 0);
   assert.ok(archiveAge(C.duration / 2 + 12) > 0);
   assert.equal(archiveLift(C.duration / 2), 0);
@@ -39,7 +39,7 @@ test("el Archivo madura por etapas y la pincelada sigue la llegada real del jefe
   assert.equal(g.bossEnteredAt, undefined);
 });
 
-test("los recuerdos aparecen suavemente cerca y las pilas dejan el centro abierto", () => {
+test("Memories fade in nearby and the piles leave the center open", () => {
   const site = archiveSites[0];
   assert.equal(memoryVisibility(site.x, site.z, site), 1);
   assert.ok(memoryVisibility(site.x + 4.5, site.z, site) > 0);
@@ -62,7 +62,7 @@ test("los recuerdos aparecen suavemente cerca y las pilas dejan el centro abiert
   );
 });
 
-test("el relieve conserva el centro plano y eleva los tres hitos ilustrados", () => {
+test("Relief keeps the center flat and raises the three illustrated landmarks", () => {
   assert.equal(archiveElevation(0.5, 0.5), 0);
   for (const [u, v] of [
     [0.14, 0.165],

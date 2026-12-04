@@ -42,7 +42,7 @@ function approx(a: number, b: number) {
   assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 }
 
-test("arco y disco tienen cinco cartas válidas y respetan el espacio de armas", () => {
+test("The bow and disc each have five valid cards and respect weapon slot limits", () => {
   for (const id of ["bow", "disc"] as const) {
     const b = newBuild("spark");
     for (let n = 0; n < 5; n++) {
@@ -65,7 +65,7 @@ test("arco y disco tienen cinco cartas válidas y respetan el espacio de armas",
   }
 });
 
-test("los cinco discos conservan las dimensiones y el alfa del paquete", async () => {
+test("All five disc assets retain their source dimensions and alpha", async () => {
   for (const item of art.disc) {
     const url = new URL(
       `../public/assets/weapons/arco-disco/${item.file.split("/").at(-1)}`,
@@ -79,7 +79,7 @@ test("los cinco discos conservan las dimensiones y el alfa del paquete", async (
   }
 });
 
-test("arco niveles 1–3 prepara, limita impactos por flecha y después atraviesa más objetivos", () => {
+test("Bow levels 1–3 charge, cap hits per arrow, then pierce more targets", () => {
   for (const level of [1, 2, 3]) {
     const g = game("bow", level);
     const line = [12, 8, 4, 6, 10].map((x) => enemy(g, x, -(x - 4) * 0.118));
@@ -100,7 +100,7 @@ test("arco niveles 1–3 prepara, limita impactos por flecha y después atravies
   }
 });
 
-test("arco niveles 4–5 separa dos flechas y aplica un solo corte retrasado a la trayectoria compartida", () => {
+test("Bow levels 4–5 separate two arrows and apply one delayed cut along the shared path", () => {
   for (const level of [4, 5]) {
     const g = game("bow", level);
     const target = enemy(g, 4);
@@ -116,7 +116,7 @@ test("arco niveles 4–5 separa dos flechas y aplica un solo corte retrasado a l
   }
 });
 
-test("disco niveles 1–3 golpea de ida, hasta dos veces en giro y una al volver", () => {
+test("Disc levels 1–3 hit outbound, up to twice on the spin, and once on return", () => {
   for (const level of [1, 2, 3]) {
     const g = game("disc", level);
     enemy(g, 4);
@@ -137,7 +137,7 @@ test("disco niveles 1–3 golpea de ida, hasta dos veces en giro y una al volver
   }
 });
 
-test("disco niveles 4–5 separa registros y regresa al jugador en movimiento", () => {
+test("Disc levels 4–5 track hits separately and return to the moving player", () => {
   for (const level of [4, 5]) {
     const g = game("disc", level);
     const guide = enemy(g, 4);
@@ -177,7 +177,7 @@ test("disco niveles 4–5 separa registros y regresa al jugador en movimiento", 
   }
 });
 
-test("pausa, derrota y reinicio controlan proyectiles y cortes pendientes", () => {
+test("Pause, defeat, and restart handle projectiles and pending cuts", () => {
   const g = game("bow", 5);
   g.build.weapons.disc = 5;
   enemy(g, 4);
@@ -201,7 +201,7 @@ test("pausa, derrota y reinicio controlan proyectiles y cortes pendientes", () =
   assert.equal(g.rangedInk.discs.length, 0);
 });
 
-test("las armas a distancia resuelven el mismo daño a 30, 60 y 144 FPS", () => {
+test("Ranged weapons deal the same damage at 30, 60, and 144 FPS", () => {
   function simulate(fps: number) {
     const g = game("bow", 5);
     g.build.weapons.disc = 5;
@@ -217,7 +217,7 @@ test("las armas a distancia resuelven el mismo daño a 30, 60 y 144 FPS", () => 
   assert.deepEqual(simulate(144), base);
 });
 
-test("los atlas de impacto contienen seis celdas transparentes y se reproducen una sola vez", async () => {
+test("Impact atlases have six transparent cells and play once", async () => {
   for (const name of ["arrow-hit", "disc-hit"]) {
     const png = await readFile(
       new URL(`../public/assets/vfx/${name}.png`, import.meta.url),
@@ -237,7 +237,7 @@ test("los atlas de impacto contienen seis celdas transparentes y se reproducen u
   );
 });
 
-test("las flechas y el corte emiten un efecto por golpe real, con posición fija durante la pausa", () => {
+test("Arrows and cuts emit one effect per confirmed hit and stay in place during pause", () => {
   const g = game("bow", 5);
   const target = enemy(g, 4);
   enemy(g, 4, 3);
@@ -269,7 +269,7 @@ test("las flechas y el corte emiten un efecto por golpe real, con posición fija
   assert.equal(g.rangedInk.impacts.length, 0);
 });
 
-test("el disco emite cuatro tajos al mismo enemigo entre ida, giro y regreso", () => {
+test("The disc emits four slashes on the same enemy across outbound, spin, and return phases", () => {
   const g = game("disc", 3);
   enemy(g, 4);
   const target = enemy(g, 6.8);
@@ -289,7 +289,7 @@ test("el disco emite cuatro tajos al mismo enemigo entre ida, giro y regreso", (
   assert.ok(hits[2].at - hits[1].at >= spec.disc.spinInterval - C.step);
 });
 
-test("el presupuesto de impactos se mantiene con hordas sin recortar el daño", () => {
+test("A crowded arena respects the visual impact budget and preserves damage", () => {
   const g = game("bow", 3);
   const targets = Array.from({ length: 65 }, () => enemy(g, 4));
   to(g, 0.84);

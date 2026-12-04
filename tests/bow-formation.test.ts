@@ -5,7 +5,7 @@ import art from "../src/assets/arco-tinta-viva.json";
 import { bowChargePose, formationTile } from "../src/bow-formation";
 import { rangedInkWeapons } from "../src/ranged-ink-config";
 
-test("el arco recorre los seis dibujos en la primera carga y vuelve a empezar para la segunda", () => {
+test("The bow plays all six frames on the first charge and restarts for the second", () => {
   const { windup, shotGap } = rangedInkWeapons.bow;
   assert.equal(windup, art.formation.baseChargeSeconds);
   assert.equal(shotGap, art.formation.secondArrowFormationSeconds);
@@ -25,7 +25,7 @@ test("el arco recorre los seis dibujos en la primera carga y vuelve a empezar pa
   }
 });
 
-test("el atlas coherente y los modelos conservan dimensiones y transparencia", async () => {
+test("The formation atlas and weapon models preserve dimensions and transparency", async () => {
   const base = new URL(
     "../public/assets/weapons/arco-tinta-viva/",
     import.meta.url,

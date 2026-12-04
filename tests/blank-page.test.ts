@@ -27,7 +27,7 @@ function advance(g: Game, until: number, axis = still) {
   while (g.time < until) g.step(C.step, axis);
 }
 
-test("Página en blanco conserva el origen y golpea una vez al llegar la onda", () => {
+test("Página en blanco keeps its origin and hits once as the wave arrives", () => {
   const g = setup();
   const near = target(g, 3);
   const far = target(g, 6.5);
@@ -51,7 +51,7 @@ test("Página en blanco conserva el origen y golpea una vez al llegar la onda", 
   assert.equal(g.blankPage, undefined);
 });
 
-test("la onda borra proyectiles hostiles con el pool normal y el jefe resiste el empuje", () => {
+test("The wave erases hostile shots from the normal pool and the boss resists pushback", () => {
   const g = setup();
   const boss = target(g, -4, Kind.boss);
   g.bossSpawned = true;
@@ -72,7 +72,7 @@ test("la onda borra proyectiles hostiles con el pool normal y el jefe resiste el
   assert.deepEqual(g.shots, [outside, friendly]);
 });
 
-test("pausa, reinicio y derrota detienen Página en blanco", () => {
+test("Pause, restart, and defeat stop Página en blanco", () => {
   const g = setup();
   const e = target(g, 2);
   g.burst();

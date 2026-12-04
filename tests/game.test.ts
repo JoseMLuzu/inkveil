@@ -22,7 +22,7 @@ function enemy(g: Game, kind = 0, x = 2, z = 0) {
   e.maxHp = 1000;
   return e;
 }
-test("diagonal normalizada y paso fijo igual a 30, 60 y 144 cuadros/s", () => {
+test("Diagonal movement is normalized and matches at 30, 60, and 144 FPS", () => {
   const distances = [];
   for (const fps of [30, 60, 144]) {
     const p = makePlayer(),
@@ -38,7 +38,7 @@ test("diagonal normalizada y paso fijo igual a 30, 60 y 144 cuadros/s", () => {
     6,
   );
 });
-test("vida y llama independientes; daño de contacto tiene invulnerabilidad", () => {
+test("Health and flame are independent, and contact damage grants temporary invulnerability", () => {
   const g = fresh();
   enemy(g, 3, 0, 0).timer = 99;
   g.step(C.step, axis);
@@ -52,7 +52,7 @@ test("vida y llama independientes; daño de contacto tiene invulnerabilidad", ()
   g.step(C.step, axis);
   assert.equal(g.state, "lost");
 });
-test("Chispa alcanza objetivos y rebota; cadena respeta exclusiones", () => {
+test("Chispa hits and bounces, and chain attacks respect target exclusions", () => {
   const g = fresh();
   g.build.weapons.spark = 5;
   g.build.passives.bounce = 2;
@@ -66,7 +66,7 @@ test("Chispa alcanza objetivos y rebota; cadena respeta exclusiones", () => {
   assert.ok(b.hp < 1000);
   assert.ok(a.hp > 800);
 });
-test("órbitas hacen contacto con intervalo por enemigo y evolucionan a anillo", () => {
+test("Orbs hit on a per-enemy interval and evolve into a ring", () => {
   const g = fresh();
   g.build.weapons.orbit = 1;
   const e = enemy(g, 0, 2.5, 0);
@@ -83,7 +83,7 @@ test("órbitas hacen contacto con intervalo por enemigo y evolucionan a anillo",
   updateWeapons(g, C.step, false);
   assert.ok(e.hp < hp);
 });
-test("cono daña delante y rastro evolucionado dura un tiempo finito", () => {
+test("The cone hits in front and the evolved trail expires", () => {
   const g = fresh();
   g.build.weapons.cone = 5;
   g.build.evolved = ["cone"];
@@ -97,7 +97,7 @@ test("cono daña delante y rastro evolucionado dura un tiempo finito", () => {
   const trail = g.effects.find((e) => e.kind === "trail")!;
   assert.equal(trail.life, 3);
 });
-test("devorador consume brasas pero deja experiencia", () => {
+test("Devorador consumes embers and leaves experience", () => {
   const g = fresh(),
     e = enemy(g, 3, 5, 0);
   g.pickups = [
@@ -109,7 +109,7 @@ test("devorador consume brasas pero deja experiencia", () => {
   assert.equal(g.pickups[0].kind, "xp");
   assert.ok(e.hp <= e.maxHp);
 });
-test("jefe alterna anillo y abanico; victoria requiere jefe y ocho minutos", () => {
+test("The boss alternates ring and fan attacks, and victory requires eight minutes and the boss kill", () => {
   const g = fresh(),
     boss = enemy(g, 4, 10, 0);
   g.bossSpawned = true;
@@ -130,7 +130,7 @@ test("jefe alterna anillo y abanico; victoria requiere jefe y ocho minutos", () 
   assert.equal(g.bossSpawned, false);
   assert.equal(g.bossDead, false);
 });
-test("spawns dentro de arena y lejos de la vista inmediata", () => {
+test("Enemies spawn inside the arena and outside immediate view", () => {
   const g = fresh();
   g.player.x = 21;
   g.player.z = 21;
@@ -143,7 +143,7 @@ test("spawns dentro de arena y lejos de la vista inmediata", () => {
     }
   }
 });
-test("las pausas y cartas congelan daño, enemigos y enfriamiento", () => {
+test("Pause and upgrade selection freeze damage, enemies, and cooldowns", () => {
   const g = fresh();
   enemy(g, 0, 0, 0);
   g.burstCooldown = 4;
@@ -162,7 +162,7 @@ test("las pausas y cartas congelan daño, enemigos y enfriamiento", () => {
     );
   }
 });
-test("límites de objetos y conservación de experiencia al saturar", () => {
+test("Pickups respect caps and preserve experience when the cap is reached", () => {
   const g = fresh();
   for (let i = 0; i < 1000; i++) g.drop(i % 20, 0, "xp", 5);
   assert.equal(g.pickups.length, C.pickupCap);

@@ -16,7 +16,7 @@ function setup() {
   return g;
 }
 
-test("el Manuscrito se conserva al posponer y la pareja al 5 libera un espacio", () => {
+test("Deferring keeps the manuscript and fusing two level-five weapons frees a slot", () => {
   const g = setup();
   g.build.weapons = { katana: 5, pistols: 4, spark: 2 };
   assert.equal(g.openFusion(), false);
@@ -54,7 +54,7 @@ test("el Manuscrito se conserva al posponer y la pareja al 5 libera un espacio",
   assert.equal(g.fusionCombat.casts.size, 0);
 });
 
-test("el Recorte entrega el Manuscrito aun con el suelo lleno, sin perder experiencia", () => {
+test("Recorte drops the manuscript at the pickup cap and preserves experience", () => {
   const g = setup();
   g.build.weapons = { seal: 5, brush: 5 };
   for (let i = 0; i < C.pickupCap; i++) g.drop(12, 12, "xp", 1);
@@ -68,7 +68,7 @@ test("el Recorte entrega el Manuscrito aun con el suelo lleno, sin perder experi
   assert.equal(g.pickups.filter((p) => p.kind === "xp").reduce((total, p) => total + p.value, 0), C.pickupCap + 22);
 });
 
-test("las ocho recetas tienen su atlas RGBA y despachan ataques en simulación", () => {
+test("All eight recipes have RGBA atlases and attack in the simulation", () => {
   for (const id of fusionIds) {
     const atlas = readFileSync(`public/assets/weapons/fusiones/${id}.png`);
     assert.equal(atlas.readUInt32BE(16), 1536);
@@ -99,7 +99,7 @@ test("las ocho recetas tienen su atlas RGBA y despachan ataques en simulación",
   }
 });
 
-test("si el Recorte también da un nivel, la fusión se propone tras la carta de experiencia", () => {
+test("When Recorte grants a level-up, fusion is offered after the upgrade card", () => {
   const g = setup();
   g.build.weapons = { seal: 5, brush: 5 };
   spawnEnemy(g, Kind.recorte);
@@ -113,7 +113,7 @@ test("si el Recorte también da un nivel, la fusión se propone tras la carta de
 });
 
 
-test("el estreno lanza una sola vez aun con la arena vacía", () => {
+test("The debut attack fires once even in an empty arena", () => {
   const g = setup();
   g.build.weapons = { pistols: 5, bow: 5 };
   g.manuscript = true;

@@ -33,7 +33,7 @@ function step(g: Game, ticks: number) {
   for (let i = 0; i < ticks; i++) g.step(C.step, still);
 }
 
-test("Borrón golpea tras 220 ms una sola vez y se puede esquivar", () => {
+test("Borrón hits once after 220 ms and can be dodged", () => {
   for (const dodged of [false, true]) {
     const g = fresh();
     put(g, Kind.borron, 1.2);
@@ -47,7 +47,7 @@ test("Borrón golpea tras 220 ms una sola vez y se puede esquivar", () => {
   }
 });
 
-test("Recorte fija el círculo, avisa 900 ms y aplica un único golpe en el cuarto dibujo", () => {
+test("Recorte locks its circle for a 900 ms telegraph and hits once on frame four", () => {
   const clip = attackClips[Kind.recorte]!;
   assert.equal(clipFrame(clip.frames, 0.899), 2);
   assert.equal(clipFrame(clip.frames, 0.9), 3);
@@ -67,7 +67,7 @@ test("Recorte fija el círculo, avisa 900 ms y aplica un único golpe en el cuar
   }
 });
 
-test("Tachón guarda su dirección y la colisión barrida aplica daño una sola vez", () => {
+test("Tachón locks its direction and swept collision deals damage once", () => {
   const g = fresh();
   const e = put(g, Kind.tachon, -4);
   updateEnemies(g, C.step);
@@ -83,7 +83,7 @@ test("Tachón guarda su dirección y la colisión barrida aplica daño una sola 
   assert.equal(g.player.hp, 86);
 });
 
-test("el sangrado tiene tres pulsos a 30, 60 y 144 FPS y usa su propio reloj", () => {
+test("Bleed ticks three times at 30, 60, and 144 FPS on its own timer", () => {
   for (const fps of [30, 60, 144]) {
     const g = fresh();
     g.bleedTicks = 3;
@@ -97,7 +97,7 @@ test("el sangrado tiene tres pulsos a 30, 60 y 144 FPS y usa su propio reloj", (
   }
 });
 
-test("Errata crea un proyectil separado al completar la preparación y colisiona en vuelo", () => {
+test("Errata spawns a separate projectile after wind-up that collides in flight", () => {
   const g = fresh();
   put(g, Kind.errata, 5);
   step(g, 27);
@@ -112,7 +112,7 @@ test("Errata crea un proyectil separado al completar la preparación y colisiona
   assert.equal(g.shots.length, 0);
 });
 
-test("el Devorador lanza un globo a la zona anunciada y los charcos no acumulan pulsos", () => {
+test("Devorador lobs at the telegraphed area and overlapping pools share damage ticks", () => {
   const g = fresh();
   put(g, Kind.devorador, 5);
   step(g, 39);
@@ -135,7 +135,7 @@ test("el Devorador lanza un globo a la zona anunciada y los charcos no acumulan 
   assert.ok(puddleRadius(3.4) < puddleRadius(1));
 });
 
-test("pausa, derrota del atacante y reinicio cancelan ataques pendientes", () => {
+test("Pausing, killing the attacker, and restarting prevent pending attacks from landing", () => {
   const g = fresh();
   const e = put(g, Kind.errata, 5);
   step(g, 4);

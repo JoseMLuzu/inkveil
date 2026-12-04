@@ -7,7 +7,7 @@ import {
   IntroTimeline,
 } from "../src/intro-timeline";
 
-test("la pluma suelta una sola gota que cae hasta el punto de aparición", () => {
+test("The quill releases one drop at the player spawn point", () => {
   const { timeline } = introArt;
   assert.equal(introPose(0).drop, undefined);
   assert.equal(introPose(impactAt).drop?.frame, 4);
@@ -23,7 +23,7 @@ test("la pluma suelta una sola gota que cae hasta el punto de aparición", () =>
   assert.ok(introPose(3.9).reveal > 0);
 });
 
-test("el impacto solo se emite una vez y el reloj limita saltos largos", () => {
+test("The impact fires once and the clock caps long time jumps", () => {
   const intro = new IntroTimeline();
   assert.equal(intro.advance(10), false);
   assert.equal(intro.elapsed, 0.1);

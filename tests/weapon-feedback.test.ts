@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CombatFeedback, weaponFeedback } from "../src/feedback";
 
-test("un pulso de fusión refuerza el golpe y evita sacudidas encadenadas", () => {
+test("A fusion pulse strengthens a hit without stacking camera shakes", () => {
   const feedback = new CombatFeedback();
   feedback.impact(2, 0, 1, 0.34);
   feedback.impact(4, 3, 1, 0.91);
@@ -15,7 +15,7 @@ test("un pulso de fusión refuerza el golpe y evita sacudidas encadenadas", () =
   assert.equal(feedback.cues.length, 1);
 });
 
-test("una horda de impactos normales no descarta la sacudida principal", () => {
+test("Many ordinary impacts preserve the main camera shake", () => {
   const feedback = new CombatFeedback();
   feedback.impact(0, 0, 4, 0.91);
   for (let i = 0; i < 200; i++) feedback.emit("ink-hit", 0, 0, 4, 110);

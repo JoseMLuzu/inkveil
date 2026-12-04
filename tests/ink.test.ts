@@ -52,7 +52,7 @@ function oneCast(g: Game, weapon: CastWeaponId) {
 const approx = (value: number, expected: number) =>
   assert.ok(Math.abs(value - expected) < 1e-6, `${value} != ${expected}`);
 
-test("las seis armas de tinta tienen cinco niveles con daño creciente y cartas para el nivel siguiente", () => {
+test("All six ink weapons have five levels with increasing damage and valid next-level cards", () => {
   for (const id of Object.keys(inkWeapons) as InkWeaponId[]) {
     if (id === "bow" || id === "disc") continue;
     const b = newBuild(id);
@@ -78,7 +78,7 @@ test("las seis armas de tinta tienen cinco niveles con daño creciente y cartas 
   );
 });
 
-test("la kusarigama aumenta velocidad y radio, añade una hoja opuesta y activa la cadena en nivel 5", () => {
+test("Kusarigama gains speed and radius, adds an opposite blade, and activates chain damage at level five", () => {
   const { art } = kusarigama;
   const outward = ((art.pivotY - art.bladeY) * art.scale) / art.frameSize;
   const sideways = ((art.bladeX - art.pivotX) * art.scale) / art.frameSize;
@@ -102,7 +102,7 @@ test("la kusarigama aumenta velocidad y radio, añade una hoja opuesta y activa 
   }
 });
 
-test("la hoja barre al moverse y las dos cadenas comparten intervalo por enemigo", () => {
+test("The blade detects swept contact and both chains share a per-enemy cooldown", () => {
   const dash = game("kusarigama", 5);
   const swept = enemy(dash, -0.75, 0.32);
   dash.grid.rebuild(dash.enemies);
@@ -125,7 +125,7 @@ test("la hoja barre al moverse y las dos cadenas comparten intervalo por enemigo
   approx(overlapping.hp, after - 11 * power(g.player.flame));
 });
 
-test("la kusarigama produce el mismo daño a 30, 60 y 120 FPS con el bucle fijo", () => {
+test("Kusarigama deals the same damage at 30, 60, and 120 FPS with fixed steps", () => {
   const runs = [30, 60, 120].map((fps) => {
     const g = game("kusarigama", 5);
     const clock = new FixedClock();
@@ -140,7 +140,7 @@ test("la kusarigama produce el mismo daño a 30, 60 y 120 FPS con el bucle fijo"
   assert.deepEqual(runs[1], runs[2]);
 });
 
-test("la vista interpola movimiento y giro al cruzar una vuelta completa", () => {
+test("The view interpolates movement and rotation across a full turn", () => {
   const g = game("kusarigama");
   const clock = new FixedClock();
   const pose = { x: 0, z: 0, time: 0, sickleAngle: 0 };
@@ -161,7 +161,7 @@ test("la vista interpola movimiento y giro al cruzar una vuelta completa", () =>
   assert.deepEqual(pose, { x: 0, z: 0, time: 0, sickleAngle: 0 });
 });
 
-test("los cortes respetan el límite visual, la pausa, la muerte y el reinicio", () => {
+test("Slashes respect the visual cap, pause, death, and restart", () => {
   const g = game("kusarigama", 5);
   for (let i = 0; i < 20; i++) enemy(g, 3.88, 0.33, 1);
   g.step(C.step, still);
@@ -186,7 +186,7 @@ test("los cortes respetan el límite visual, la pausa, la muerte y el reinicio",
   assert.equal(g.kills, 1);
 });
 
-test("katana realiza 1–5 cortes, amplía el arco y detona una vez al final sin curar", () => {
+test("Katana performs one to five slashes, widens its arc, and detonates once on the finisher without healing", () => {
   for (let level = 1; level <= 5; level++) {
     const g = game("katana", level);
     g.player.hp = 65;
@@ -213,7 +213,7 @@ test("katana realiza 1–5 cortes, amplía el arco y detona una vez al final sin
   );
 });
 
-test("el sangrado renueva duración y nunca supera cinco acumulaciones", () => {
+test("Bleed refreshes its duration and caps at five stacks", () => {
   const g = game("katana");
   g.build.weapons = {};
   const e = enemy(g, 3);
@@ -228,7 +228,7 @@ test("el sangrado renueva duración y nunca supera cinco acumulaciones", () => {
   assert.equal(e.ink?.bleed, undefined);
 });
 
-test("pistolas alternan, aceleran, disparan juntas y duplican la ráfaga en niveles sucesivos", () => {
+test("Pistols alternate, accelerate, fire together, and double their burst at successive levels", () => {
   const cooldowns = [];
   for (let level = 1; level <= 5; level++) {
     const g = game("pistols", level);
@@ -252,7 +252,7 @@ test("pistolas alternan, aceleran, disparan juntas y duplican la ráfaga en nive
   assert.ok(cooldowns[1] < cooldowns[0]);
 });
 
-test("los rebotes eligen tres enemigos distintos y conservan un 70% del daño anterior", () => {
+test("Bounces choose three distinct enemies and retain 70% of the previous damage", () => {
   const g = game("pistols", 5);
   const a = enemy(g, 2);
   const b = enemy(g, 4);
@@ -268,7 +268,7 @@ test("los rebotes eligen tres enemigos distintos y conservan un 70% del daño an
   assert.equal(g.shots.length, 0);
 });
 
-test("las pistolas giran al cambiar de objetivo y las balas nacen en cada cañón", () => {
+test("Pistols turn toward new targets and bullets spawn at each muzzle", () => {
   const g = game("pistols", 3);
   const target = enemy(g, 9);
   to(g, 0.05);
@@ -290,7 +290,7 @@ test("las pistolas giran al cambiar de objetivo y las balas nacen en cada cañó
   assert.deepEqual(g.pistolFlashes, []);
 });
 
-test("las pistolas conservan su lado al apuntar en cualquier dirección y aciertan de cerca", () => {
+test("Pistols keep their sides at every aim angle and hit at close range", () => {
   const player = { x: -3, z: 2 };
   for (const [dx, dz] of [
     [6, 0],
@@ -320,7 +320,7 @@ test("las pistolas conservan su lado al apuntar en cualquier dirección y aciert
   assert.ok(nearby.hp < 1000);
 });
 
-test("la brocha ensancha, prolonga y cruza la pintura según nivel", () => {
+test("The brush widens and extends the paint strips and crosses them at higher levels", () => {
   for (let level = 1; level <= 5; level++) {
     const g = game("brush", level);
     enemy(g, 3);
@@ -341,7 +341,7 @@ test("la brocha ensancha, prolonga y cruza la pintura según nivel", () => {
   }
 });
 
-test("las franjas superpuestas ralentizan y comparten un solo pulso de daño por objetivo", () => {
+test("Overlapping strips slow and share one damage pulse per target", () => {
   const g = game("brush", 5);
   const e = enemy(g, 3);
   const cast = oneCast(g, "brush");
@@ -361,7 +361,7 @@ test("las franjas superpuestas ralentizan y comparten un solo pulso de daño por
   assert.equal(e.inkSlow, 0);
 });
 
-test("Tintero propaga contagio al morir, aumenta su radio y busca dos grupos al nivel 4", () => {
+test("Tintero spreads on death, gains spread range, and targets two groups at level four", () => {
   for (const level of [1, 2, 3]) {
     const g = game("inkwell", level);
     const first = enemy(g, 3);
@@ -388,7 +388,7 @@ test("Tintero propaga contagio al morir, aumenta su radio y busca dos grupos al 
   assert.equal(g.inkImpacts.length, 2);
 });
 
-test("el contagio de nivel 5 estalla una vez por enemigo y puede contagiar antes de la muerte", () => {
+test("Level-five infection bursts once per enemy and can spread before death", () => {
   const g = game("inkwell", 5);
   const host = enemy(g, 3, 0, 250);
   const nearby = enemy(g, 3, 3.2);
@@ -405,7 +405,7 @@ test("el contagio de nivel 5 estalla una vez por enemigo y puede contagiar antes
   assert.equal(nearby.hp, hp);
 });
 
-test("Sello prefiere al enemigo con más vida, cambia de objetivo y Condena no se acumula", () => {
+test("Sello prioritizes highest health and can retarget, and Condena does not stack", () => {
   const g = game("seal", 5);
   const near = enemy(g, 2, 0, 800);
   const far = enemy(g, 7, 0, 950);
@@ -428,7 +428,7 @@ test("Sello prefiere al enemigo con más vida, cambia de objetivo y Condena no s
   approx(hurt(g, near, 10), 10);
 });
 
-test("Tinta vital se desbloquea tarde, cura solo daño real y comparte un límite móvil", () => {
+test("Tinta vital unlocks later, heals from actual damage, and shares a rolling cap", () => {
   const g = game("katana");
   const unlock = { time: vitalInk.minTime, level: vitalInk.minLevel };
   assert.equal(
@@ -459,7 +459,7 @@ test("Tinta vital se desbloquea tarde, cura solo daño real y comparte un límit
   assert.equal(g.build.passives.vitalInk, undefined);
 });
 
-test("los relojes de tinta se congelan al pausar y se limpian al reiniciar", () => {
+test("Ink timers freeze during pause and reset on restart", () => {
   const g = game("inkwell", 5);
   const target = enemy(g, 3, 0, 200);
   oneCast(g, "inkwell");
@@ -476,7 +476,7 @@ test("los relojes de tinta se congelan al pausar y se limpian al reiniciar", () 
   assert.deepEqual(g.paint, []);
 });
 
-test("los pulsos de sangrado son iguales a 30, 60 y 144 FPS", () => {
+test("Bleed ticks match at 30, 60, and 144 FPS", () => {
   for (const fps of [30, 60, 144]) {
     const g = game("katana");
     g.build.weapons = {};
@@ -489,7 +489,7 @@ test("los pulsos de sangrado son iguales a 30, 60 y 144 FPS", () => {
   }
 });
 
-test("Sello aumenta el radio en nivel 2, acelera en nivel 3 y estampa dos veces desde nivel 4", () => {
+test("Sello gains radius at level two, speeds up at level three, and stamps twice from level four", () => {
   for (let level = 1; level <= 5; level++) {
     const g = game("seal", level);
     const target = enemy(g, 5);

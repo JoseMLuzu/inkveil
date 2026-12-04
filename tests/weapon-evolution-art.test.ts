@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import art from "../src/assets/weapon-evolutions.json";
 
-test("las láminas recortadas comparten celdas RGBA y declaran dos bocas por nivel", async () => {
+test("Cropped sheets share RGBA cell dimensions and declare two muzzles per level", async () => {
   for (const family of [
     "katana",
     "pistols",

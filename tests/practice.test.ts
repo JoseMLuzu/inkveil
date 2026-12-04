@@ -4,7 +4,7 @@ import { Game } from "../src/model";
 import { P } from "../src/config";
 import { weaponSlots } from "../src/progression";
 
-test("la partida de prueba carga un arma lista y puede volver al inicio normal", () => {
+test("Practice starts with a prepared weapon and can return to a normal start", () => {
   const g = new Game();
   g.practice = "evolution:spark";
   g.restart("katana");

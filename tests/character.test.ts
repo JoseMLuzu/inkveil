@@ -17,7 +17,7 @@ import {
   walkUV,
 } from "../src/peregrino-animation";
 
-test("el reposo usa poses propias y refleja la vista lateral", async () => {
+test("Idle uses dedicated poses and mirrors the side view", async () => {
   const sheet = await readFile(
     new URL(
       "../public/assets/player/direcciones/idle-poses.png",
@@ -33,7 +33,7 @@ test("el reposo usa poses propias y refleja la vista lateral", async () => {
   assert.ok(idleUV("left").u < idleUV("up").u);
 });
 
-test("las tres hojas del Peregrino conservan transparencia y seis celdas", async () => {
+test("The three Pilgrim sheets have transparency and six cells apiece", async () => {
   const base = new URL("../public/assets/player/direcciones/", import.meta.url);
   const sheets = await Promise.all(
     ["front", "side", "back"].map((view) =>
@@ -58,7 +58,7 @@ test("las tres hojas del Peregrino conservan transparencia y seis celdas", async
   assert.equal(walkFrame(walkStart), 1);
 });
 
-test("el Peregrino conserva la orientación al detenerse y elige el eje dominante", () => {
+test("The Pilgrim keeps its facing at rest and uses the dominant movement axis", () => {
   assert.equal(facingForMotion(0, -1, "down"), "up");
   assert.equal(facingForMotion(0, 1, "up"), "down");
   assert.equal(facingForMotion(-1, 0, "down"), "left");
@@ -76,7 +76,7 @@ test("el Peregrino conserva la orientación al detenerse y elige el eje dominant
   assert.equal(facingArt.right.flipX, true);
 });
 
-test("la marcha alterna dos apoyos y repite su fase con la distancia", () => {
+test("The walk alternates two footfalls and repeats its phase by distance", () => {
   assert.equal(gaitAt(0).plant, 1);
   assert.equal(gaitAt(walkCycle / 2).plant, 1);
   assert.equal(gaitAt(walkCycle / 4).plant, -1);
@@ -85,7 +85,7 @@ test("la marcha alterna dos apoyos y repite su fase con la distancia", () => {
   assert.ok(Math.abs(gaitAt(walkCycle).sway - gaitAt(0).sway) < 1e-8);
 });
 
-test("el GLB real carga con controles, geometría y materiales emisivos integrados", async () => {
+test("The actual GLB loads with controls, geometry, and built-in emissive materials", async () => {
   const buffer = await readFile(
     new URL("../src/assets/ultima-luz.glb", import.meta.url),
   );
