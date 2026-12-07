@@ -12,6 +12,7 @@ import { Sound } from "./audio";
 import { FixedClock } from "./loop";
 import { OpeningIntro } from "./opening-intro";
 import { InkTransition } from "./ink-transition";
+import { preloadUpgradeArtwork } from "./weapon-art";
 const game = new Game();
 try {
   const canvas = document.querySelector("canvas")!;
@@ -26,6 +27,7 @@ try {
     await Promise.all([view.archive.prepare(), view.character.prepare()]);
   };
   void ui.prepareArena().catch(() => {});
+  void preloadUpgradeArtwork();
   ui.navigate = async (change, options) => {
     const completed = await ink.run(change, options);
     if (completed && intro.active) intro.enableControls(true);

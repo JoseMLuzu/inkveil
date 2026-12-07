@@ -15,5 +15,5 @@ export const fusionArt: Record<FusionId, string> = {
 };
 
 export function fusionPortrait(id: FusionId) {
-  return `<span class="weapon-portrait atlas-frame" aria-hidden="true"><img src="${fusionArt[id]}" alt="" draggable="false"></span>`;
+  return `<span class="weapon-portrait atlas-frame" aria-hidden="true"><img src="${fusionArt[id]}" alt="" decoding="async" draggable="false"></span>`;
 }

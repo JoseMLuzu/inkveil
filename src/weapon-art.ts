@@ -1,6 +1,7 @@
 import type { WeaponId } from "./progression";
 import { isInkWeapon } from "./ink-config";
 import { rangedArt } from "./ranged-ink-art";
+import { preloadImage } from "./image-preload";
 import katana from "/assets/weapons/katana-de-tinta-anim.png?url";
 import brush from "/assets/weapons/brocha-del-autor-anim.png?url";
 import seal from "/assets/weapons/sello-de-sentencia-anim.png?url";
@@ -106,11 +107,20 @@ export function weaponArtwork(id: WeaponId, level = 1) {
   if (id !== "bow" && id !== "disc" && isInkWeapon(id)) {
     const column = index % 3;
     const row = Math.floor(index / 3);
-    return `<span class="weapon-portrait atlas-frame" style="--weapon-column:${column};--weapon-row:${row}" aria-hidden="true"><img src="${evolvedWeaponSheets[id]}" alt="" draggable="false"></span>`;
+    return `<span class="weapon-portrait atlas-frame" style="--weapon-column:${column};--weapon-row:${row}" aria-hidden="true"><img src="${evolvedWeaponSheets[id]}" alt="" decoding="async" draggable="false"></span>`;
   }
   const url =
     id === "bow" || id === "disc"
       ? rangedArt[id][index].url
       : fireIllustration(id);
-  return `<span class="weapon-portrait" aria-hidden="true"><img src="${url}" alt="" draggable="false"></span>`;
+  return `<span class="weapon-portrait" aria-hidden="true"><img src="${url}" alt="" decoding="async" draggable="false"></span>`;
+}
+
+export function preloadUpgradeArtwork() {
+  return Promise.allSettled([
+    ...Object.values(evolvedWeaponSheets),
+    rangedArt.bow[0].url,
+    rangedArt.disc[0].url,
+    ...["spark", "orbit", "cone"].map(fireIllustration),
+  ].map(preloadImage));
 }

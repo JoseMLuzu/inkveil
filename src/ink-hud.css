@@ -281,7 +281,7 @@
   border-radius: 10px;
   background: none;
   color: #30211a;
-  filter: drop-shadow(0 6px 12px #10090bb3);
+  box-shadow: 0 6px 16px #10090b8c;
   text-align: center;
   transition: transform .16s;
 }
@@ -344,7 +344,7 @@
   transform: rotate(-5deg);
   background: radial-gradient(ellipse, #71533c59, #99694d26 43%, transparent 72%);
 }
-.card-art .weapon-portrait { height: 100%; }
+.card-art .weapon-portrait { height: 100%; filter: none; }
 .card-seal {
   position: relative;
   display: grid;
