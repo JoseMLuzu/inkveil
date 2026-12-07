@@ -1,16 +1,28 @@
+import brushUrl from "/assets/menu/ink-transition/brush.png?url";
+import textureUrl from "/assets/menu/ink-transition/texture.jpg?url";
 import { clamp } from "./config";
+import { preloadImage } from "./image-preload";
 
 export interface InkTransitionOptions {
   duration?: number;
   prepare?: () => Promise<void>;
 }
 
-// Adapts the INKVEIL package Canvas controller to the game loop.
+type Phase = "cover" | "hold" | "reveal";
+const timing = { cover: 520, hold: 80, reveal: 300 };
+const fullDuration = timing.cover + timing.hold + timing.reveal;
+const brushAnchor = { x: 0.5, y: 0.885 };
+const ease = (p: number) => p * p * (3 - 2 * p);
+
 export class InkTransition {
   busy = false;
   private readonly canvas = document.createElement("canvas");
   private readonly ctx = this.canvas.getContext("2d");
-  private phase?: { duration: number; elapsed: number; reveal: boolean; finish?: () => void };
+  private readonly artwork = Promise.all([
+    preloadImage(brushUrl), preloadImage(textureUrl),
+  ]).catch(() => undefined);
+  private images?: [HTMLImageElement, HTMLImageElement];
+  private phase?: { kind: Phase; duration: number; elapsed: number; finish?: () => void };
 
   constructor(private readonly root: HTMLElement) {
     this.canvas.className = "ink-transition";
@@ -19,134 +31,148 @@ export class InkTransition {
     document.body.append(this.canvas);
   }
 
-  async run(change: () => void, { duration = 400, prepare }: InkTransitionOptions = {}) {
+  async run(change: () => void, { duration = 450, prepare }: InkTransitionOptions = {}) {
     if (this.busy) return false;
     this.busy = true;
+    const wasInert = this.root.inert;
     this.root.inert = true;
     try {
       if (prepare) await prepare();
-      if (!this.ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!this.ctx || duration <= 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
         change();
         return true;
       }
+      this.images = await this.artwork;
       this.canvas.hidden = false;
-      await this.animate(duration / 2, false);
+      await this.animate("cover", duration);
       change();
-      await this.animate(duration / 2, true);
+      await this.animate("hold", duration);
+      await this.animate("reveal", duration);
       return true;
     } finally {
       this.phase = undefined;
       this.canvas.hidden = true;
-      this.root.inert = false;
+      this.root.inert = wasInert;
       this.busy = false;
     }
   }
 
-  private animate(duration: number, reveal: boolean) {
+  private animate(kind: Phase, duration: number) {
     return new Promise<void>((finish) => {
-      this.phase = { duration: duration / 1000, elapsed: 0, reveal, finish };
+      this.phase = { kind, duration: duration * timing[kind] / fullDuration / 1000, elapsed: 0, finish };
       this.update(0);
     });
   }
 
   update(dt: number) {
-    const p = this.phase;
-    if (!p || !this.ctx) return;
-    p.elapsed += dt;
-    const progress = p.duration > 0 ? clamp(p.elapsed / p.duration, 0, 1) : 1;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const phase = this.phase;
+    if (!phase || !this.ctx) return;
+    phase.elapsed += dt;
+    const progress = clamp(phase.elapsed / phase.duration, 0, 1);
+    const dpr = Math.min(devicePixelRatio || 1, 1.25);
     const w = innerWidth;
     const h = innerHeight;
     const width = Math.round(w * dpr);
     const height = Math.round(h * dpr);
-    if (this.canvas.width !== width || this.canvas.height !== height) {
+    const resized = this.canvas.width !== width || this.canvas.height !== height;
+    if (resized) {
       this.canvas.width = width;
       this.canvas.height = height;
     }
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.paint(this.ctx, w, h, progress, p.reveal);
-    if (progress === 1 && p.finish) {
-      const finish = p.finish;
-      p.finish = undefined;
+    if (phase.kind !== "hold" || resized || dt === 0) {
+      this.ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
+      this.paint(this.ctx, w, h, progress, phase.kind);
+    }
+    if (progress === 1 && phase.finish) {
+      const finish = phase.finish;
+      phase.finish = undefined;
       finish();
     }
   }
 
-  private paint(ctx: CanvasRenderingContext2D, w: number, h: number, p: number, reveal: boolean) {
+  private paint(ctx: CanvasRenderingContext2D, w: number, h: number, p: number, phase: Phase) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#141215";
-    if ((!reveal && p === 1) || (reveal && p === 0)) {
+    if (phase === "cover" && p === 0) return;
+    if (phase === "reveal" && p === 1) return;
+
+    if (phase === "hold" || (phase === "cover" && p === 1) || (phase === "reveal" && p === 0)) {
       ctx.fillRect(0, 0, w, h);
+      this.textureInk(ctx, w, h);
       return;
     }
-    if (p === 0 || p === 1) return;
-    const edge = -100 + p * p * (3 - 2 * p) * (w + 200);
-    const anchor = reveal ? w : 0;
-    ctx.beginPath();
-    ctx.moveTo(anchor, 0);
-    for (let y = 0; y < h; y += 8) {
-      ctx.lineTo(edge + Math.sin(y * .051) * 14 + Math.sin(y * .137) * 8 + Math.sin(y * .009) * 22, y);
-    }
-    ctx.lineTo(edge, h);
-    ctx.lineTo(anchor, h);
-    ctx.fill();
-    for (let i = 0; i < 60; i++) {
-      ctx.globalAlpha = .4 + (i % 5) * .12;
-      ctx.fillRect(edge + Math.sin(i * 4.9) * 32, (i * 79.31) % h, 10 + i % 14, 1 + i % 3);
-    }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < 12; i++) {
+    if (phase === "reveal") {
+      const edge = -h * .35 + ease(p) * (w + h * .7);
       ctx.beginPath();
-      ctx.ellipse(edge + 45 + Math.sin(i * 2.1) * 24, (i * 117.7) % h, 2 + i % 4, 3 + i % 5, 0, 0, 2 * Math.PI);
+      ctx.moveTo(w, 0);
+      for (let y = 0; y <= h + 10; y += 10) {
+        ctx.lineTo(edge + (y / h - .5) * h * .3 + Math.sin(y * .091) * 9 + Math.sin(y * .027) * 15, y);
+      }
+      ctx.lineTo(w, h + 10);
+      ctx.closePath();
+      ctx.fill();
+      this.textureInk(ctx, w, h);
+      return;
+    }
+
+    const sweep = p * 3;
+    const row = Math.floor(sweep);
+    const local = sweep - row;
+    for (let i = 0; i < row; i++) this.stroke(ctx, w, h, i, 1);
+    const { x, y, direction } = this.stroke(ctx, w, h, row, local);
+    for (let i = 0; i < 7; i++) {
+      ctx.beginPath();
+      ctx.ellipse(x + direction * (24 + i * 9), y + Math.sin(i * 3.7) * h * .14 + local * 14, 2 + i % 3, 3 + i % 4, .3, 0, 2 * Math.PI);
       ctx.fill();
     }
-    this.brush(ctx, edge, h * (.5 + Math.sin(p * 2 * Math.PI) * .16), Math.min(w, h) / 600);
-  }
-
-  private brush(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number) {
+    this.textureInk(ctx, w, h);
+    const brush = this.images?.[0];
+    if (!brush) return;
+    const height = h * 1.6;
+    const width = height * brush.naturalWidth / brush.naturalHeight;
+    const pressure = Math.sin(local * Math.PI);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(.65);
-    ctx.scale(scale, scale);
-    ctx.shadowColor = "#0008";
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = "#493128";
-    ctx.strokeStyle = "#95704c";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-12, -270);
-    ctx.quadraticCurveTo(0, -300, 12, -270);
-    ctx.lineTo(18, -65);
-    ctx.lineTo(-18, -65);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#a98759";
-    ctx.fillRect(-20, -80, 40, 22);
-    ctx.fillStyle = "#decca7";
-    ctx.beginPath();
-    ctx.moveTo(-20, -58);
-    ctx.bezierCurveTo(-35, -15, -18, 15, 0, 45);
-    ctx.bezierCurveTo(20, 16, 34, -15, 20, -58);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#141215";
-    ctx.beginPath();
-    ctx.moveTo(-22, -6);
-    ctx.quadraticCurveTo(-15, 30, 0, 45);
-    ctx.quadraticCurveTo(25, 13, 24, -12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#655142";
-    ctx.lineWidth = 1;
-    for (let i = -13; i <= 13; i += 5) {
-      ctx.beginPath();
-      ctx.moveTo(i, -55);
-      ctx.quadraticCurveTo(i * 1.2, -8, 0, 37);
-      ctx.stroke();
-    }
+    ctx.rotate(direction * .58 + pressure * .05);
+    ctx.scale(1 + pressure * .1, 1);
+    ctx.drawImage(brush, -width * brushAnchor.x, -height * brushAnchor.y, width, height);
     ctx.restore();
+  }
+
+  private stroke(ctx: CanvasRenderingContext2D, w: number, h: number, row: number, p: number) {
+    const direction = row % 2 === 0 ? 1 : -1;
+    const y = h * (.13 + row * .37);
+    const pad = h * .42;
+    const start = direction === 1 ? -pad : w + pad;
+    const x = start + direction * (w + 2 * pad) * ease(p);
+    const lo = Math.min(start, x);
+    const hi = Math.max(start, x);
+    const radius = h * .255;
+    ctx.beginPath();
+    ctx.moveTo(lo, y - radius);
+    for (let u = lo; u < hi; u += 8) {
+      ctx.lineTo(u, y - radius + Math.sin(u * .041 + row) * 5 + Math.sin(u * .121) * 2);
+    }
+    ctx.lineTo(hi, y - radius);
+    ctx.lineTo(hi, y + radius);
+    for (let u = hi; u > lo; u -= 8) {
+      ctx.lineTo(u, y + radius + Math.sin(u * .067 + row) * 6);
+    }
+    ctx.lineTo(lo, y + radius);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(18, h * .035), radius * .99, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    return { x, y, direction };
+  }
+
+  private textureInk(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const texture = this.images?.[1];
+    if (!texture) return;
+    ctx.globalCompositeOperation = "source-in";
+    ctx.drawImage(texture, 0, 0, w, h);
+    ctx.globalCompositeOperation = "source-over";
   }
 
   dispose() {
