@@ -113,13 +113,17 @@ try {
       clock.accumulator = 0;
       canInterpolate = false;
     }
-    view.draw(
-      game,
-      canInterpolate ? clock.alpha : 1,
-      intro.reveal,
-      ui.auraEnabled,
-      ui.ritualFraming,
-    );
+    const choosing = game.state === "cards" || game.state === "fusion";
+    // Keep the last arena frame behind the choices and redraw if its canvas was resized.
+    if (!choosing || view.needsRedraw) {
+      view.draw(
+        game,
+        canInterpolate ? clock.alpha : 1,
+        intro.reveal,
+        ui.auraEnabled,
+        ui.ritualFraming,
+      );
+    }
     intro.draw(view.camera);
     ui.update();
     if (game.state === "fusion-reveal") {

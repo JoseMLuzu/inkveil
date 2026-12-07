@@ -50,6 +50,7 @@ export class View {
   enemyView = new EnemyView(this.scene);
   feedback = new FeedbackView(this.scene);
   camera = new T.OrthographicCamera();
+  needsRedraw = true;
   character: Character;
   blankPage: BlankPageView;
   player: T.Group;
@@ -237,6 +238,7 @@ export class View {
     this.camera.far = 180;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.needsRedraw = true;
   }
   quality(low: boolean) {
     this.low = low;
@@ -504,5 +506,6 @@ export class View {
     );
     this.feedback.draw(g, this.camera, this.low);
     this.renderer.render(this.scene, this.camera);
+    this.needsRedraw = false;
   }
 }
