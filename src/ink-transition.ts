@@ -9,7 +9,7 @@ export interface InkTransitionOptions {
 }
 
 type Phase = "cover" | "hold" | "reveal";
-const timing = { cover: 520, hold: 80, reveal: 300 };
+const timing = { cover: 620, hold: 80, reveal: 300 };
 const fullDuration = timing.cover + timing.hold + timing.reveal;
 const brushAnchor = { x: 0.5, y: 0.885 };
 const ease = (p: number) => p * p * (3 - 2 * p);
@@ -31,7 +31,7 @@ export class InkTransition {
     document.body.append(this.canvas);
   }
 
-  async run(change: () => void, { duration = 450, prepare }: InkTransitionOptions = {}) {
+  async run(change: () => void, { duration = 600, prepare }: InkTransitionOptions = {}) {
     if (this.busy) return false;
     this.busy = true;
     const wasInert = this.root.inert;

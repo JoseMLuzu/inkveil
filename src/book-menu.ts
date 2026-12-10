@@ -276,7 +276,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       start.disabled = false;
       start.focus();
     } else if (b.dataset.action === "start" && page === "choose-character" && scenarioSelected && characterSelected) {
-      void navigate(() => ui.onStart(ui.g.starter), { duration: 900, prepare: ui.prepareArena });
+      void navigate(() => ui.onStart(ui.g.starter), { duration: 1000, prepare: ui.prepareArena });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
       else ui.toggleQuality();
