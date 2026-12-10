@@ -46,7 +46,7 @@ try {
       view.enemyView.dispose();
       view.feedback.dispose();
       view.archive.dispose();
-      view.xpPickups.dispose();
+      view.pickupView.dispose();
       view.shadows.material.map?.dispose();
       sound.dispose();
     }

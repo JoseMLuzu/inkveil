@@ -14,7 +14,7 @@ import { Character } from "./character";
 import { AdvancedWeaponEffects } from "./advanced-weapon-effects";
 import { FusionView } from "./fusion-view";
 import { BlankPageView } from "./blank-page-view";
-import { XpPickupView } from "./pickup-view";
+import { PickupView } from "./pickup-view";
 import { sampleRenderMotion } from "./render-motion";
 const night = new T.Color(archivePalette.night),
   dawn = new T.Color(archivePalette.dawn);
@@ -65,7 +65,7 @@ export class View {
   warnings: T.InstancedMesh;
   shots: T.InstancedMesh;
   pickups: T.InstancedMesh;
-  xpPickups: XpPickupView;
+  pickupView: PickupView;
   effects: T.InstancedMesh;
   cones: T.InstancedMesh;
   orbit: T.InstancedMesh;
@@ -114,7 +114,7 @@ export class View {
       C.enemyCap * 2,
     );
     const softShadow = shadowTexture();
-    this.xpPickups = new XpPickupView(this.scene, softShadow);
+    this.pickupView = new PickupView(this.scene, softShadow);
     this.shadows = this.instances(
       new T.PlaneGeometry(1.62, 1.37),
       new T.MeshBasicMaterial({
@@ -420,22 +420,18 @@ export class View {
     });
     this.commit(this.shots, plainShots);
     let plainPickups = 0;
-    this.xpPickups.begin();
+    this.pickupView.begin();
     for (const o of g.pickups) {
       if (o.kind === "manuscript") continue;
-      if (o.kind === "xp" && this.xpPickups.draw(o, this.camera, t, this.low))
+      if (this.pickupView.draw(o, this.camera, t, this.low))
         continue;
       const i = plainPickups++;
       const hover = this.low ? 0 : Math.sin(t * 3 + o.x + o.z) * 0.06;
       this.matrix(this.pickups, i, o.x, 0.28 + hover, o.z, 1, 1.3, 1, t * 0.5);
-      this.paint(
-        this.pickups,
-        i,
-        o.kind === "xp" ? archivePalette.xp : archivePalette.ember,
-      );
+      this.paint(this.pickups, i, archivePalette.xp);
     }
     this.commit(this.pickups, plainPickups);
-    this.xpPickups.commit();
+    this.pickupView.commit();
     let fx = 0,
       cone = 0;
     for (const e of g.effects) {

@@ -32,7 +32,6 @@ export const archivePalette = {
   sky: 0xc8b8af,
   earth: 0x5b4b53,
   xp: 0xa8ecc9,
-  ember: 0xffaa55,
 } as const;
 
 function stagePlane(
