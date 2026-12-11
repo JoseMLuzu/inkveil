@@ -1,5 +1,6 @@
+import { attackIntervalScale, passiveValue } from "./passive-config";
 import { hurt, nearest, shoot } from "./combat";
-import { P, clamp, dist } from "./config";
+import { clamp, dist } from "./config";
 import {
   INK_FRAMES,
   castWeaponIds,
@@ -30,7 +31,9 @@ export interface InkCast {
   targetZ: number;
   angle: number;
   rangeScale: number;
-  speedScale: number;
+  damageScale: number;
+  durationScale: number;
+  criticalChance: number;
   damage: number;
   events: number[];
   duration: number;
@@ -76,7 +79,7 @@ function timeline(id: CastWeaponId, level: number) {
 }
 
 export const castFrame = (cast: InkCast, time: number) => {
-  const age = (time - cast.starts) * cast.speedScale;
+  const age = time - cast.starts;
   const spec = inkWeapons[cast.weapon];
   if (cast.weapon === "pistols") return age * spec.fps;
   // Play wind-up and impact frames for each hit in the sequence.
@@ -106,7 +109,7 @@ function highestHealth(g: Game, range: number) {
 }
 
 function followSealTarget(g: Game, cast: InkCast) {
-  const range = inkWeapons.seal.range * cast.rangeScale;
+  const range = inkWeapons.seal.range;
   const existing = g.enemies.find((e) => e.id === cast.targetId && e.hp > 0);
   const target =
     existing && dist(g.player, existing) <= range
@@ -148,6 +151,9 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
             false,
             level.bounces,
             barrel === 0 ? "black" : "white",
+            undefined,
+            0.22 * cast.rangeScale,
+            cast.criticalChance,
           )
         )
           g.pistolFlashes[barrel] = { ...muzzle, angle, reach, at: g.time };
@@ -187,13 +193,13 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
           (Math.abs(off) > level.halfAngle && d > enemy.radius)
         )
           return;
-        const stacks = addBleed(enemy, g.time);
-        hurt(g, enemy, cast.damage, "ink-hit");
+        const stacks = addBleed(enemy, g.time, cast.durationScale, cast.damageScale);
+        hurt(g, enemy, cast.damage, "ink-hit", true, cast.criticalChance);
         if (level.detonate && event === cast.events.length - 1) {
           hurt(
             g,
             enemy,
-            stacks * inkStatus.bleed.detonationPerStack,
+            stacks * inkStatus.bleed.detonationPerStack * cast.damageScale,
             "ink-hit",
           );
           g.addInkImpact("inkwell", enemy.x, enemy.z, 0, 1.32, 0.32);
@@ -218,7 +224,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
           slow: level.slow,
           damage: cast.damage,
           starts: g.time,
-          ends: g.time + level.duration,
+          ends: g.time + level.duration * cast.durationScale,
         });
       }
       break;
@@ -238,17 +244,17 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
       );
       g.grid.query(target.x, target.z, radius + 2, (enemy) => {
         if (dist(target, enemy) > radius + enemy.radius) return;
-        hurt(g, enemy, cast.damage, "ink-hit");
+        hurt(g, enemy, cast.damage, "ink-hit", true, cast.criticalChance);
         if (level.condemn && enemy.hp > 0)
           (enemy.ink ??= {}).condemnedUntil =
-            g.time + inkStatus.condemn.duration;
+            g.time + inkStatus.condemn.duration * cast.durationScale;
       });
       break;
     }
     case "inkwell": {
       const spec = inkWeapons.inkwell;
       const level = spec.levels[cast.level];
-      const reach = spec.range * cast.rangeScale;
+      const reach = spec.range;
       const radius = spec.radius * cast.rangeScale;
       let target: Enemy | undefined;
       if (event === 0) {
@@ -257,7 +263,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
             (e) => e.id === cast.targetId && e.hp > 0 && dist(e, p) <= reach,
           ) ?? nearest(g, p.x, p.z, reach);
       } else {
-        let best = reach;
+        let best: number = reach;
         g.grid.query(p.x, p.z, reach, (enemy) => {
           const d = dist(enemy, p);
           if (
@@ -289,11 +295,13 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
       g.grid.query(spot.x, spot.z, radius + 2, (enemy) => {
         if (dist(enemy, spot) > radius + enemy.radius) return;
         infect(enemy, g.time, {
-          damage: level.dot * power(p.flame),
-          spread: level.spread * cast.rangeScale,
+          damage: level.dot * power(p.flame) * cast.damageScale,
+          spread: level.spread,
+          duration: inkStatus.infection.duration * cast.durationScale,
+          blastDamage: inkStatus.infection.blastDamage * cast.damageScale,
           early: level.early,
         });
-        hurt(g, enemy, cast.damage, "ink-hit");
+        hurt(g, enemy, cast.damage, "ink-hit", true, cast.criticalChance);
       });
       break;
     }
@@ -304,10 +312,10 @@ export function updateInkWeapons(g: Game, dt: number) {
   g.inkImpacts = g.inkImpacts.filter((impact) => impact.ends > g.time);
   g.inkLinks = g.inkLinks.filter((link) => g.time - link.starts < 0.32);
   const p = g.player;
-  const rangeScale = 1 + (g.build.passives.range ?? 0) * P.range;
-  const speedScale = 1 + (g.build.passives.haste ?? 0) * P.haste;
+  const { passives } = g.build;
+  const rangeScale = 1 + passiveValue(passives, "range");
   const pistolTarget = g.build.weapons.pistols
-    ? nearest(g, p.x, p.z, inkWeapons.pistols.range * rangeScale)
+    ? nearest(g, p.x, p.z, inkWeapons.pistols.range)
     : undefined;
   if (pistolTarget) {
     const angle = Math.atan2(pistolTarget.z - p.z, pistolTarget.x - p.x);
@@ -345,7 +353,7 @@ export function updateInkWeapons(g: Game, dt: number) {
     const spec = inkWeapons[weapon];
     const current = g.inkCasts[weapon];
     if (current) {
-      const age = (g.time - current.starts) * current.speedScale;
+      const age = g.time - current.starts;
       if (weapon === "seal" && current.event < current.events.length)
         followSealTarget(g, current);
       while (
@@ -357,7 +365,7 @@ export function updateInkWeapons(g: Game, dt: number) {
       delete g.inkCasts[weapon];
     }
     if (g.time + EPSILON < (g.inkReady[weapon] ?? 0)) continue;
-    const reach = spec.range * rangeScale;
+    const reach = weapon === "katana" || weapon === "brush" ? spec.range * rangeScale : spec.range;
     const target =
       weapon === "pistols"
         ? pistolTarget
@@ -373,6 +381,7 @@ export function updateInkWeapons(g: Game, dt: number) {
     )
       continue;
     const timing = timeline(weapon, level);
+    const damageScale = 1 + passiveValue(passives, "damage");
     g.inkCasts[weapon] = {
       weapon,
       level,
@@ -382,12 +391,14 @@ export function updateInkWeapons(g: Game, dt: number) {
       targetX: target.x,
       targetZ: target.z,
       angle,
-      damage: spec.levels[level].damage * power(p.flame),
+      damage: spec.levels[level].damage * power(p.flame) * damageScale,
       rangeScale,
-      speedScale,
+      damageScale,
+      durationScale: 1 + passiveValue(passives, "persistence"),
+      criticalChance: passiveValue(passives, "critical"),
       events: timing.events,
       duration: timing.duration,
     };
-    g.inkReady[weapon] = g.time + timing.cooldown / speedScale;
+    g.inkReady[weapon] = g.time + timing.cooldown * attackIntervalScale(passives);
   }
 }

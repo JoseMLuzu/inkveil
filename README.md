@@ -58,7 +58,20 @@ The Pilgrim starts normal runs with the Katana de tinta. Chispa, Brasas orbitale
 | Arco de calígrafo | Charged arrows pierce enemies. Later levels add a wider shot, a second arrow, and a delayed cut. |
 | Disco de tinta | Damages targets outbound and on return. Later levels enlarge the disc, add a damaging spin, launch a second disc, and redirect the return through other enemies. |
 
-**Tinta vital** can appear from player level 8 and minute 2. It heals 2% of actual enemy health removed by weapon damage, up to 2 health points in a rolling second across all weapons. This includes status ticks, detonations, and chain or blade contacts. **Página en blanco** and overkill damage are excluded.
+| Passive | Total bonus by level |
+| --- | --- |
+| Atracción | +20% / +40% / +60% pickup radius for XP and ink |
+| Velocidad de ataque | 8% / 16% / 24% shorter attack intervals, or equivalent faster kusarigama rotation |
+| Trazo amplio | +10% / +20% / +30% to compatible hit dimensions |
+| Vitalidad | +20 / +40 / +60 max health and +20 current health per upgrade |
+| Tinta vital | 1 HP per 20 kills from any player attack or effect, starting after acquisition |
+| Tinta concentrada | +8% / +16% / +24% weapon and weapon-effect damage |
+| Paso ligero | +5% / +10% / +15% movement speed |
+| Tinta persistente | +10% / +20% / +30% duration for compatible statuses and paint |
+| Impacto pesado | +15% / +30% / +45% knockback for Página en blanco |
+| Trazo certero | 5% / 10% / 15% chance of ×1.5 damage from a direct impact |
+
+Tinta persistente and Trazo certero are offered when the loadout supports their effects. Impacto pesado uses Página en blanco, the Pilgrim's equipped special. The initial passive balance is in `src/passive-config.ts`.
 
 **Fusions** require both weapons in a recipe at level five and a **Manuscrito de fusión**. An elite **Recorte** drops a manuscript when none is held or on the ground. Choosing a recipe combines both weapons into one and frees an inventory slot. The ritual raises both weapons above the Pilgrim, dissolves them in ink, reveals the fused weapon, and previews its attack. The debut attack triggers when combat resumes, even if the arena is empty. Find all eight recipes in **Archivo**.
 

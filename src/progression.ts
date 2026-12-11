@@ -1,23 +1,16 @@
+import { activePassives, passiveSlots, type ActivePassiveId } from "./passive-config";
 import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
 import { W, P } from "./config";
 import {
   inkWeapons,
   kusarigama,
-  vitalInk,
   isInkWeapon,
   INK_MAX_LEVEL,
   type InkWeaponId,
 } from "./ink-config";
 export type WeaponId = "spark" | "orbit" | "cone" | InkWeaponId;
 export const pilgrimStarter: InkWeaponId = "katana";
-export type PassiveId =
-  | "bounce"
-  | "magnet"
-  | "duration"
-  | "haste"
-  | "range"
-  | "vitality"
-  | "vitalInk";
+export type PassiveId = ActivePassiveId | "bounce" | "duration";
 export type UpgradeId = WeaponId | PassiveId;
 export interface Build {
   weapons: Partial<Record<WeaponId, number>>;
@@ -79,49 +72,26 @@ export const weapons: Record<
     description: "Cono frontal: +12 daño y +0,4 m de longitud por nivel.",
   },
 };
-export const passives: Record<
-  PassiveId,
-  { name: string; max: number; description: string }
-> = {
-  bounce: {
-    name: "Rebote",
-    max: P.max,
-    description: "+1 rebote de Chispa por nivel; busca otro objetivo a 4 m.",
-  },
-  magnet: {
-    name: "Atracción",
-    max: P.max,
-    description:
-      "+1,2 m de recogida por nivel.",
-  },
-  duration: {
-    name: "Duración del fuego",
-    max: P.max,
-    description:
-      "+25% daño de Llamarada y +30% duración de sus rastros por nivel.",
-  },
-  haste: {
-    name: "Velocidad de ataque",
-    max: P.max,
-    description:
-      "+15% de frecuencia de ataque por nivel.",
-  },
-  range: {
-    name: "Alcance",
-    max: P.max,
-    description: "+15% alcance de armas por nivel.",
-  },
-  vitalInk: {
-    name: "Tinta vital",
-    max: 1,
-    description: `Cura el ${vitalInk.fraction * 100}% del daño real de armas. Hasta ${vitalInk.capPerSecond} de vida por segundo.`,
-  },
-  vitality: {
-    name: "Vitalidad",
-    max: P.max,
-    description: "+20 vida máxima y recupera 20 vida al elegirla.",
-  },
+export const passives = {
+  ...Object.fromEntries(Object.entries(activePassives).map(([id, spec]) => [
+    id, { name: spec.name, max: spec.values.length, description: spec.summary },
+  ])) as Record<ActivePassiveId, { name: string; max: number; description: string }>,
+  bounce: { name: "Rebote", max: P.max, description: "+1 rebote de Chispa por nivel." },
+  duration: { name: "Duración del fuego", max: P.max, description: "Aumenta el daño de Llamarada y la duración de su rastro." },
 };
+export const isActivePassive = (id: string): id is ActivePassiveId => Object.hasOwn(activePassives, id);
+
+function describePassive(id: PassiveId, level: number) {
+  if (!isActivePassive(id) || id === "vitalInk") return passives[id].description;
+  const spec = activePassives[id];
+  const total = spec.values[level];
+  const added = total - (spec.values[level - 1] ?? 0);
+  const unit = spec.percent ? " %" : " de vida máxima";
+  const display = (value: number) => Math.round(value * (spec.percent ? 100 : 1));
+  const gain = spec.percent && level > 0 ? " puntos porcentuales" : unit;
+  return `+${display(added)}${gain}${level ? ` · Total +${display(total)}${unit}` : ""}. ${spec.summary}`;
+}
+
 export const newBuild = (starter: WeaponId = pilgrimStarter): Build => ({
   weapons: { [starter]: 1 },
   passives: {},
@@ -168,16 +138,25 @@ export function canEvolve(b: Build, w: WeaponId) {
     !b.evolved.includes(w)
   );
 }
-type RunProgress = { time: number; level: number };
-const initialProgress: RunProgress = { time: 0, level: 1 };
-const vitalInkAvailable = (progress: RunProgress) =>
-  progress.time >= vitalInk.minTime && progress.level >= vitalInk.minLevel;
+// Compatibility follows the events each equipped weapon currently produces.
+const timedFusions = new Set<FusionId>(["crossfire_script", "severed_verse", "final_decree", "forbidden_canvas", "living_mural", "plaguewheel"]);
+function usefulPassive(b: Build, id: PassiveId) {
+  switch (id) {
+    case "bounce": return !!b.weapons.spark && !b.evolved.includes("spark");
+    case "duration": return !!b.weapons.cone;
+    case "persistence": return !!(b.weapons.katana || b.weapons.brush || b.weapons.inkwell ||
+      (b.weapons.seal ?? 0) >= 5 || b.fusions?.some((fusion) => timedFusions.has(fusion)));
+    case "critical": return Object.entries(b.weapons).some(([weapon, level]) => weapon !== "brush" && level > 0) ||
+      !!b.fusions?.length;
+    default: return true;
+  }
+}
+
 export function availableCards(
   b: Build,
   hp: number,
   maxHp: number,
   flame: number,
-  progress = initialProgress,
 ): Card[] {
   const cards: Card[] = [];
   for (const [id, w] of Object.entries(weapons) as [
@@ -227,15 +206,11 @@ export function availableCards(
     typeof passives.bounce,
   ][]) {
     const n = b.passives[id] ?? 0;
-    const useful =
-      (id !== "bounce" || (!!b.weapons.spark && !b.evolved.includes("spark"))) &&
-      (id !== "duration" || !!b.weapons.cone);
-    if (id === "vitalInk" && !vitalInkAvailable(progress)) continue;
-    if (useful && n < p.max && (n > 0 || Object.keys(b.passives).length < 4))
+    if (usefulPassive(b, id) && n < p.max && (n > 0 || Object.keys(b.passives).length < passiveSlots))
       cards.push({
         id,
         name: p.name,
-        description: p.description,
+        description: describePassive(id, n),
         level: `${n} → ${n + 1} / ${p.max}`,
         category: "Pasiva",
       });
@@ -272,9 +247,8 @@ export function chooseCards(
   maxHp: number,
   flame: number,
   rng = Math.random,
-  progress = initialProgress,
 ): Card[] {
-  const pool = availableCards(b, hp, maxHp, flame, progress);
+  const pool = availableCards(b, hp, maxHp, flame);
   const out: Card[] = []; // Fisher–Yates parcial: tres ids distintos.
   while (pool.length && out.length < 3) {
     const i = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
@@ -323,8 +297,7 @@ export function chooseCards(
     });
   return out;
 }
-export function applyUpgrade(b: Build, id: string, progress = initialProgress) {
-  if (id === "vitalInk" && !vitalInkAvailable(progress)) return false;
+export function applyUpgrade(b: Build, id: string) {
   if (id.startsWith("evolve:")) {
     const w = id.slice(7) as WeaponId;
     if (w in weapons && canEvolve(b, w)) {
@@ -348,12 +321,7 @@ export function applyUpgrade(b: Build, id: string, progress = initialProgress) {
   if (id in passives) {
     const p = id as PassiveId,
       n = b.passives[p] ?? 0;
-    if (
-      (p === "bounce" && (!b.weapons.spark || b.evolved.includes("spark"))) ||
-      (p === "duration" && !b.weapons.cone) ||
-      n >= passives[p].max ||
-      (!n && Object.keys(b.passives).length >= 4)
-    )
+    if (!usefulPassive(b, p) || n >= passives[p].max || (!n && Object.keys(b.passives).length >= passiveSlots))
       return false;
     b.passives[p] = n + 1;
     return true;

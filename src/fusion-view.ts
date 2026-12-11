@@ -99,7 +99,7 @@ export class FusionView {
       const phase = time * 5.2 + slot * 2.1;
       const bob = low ? 0 : Math.sin(phase);
       const cast = g.fusionCombat.casts.get(id);
-      const age = cast ? Math.max(0, (time - cast.started) * cast.speed) : fusionAnimationDuration;
+      const age = cast ? Math.max(0, (time - cast.started)) : fusionAnimationDuration;
       const aim = cast?.angle ?? (side === 1 ? 0 : Math.PI);
       const dx = Math.cos(aim);
       const dz = Math.sin(aim);

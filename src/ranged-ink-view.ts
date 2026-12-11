@@ -183,7 +183,7 @@ export class RangedInkView {
       const start = bowOrigin(p, angle, muzzle);
       this.texture(rangedArt.formation);
       const charge = cast
-        ? bowChargePose((time - cast.starts) * cast.haste, cast.shots)
+        ? bowChargePose(time - cast.starts, cast.shots)
         : undefined;
       const pull = charge?.progress ?? 0;
       const recoil = low
@@ -218,7 +218,7 @@ export class RangedInkView {
         1.73,
         Math.min(1, a.distance / 2.1),
       );
-      const height = length / rangedArt.arrow.aspect;
+      const height = (length / rangedArt.arrow.aspect) * (a.width / weapons.bow.levels[a.level].width);
       const [tipU, tipV] = rangedArt.arrow.tip;
       arrow.translateX((0.5 - tipU) * length);
       arrow.translateY((tipV - 0.5) * height);

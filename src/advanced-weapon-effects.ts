@@ -292,7 +292,7 @@ export class AdvancedWeaponEffects {
   }
 
   private cast(id: FusionId, cast: FusionCast, time: number, low: boolean, weapon?: T.Vector3) {
-    const age = (time - cast.started) * cast.speed;
+    const age = (time - cast.started);
     this.castFade = clamp((fusionAnimationDuration - age) / .15, 0, 1);
     if (id === "split_sentence") {
       this.splitSentence(cast, age, low, weapon);

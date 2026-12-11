@@ -176,6 +176,7 @@ details p { font-size: 12px !important; line-height: 1.55; margin: 7px 0 0 !impo
   text-shadow: 0 1px 2px #161014, 0 2px 4px #161014;
   white-space: nowrap;
 }
+.combat-feedback .healing-number { color: #d5eeb8; }
 .combat-feedback .ink-damage { color: #f9f0e8; }
 .combat-feedback .heavy-damage { color: #ffe9b7; text-shadow: 0 1px 2px #311722, 0 2px 6px #170d14; }
 

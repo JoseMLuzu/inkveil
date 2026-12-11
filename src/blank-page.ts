@@ -1,3 +1,4 @@
+import { passiveValue } from "./passive-config";
 import { moveAroundStacks } from "./archive-layout";
 import { hurt } from "./combat";
 import { C, clamp } from "./config";
@@ -17,6 +18,7 @@ export interface BlankPage {
   started: number;
   hits: Set<number>;
   announced: boolean;
+  pushScale?: number;
 }
 
 export function blankPageRadius(age: number) {
@@ -59,7 +61,7 @@ export function updateBlankPage(g: Game, dt: number) {
     page.hits.add(e.id);
     hurt(g, e, C.burstDamage, "hit", false);
     if (e.hp <= 0 || e.kind === Kind.boss) continue;
-    const push = C.burstPush * (e.kind === Kind.recorte ? C.burstElitePushRatio : 1);
+    const push = C.burstPush * (page.pushScale ?? 1) * (e.kind === Kind.recorte ? C.burstElitePushRatio : 1);
     const nx = distance > 0 ? dx / distance : 1;
     const nz = distance > 0 ? dz / distance : 0;
     moveAroundStacks(e, nx * push, nz * push, e.radius, C.arena - 0.5);

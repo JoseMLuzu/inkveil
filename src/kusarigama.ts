@@ -1,5 +1,5 @@
 import { hurt } from "./combat";
-import { P } from "./config";
+import { attackIntervalScale, passiveValue } from "./passive-config";
 import { segmentDistanceSq } from "./enemy-clips";
 import { kusarigama } from "./ink-config";
 import type { Game } from "./model";
@@ -13,10 +13,6 @@ export const sickleBladeOut =
 export const sickleBladeSide =
   ((art.bladeX - art.pivotX) * art.scale) / art.frameSize;
 
-export function kusarigamaRadius(g: Game, radius: number) {
-  return radius * (1 + (g.build.passives.range ?? 0) * P.range);
-}
-
 export function updateKusarigama(
   g: Game,
   dt: number,
@@ -26,22 +22,26 @@ export function updateKusarigama(
   if (!owned || g.player.hp <= 0) return;
 
   const level = kusarigama.levels[owned - 1];
-  const radius = kusarigamaRadius(g, level.radius);
+  const radius = level.radius;
+  const bladeScale = 1 + passiveValue(g.build.passives, "range");
+  const bladeOut = sickleBladeOut * bladeScale;
+  const bladeSide = sickleBladeSide * bladeScale;
   const start = g.kusarigamaAngle;
   const rotation =
-    dt * level.angularSpeed * (1 + (g.build.passives.haste ?? 0) * P.haste);
+    dt * level.angularSpeed / attackIntervalScale(g.build.passives);
   g.kusarigamaAngle = (start + rotation) % turn;
 
   const { x, z, flame } = g.player;
   const dx = x - previous.x;
   const dz = z - previous.z;
   const travel = Math.hypot(dx, dz);
-  const reach = radius + Math.hypot(sickleBladeOut, sickleBladeSide);
+  const reach = radius + Math.hypot(bladeOut, bladeSide);
   const steps = Math.max(
     1,
     Math.ceil((travel + rotation * reach) / kusarigama.sweepSpacing),
   );
-  const multiplier = power(flame);
+  const multiplier = power(flame) * (1 + passiveValue(g.build.passives, "damage"));
+  const criticalChance = passiveValue(g.build.passives, "critical");
 
   for (let blade = 0; blade < level.blades; blade++) {
     const initialAngle = start + blade * Math.PI;
@@ -49,12 +49,12 @@ export function updateKusarigama(
     const startSin = Math.sin(initialAngle);
     let lastX =
       previous.x +
-      startCos * (radius + sickleBladeOut) -
-      startSin * sickleBladeSide;
+      startCos * (radius + bladeOut) -
+      startSin * bladeSide;
     let lastZ =
       previous.z +
-      startSin * (radius + sickleBladeOut) +
-      startCos * sickleBladeSide;
+      startSin * (radius + bladeOut) +
+      startCos * bladeSide;
 
     for (let step = 1; step <= steps; step++) {
       const fraction = step / steps;
@@ -65,8 +65,8 @@ export function updateKusarigama(
       const centerZ = previous.z + dz * fraction;
       const handleX = centerX + cos * radius;
       const handleZ = centerZ + sin * radius;
-      const bladeX = handleX + cos * sickleBladeOut - sin * sickleBladeSide;
-      const bladeZ = handleZ + sin * sickleBladeOut + cos * sickleBladeSide;
+      const bladeX = handleX + cos * bladeOut - sin * bladeSide;
+      const bladeZ = handleZ + sin * bladeOut + cos * bladeSide;
       // Query cells around each segment with enough padding for the boss radius.
       const queryRadius = level.chainDamage ? reach + 2.8 : 2.8;
       const aim = angle + Math.PI / 2;
@@ -78,16 +78,16 @@ export function updateKusarigama(
           const bladeContact =
             (enemy.ink?.sickleBladeAt ?? 0) <= g.time + epsilon &&
             segmentDistanceSq(lastX, lastZ, bladeX, bladeZ, enemy.x, enemy.z) <=
-              (enemy.radius + kusarigama.bladeWidth) ** 2;
+              (enemy.radius + kusarigama.bladeWidth * bladeScale) ** 2;
           if (bladeContact) {
             (enemy.ink ??= {}).sickleBladeAt = g.time + kusarigama.hitInterval;
-            hurt(g, enemy, level.damage * multiplier, "ink-hit");
+            hurt(g, enemy, level.damage * multiplier, "ink-hit", true, criticalChance);
             g.addInkImpact(
               "kusarigama",
               enemy.x,
               enemy.z,
               aim,
-              1.24,
+              1.24 * bladeScale,
               kusarigama.cutFrames * kusarigama.cutFrameTime,
             );
           }
@@ -107,7 +107,7 @@ export function updateKusarigama(
           )
             return;
           (enemy.ink ??= {}).sickleChainAt = g.time + kusarigama.hitInterval;
-          hurt(g, enemy, level.chainDamage * multiplier, "ink-hit");
+          hurt(g, enemy, level.chainDamage * multiplier, "ink-hit", true, criticalChance);
           if (!bladeContact)
             g.addInkImpact(
               "kusarigama",

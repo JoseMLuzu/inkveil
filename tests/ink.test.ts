@@ -8,7 +8,6 @@ import {
   inkStatus,
   inkWeapons,
   kusarigama,
-  vitalInk,
   type CastWeaponId,
   type InkWeaponId,
 } from "../src/ink-config";
@@ -426,37 +425,6 @@ test("Sello prioritizes highest health and can retarget, and Condena does not st
   to(g, 4.4);
   assert.equal(near.hp, after);
   approx(hurt(g, near, 10), 10);
-});
-
-test("Tinta vital unlocks later, heals from actual damage, and shares a rolling cap", () => {
-  const g = game("katana");
-  const unlock = { time: vitalInk.minTime, level: vitalInk.minLevel };
-  assert.equal(
-    applyUpgrade(g.build, "vitalInk", { ...unlock, time: unlock.time - 1 }),
-    false,
-  );
-  assert.equal(
-    applyUpgrade(g.build, "vitalInk", { ...unlock, level: unlock.level - 1 }),
-    false,
-  );
-  assert.equal(applyUpgrade(g.build, "vitalInk", unlock), true);
-  g.player.hp = 40;
-  const small = enemy(g, 3, 0, 5);
-  const large = enemy(g, 3, 2);
-  approx(hurt(g, small, 100), 5);
-  approx(g.player.hp, 40.1);
-  hurt(g, small, 100);
-  approx(g.player.hp, 40.1);
-  g.time = 0.9;
-  hurt(g, large, 100);
-  approx(g.player.hp, 42);
-  g.time = 1.01;
-  hurt(g, large, 100);
-  approx(g.player.hp, 42.1);
-  hurt(g, large, 30, "hit", false);
-  approx(g.player.hp, 42.1);
-  g.restart();
-  assert.equal(g.build.passives.vitalInk, undefined);
 });
 
 test("Ink timers freeze during pause and reset on restart", () => {

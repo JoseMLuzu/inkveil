@@ -5,6 +5,7 @@ export type CueKind =
   | "death"
   | "boss"
   | "pickup"
+  | "heal"
   | "hurt"
   | "burst";
 

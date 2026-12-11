@@ -7,6 +7,7 @@ const cueRank: Record<CueKind, number> = {
   hit: 1,
   "ink-hit": 1,
   pickup: 2,
+  heal: 3,
   death: 3,
   impact: 4,
   burst: 5,
@@ -130,6 +131,9 @@ export class Sound {
         break;
       case "pickup":
         this.tone(cue.amount ? 920 : 1130, 0.075, 0.025);
+        break;
+      case "heal":
+        this.tone(750, 0.12, 0.03, "triangle");
         break;
       case "hurt":
         this.tone(95, 0.25, 0.1, "triangle");

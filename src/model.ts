@@ -1,3 +1,4 @@
+import { passiveValue } from "./passive-config";
 import {
   updatePaint,
   updateInkStatuses,
@@ -12,7 +13,7 @@ import { VitalInk } from "./vital-ink";
 import { Kind, playerHitProtection } from "./enemy-clips";
 import { updateEnemyHazards } from "./enemy-attacks";
 import { CombatFeedback } from "./feedback";
-import { C, P, clamp, dist } from "./config";
+import { C, clamp, dist } from "./config";
 import { updateBlankPage, type BlankPage } from "./blank-page";
 import { startingBuild } from "./practice";
 import { makePlayer, updatePlayer } from "./player";
@@ -217,6 +218,7 @@ export class Game {
       started: this.time,
       hits: new Set(),
       announced: false,
+      pushScale: 1 + passiveValue(this.build.passives, "knockback"),
     };
     this.player.invincible = Math.max(this.player.invincible, 0.6);
     return true;
@@ -237,7 +239,6 @@ export class Game {
       this.player.maxHp,
       this.player.flame,
       this.rng,
-      { time: this.time, level: this.level },
     );
     this.choiceToken++;
     this.state = "cards";
@@ -296,16 +297,18 @@ export class Game {
     if (this.state === "fusion") return this.chooseFusion(index);
     if (this.state !== "cards") return false;
     const c = this.cards[index];
+    const previousVitality = passiveValue(this.build.passives, "vitality");
     if (
       !c ||
-      !applyUpgrade(this.build, c.id, { time: this.time, level: this.level })
+      !applyUpgrade(this.build, c.id)
     )
       return false;
     this.choiceToken++;
     this.history.push(c.name);
     if (c.id === "vitality") {
-      this.player.maxHp += P.vitality;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + P.vitality);
+      const gain = passiveValue(this.build.passives, "vitality") - previousVitality;
+      this.player.maxHp += gain;
+      if (this.player.hp > 0) this.player.hp = Math.min(this.player.maxHp, this.player.hp + gain);
     }
     if (c.id === "heal") {
       if (this.player.hp >= this.player.maxHp) this.player.maxHp += 5;
@@ -340,7 +343,7 @@ export class Game {
     this.previousKusarigamaAngle = this.kusarigamaAngle;
     this.previousPlayer.x = p.x;
     this.previousPlayer.z = p.z;
-    updatePlayer(p, dt, axis);
+    updatePlayer(p, dt, axis, 1 + passiveValue(this.build.passives, "movement"));
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
     this.effects = this.effects.filter((e) => {
       e.life -= dt;
@@ -362,6 +365,8 @@ export class Game {
     this.enemies = this.enemies.filter((e) => {
       if (e.hp > 0) return true;
       this.kills++;
+      if (this.build.passives.vitalInk && this.vitalInk.onKill(p))
+        this.feedback.emit("heal", p.x, p.z, this.time, 1);
       queueSpread(this, e, false);
       this.feedback.emit(
         e.kind === Kind.boss ? "boss" : "death",
@@ -395,10 +400,10 @@ export class Game {
     let gained = 0;
     let collectedEmber = false;
     let collectedManuscript = false;
-    const pickupRange = 1.5 + (this.build.passives.magnet ?? 0) * P.magnet;
+    const pickupRange = 1.5 * (1 + passiveValue(this.build.passives, "magnet"));
     this.pickups = this.pickups.filter((o) => {
       const d = dist(o, p);
-      if (d < pickupRange && d > 0.6) {
+      if (d < (o.kind === "manuscript" ? 1.5 : pickupRange) && d > 0.6) {
         const speed = (10 * dt) / d;
         o.x += (p.x - o.x) * Math.min(1, speed);
         o.z += (p.z - o.z) * Math.min(1, speed);

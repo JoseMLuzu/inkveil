@@ -16,6 +16,7 @@ const palette = {
   death: 0xb39ac7,
   boss: 0xffdeb1,
   pickup: 0x9fdef0,
+  heal: 0xbddda6,
   hurt: 0xf68cb2,
   burst: 0xffb568,
 } as const;
@@ -173,10 +174,11 @@ export class FeedbackView {
     this.numberY[index] = y;
     const label = this.numbers[index];
     label.hidden = false;
-    const value = String(Math.max(1, Math.round(cue.amount)));
+    const value = (cue.kind === "heal" ? "+" : "") + Math.max(1, Math.round(cue.amount));
     if (label.textContent !== value) label.textContent = value;
     const heavy = cue.amount >= weaponFeedback.heavyDamage;
     label.classList.toggle("ink-damage", cue.kind === "ink-hit");
+    label.classList.toggle("healing-number", cue.kind === "heal");
     label.classList.toggle("heavy-damage", heavy);
     label.style.left = `${x}px`;
     label.style.top = `${y}px`;
@@ -196,7 +198,7 @@ export class FeedbackView {
       const cue = g.feedback.cues[i];
       const age = g.time - cue.at;
       const hit =
-        cue.amount > 0 && (cue.kind === "hit" || cue.kind === "ink-hit");
+        cue.amount > 0 && (cue.kind === "hit" || cue.kind === "ink-hit" || cue.kind === "heal");
       if (
         !low &&
         hit &&

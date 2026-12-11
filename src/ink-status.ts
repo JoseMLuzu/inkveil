@@ -6,11 +6,13 @@ import type { Enemy } from "./types";
 
 const EPSILON = 1e-8;
 export type InkEnemyState = {
-  bleed?: { stacks: number; ends: number; next: number };
+  bleed?: { stacks: number; ends: number; next: number; damageScale?: number };
   infection?: {
     damage: number;
     spread: number;
     early: boolean;
+    duration?: number;
+    blastDamage?: number;
     ends: number;
     next: number;
   };
@@ -36,7 +38,7 @@ export type InkLink = {
   starts: number;
 };
 
-export function addBleed(e: Enemy, time: number) {
+export function addBleed(e: Enemy, time: number, durationScale = 1, damageScale = 1) {
   const state = (e.ink ??= {});
   const old = state.bleed;
   state.bleed = {
@@ -44,7 +46,8 @@ export function addBleed(e: Enemy, time: number) {
       inkStatus.bleed.cap,
       (old && old.ends > time ? old.stacks : 0) + 1,
     ),
-    ends: time + inkStatus.bleed.duration,
+    ends: time + inkStatus.bleed.duration * durationScale,
+    damageScale,
     next: old && old.ends > time ? old.next : time + inkStatus.bleed.interval,
   };
   return state.bleed.stacks;
@@ -53,7 +56,7 @@ export function addBleed(e: Enemy, time: number) {
 export function infect(
   e: Enemy,
   time: number,
-  payload: Pick<Infection, "damage" | "spread" | "early">,
+  payload: Pick<Infection, "damage" | "spread" | "early" | "duration" | "blastDamage">,
 ) {
   const state = (e.ink ??= {});
   const old = state.infection;
@@ -67,7 +70,9 @@ export function infect(
       old?.ends && old.ends > time ? old.spread : 0,
     ),
     early: payload.early || (!!old?.early && old.ends > time),
-    ends: time + inkStatus.infection.duration,
+    duration: payload.duration,
+    blastDamage: payload.blastDamage,
+    ends: time + (payload.duration ?? inkStatus.infection.duration),
     next:
       old && old.ends > time ? old.next : time + inkStatus.infection.interval,
   };
@@ -104,7 +109,7 @@ export function updateInkStatuses(g: Game) {
         ) {
           // Infect before applying damage so a kill can spread infection on the next step.
           infect(e, now, event.infection);
-          hurt(g, e, infection.blastDamage, "ink-hit");
+          hurt(g, e, event.infection.blastDamage ?? infection.blastDamage, "ink-hit");
         }
       });
     }
@@ -132,7 +137,7 @@ export function updateInkStatuses(g: Game) {
     if (e.hp <= 0 || !status) continue;
     const b = status.bleed;
     if (b && b.next <= now + EPSILON && b.next <= b.ends + EPSILON) {
-      hurt(g, e, b.stacks * bleed.damagePerStack, "ink-hit");
+      hurt(g, e, b.stacks * bleed.damagePerStack * (b.damageScale ?? 1), "ink-hit");
       b.next += bleed.interval;
     }
     if (b && now > b.ends + EPSILON) status.bleed = undefined;

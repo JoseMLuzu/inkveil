@@ -14,12 +14,13 @@ export function updatePlayer(
   p: Player,
   dt: number,
   axis: { x: number; z: number },
+  speedScale = 1,
 ) {
   const n = Math.max(1, Math.hypot(axis.x, axis.z));
   moveAroundStacks(
     p,
-    (axis.x / n) * C.speed * dt,
-    (axis.z / n) * C.speed * dt,
+    (axis.x / n) * C.speed * speedScale * dt,
+    (axis.z / n) * C.speed * speedScale * dt,
     0.32,
     C.arena - 1,
   );

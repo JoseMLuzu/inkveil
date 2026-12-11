@@ -1,3 +1,4 @@
+import { criticalMultiplier } from "./passive-config";
 import { inkStatus, inkWeapons } from "./ink-config";
 import { PISTOL_SPEED } from "./pistol-pose";
 import { enemyTuning, segmentDistanceSq } from "./enemy-clips";
@@ -31,16 +32,16 @@ export function hurt(
   damage: number,
   style: "hit" | "ink-hit" | "quiet" = "hit",
   playerWeapon = true,
+  criticalChance = 0,
 ) {
   if (e.hp <= 0 || damage <= 0) return 0;
   const multiplier =
     playerWeapon && (e.ink?.condemnedUntil ?? 0) > g.time
       ? inkStatus.condemn.multiplier
       : 1;
-  const dealt = Math.min(e.hp, damage * multiplier);
+  const critical = criticalChance > 0 && g.rng() < criticalChance;
+  const dealt = Math.min(e.hp, damage * multiplier * (critical ? criticalMultiplier : 1));
   e.hp -= dealt;
-  if (playerWeapon && g.build.passives.vitalInk)
-    g.vitalInk.heal(g.player, dealt, g.time);
   if (style !== "quiet") {
     const heavy = playerWeapon && damage >= weaponFeedback.heavyDamage;
     e.flash = heavy ? 0.22 : 0.16;
@@ -64,6 +65,8 @@ export function shoot(
   bounces = 0,
   ink?: Shot["ink"],
   style?: Shot["style"],
+  width = 0.22,
+  criticalChance = 0,
 ) {
   if (g.shots.length >= C.shotCap) return false;
   const s = g.shotPool.pop() ?? {
@@ -90,6 +93,8 @@ export function shoot(
           ? inkWeapons.pistols.projectileLife
           : 1.5;
   s.style = style;
+  s.width = width;
+  s.criticalChance = criticalChance;
   s.damage = damage;
   s.hostile = hostile;
   s.hits.length = 0;
@@ -289,7 +294,7 @@ export function updateShots(
     const query = Math.sqrt(lengthSq) / 2 + 2.5;
     g.grid.query((s.x + startX) / 2, (s.z + startZ) / 2, query, (e) => {
       if (s.hits.includes(e.id)) return;
-      const contact = sweptEnemyContact(startX, startZ, s.x, s.z, e, 0.22);
+      const contact = sweptEnemyContact(startX, startZ, s.x, s.z, e, s.width ?? 0.22);
       if (contact >= 0 && contact <= 1 && contact < first) {
         first = contact;
         hit = e;
@@ -297,12 +302,11 @@ export function updateShots(
     });
     if (hit) {
       const e = hit as Enemy;
-      hurt(g, e, s.damage, s.ink ? "ink-hit" : "hit");
+      hurt(g, e, s.damage, s.ink ? "ink-hit" : "hit", true, s.criticalChance);
       s.hits.push(e.id);
       if (s.bounces > 0) {
         const range = s.ink
-          ? inkWeapons.pistols.bounceRadius *
-            (1 + (g.build.passives.range ?? 0) * P.range)
+          ? inkWeapons.pistols.bounceRadius
           : W.spark.bounceRange;
         const next = nearest(g, e.x, e.z, range, s.hits);
         if (next) {

@@ -51,6 +51,8 @@ export interface Shot {
   hits: number[];
   bounces: number;
   ink?: "black" | "white";
+  width?: number;
+  criticalChance?: number;
   age?: number;
   style?: "errata" | "ember-chain";
 }

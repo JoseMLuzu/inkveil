@@ -352,13 +352,6 @@ export const inkStatus = {
   paintCap: 12,
 };
 
-export const vitalInk = {
-  minLevel: 8,
-  minTime: 120,
-  fraction: 0.02,
-  capPerSecond: 2,
-};
-
 export type InkWeaponId = keyof typeof inkWeapons;
 export const inkWeaponIds = Object.keys(inkWeapons) as InkWeaponId[];
 export type CastWeaponId = Exclude<InkWeaponId, "kusarigama" | "bow" | "disc">;

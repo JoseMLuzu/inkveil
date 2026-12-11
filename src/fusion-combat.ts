@@ -1,5 +1,6 @@
+import { attackIntervalScale, passiveValue } from "./passive-config";
 import { hurt, nearest } from "./combat";
-import { C, P, clamp, dist } from "./config";
+import { C, clamp, dist } from "./config";
 import { segmentDistanceSq } from "./enemy-clips";
 import { fusionAnimationDuration, fusionImpactAt, fusionRecipes, fusionTuning, type FusionId } from "./fusion-config";
 import { addBleed, infect } from "./ink-status";
@@ -23,17 +24,19 @@ export type FusionCast = {
   z: number;
   angle: number;
   started: number;
-  speed: number;
+  damageScale: number;
+  durationScale: number;
+  criticalChance: number;
   scale: number;
   damage: number;
   pulses: Pulse[];
   nextPulse: number;
 };
 
-function buildCast(g: Game, id: FusionId, scale: number, speed: number, debut: boolean): FusionCast | undefined {
+function buildCast(g: Game, id: FusionId, scale: number, debut: boolean): FusionCast | undefined {
   const recipe = fusionRecipes[id];
   const p = g.player;
-  const target = nearest(g, p.x, p.z, recipe.reach * scale);
+  const target = nearest(g, p.x, p.z, recipe.reach);
   if (!target && !debut) return;
   const a = target
     ? Math.atan2(target.z - p.z, target.x - p.x)
@@ -93,8 +96,16 @@ function buildCast(g: Game, id: FusionId, scale: number, speed: number, debut: b
       break;
   }
   // The debut attack keeps the release and impact while skipping part of the wind-up.
-  const started = g.time - (debut ? 0.29 / speed : 0);
-  return { ...center, origin: { x: p.x, z: p.z }, angle: a, started, speed, scale, damage: recipe.damage * power(p.flame), pulses, nextPulse: 0 };
+  const started = g.time - (debut ? 0.29 : 0);
+  const { passives } = g.build;
+  const damageScale = 1 + passiveValue(passives, "damage");
+  return {
+    ...center, origin: { x: p.x, z: p.z }, angle: a, started, scale, damageScale,
+    damage: recipe.damage * power(p.flame) * damageScale,
+    durationScale: 1 + passiveValue(passives, "persistence"),
+    criticalChance: passiveValue(passives, "critical"),
+    pulses, nextPulse: 0,
+  };
 }
 
 function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
@@ -114,19 +125,20 @@ function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
     });
     if (!overlaps) return;
     if (pulse.status === "infection") infect(e, g.time, {
-      damage: fusionTuning.infectionDamage * power(g.player.flame),
-      spread: fusionTuning.infectionRadius * cast.scale,
+      damage: fusionTuning.infectionDamage * power(g.player.flame) * cast.damageScale,
+      spread: fusionTuning.infectionRadius,
+      duration: inkStatus.infection.duration * cast.durationScale,
       early: false,
     });
-    if (hurt(g, e, cast.damage * pulse.multiplier, "ink-hit") > 0) {
+    if (hurt(g, e, cast.damage * pulse.multiplier, "ink-hit", true, cast.criticalChance) > 0) {
       hitCount++;
       const distance = dist(e, cast);
       if (!impactPoint || distance < impactPoint.distance)
         impactPoint = { x: e.x, z: e.z, distance };
     }
-    if (e.hp > 0 && pulse.status === "bleed") addBleed(e, g.time);
+    if (e.hp > 0 && pulse.status === "bleed") addBleed(e, g.time, cast.durationScale, cast.damageScale);
     if (e.hp > 0 && pulse.status === "condemn")
-      (e.ink ??= {}).condemnedUntil = g.time + inkStatus.condemn.duration;
+      (e.ink ??= {}).condemnedUntil = g.time + inkStatus.condemn.duration * cast.durationScale;
   });
   if (impactPoint) {
     const { x, z } = impactPoint;
@@ -139,7 +151,7 @@ function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
       ...zone.from, fusionPaint: id === "living_mural" ? "mural" : "canvas",
       angle: Math.atan2(zone.to.z - zone.from.z, zone.to.x - zone.from.x),
       length: dist(zone.from, zone.to), width: zone.width,
-      starts: g.time - inkWeapons.brush.spread, ends: g.time + fusionTuning.paintDuration,
+      starts: g.time - inkWeapons.brush.spread, ends: g.time + fusionTuning.paintDuration * cast.durationScale,
       damage: cast.damage * fusionTuning.paintDamageRatio, slow: fusionTuning.paintSlow,
     });
   }
@@ -159,20 +171,19 @@ export class FusionCombat {
     for (const id of g.build.fusions) {
       let cast = this.casts.get(id);
       if (cast) {
-        const age = (g.time - cast.started) * cast.speed;
+        const age = g.time - cast.started;
         while (cast.nextPulse < cast.pulses.length && age + 1e-8 >= cast.pulses[cast.nextPulse].at)
           resolvePulse(g, id, cast, cast.pulses[cast.nextPulse++]);
         if (age < fusionAnimationDuration) continue;
         this.casts.delete(id);
       }
       if ((this.ready.get(id) ?? 0) > g.time) continue;
-      const scale = 1 + (g.build.passives.range ?? 0) * P.range;
-      const haste = 1 + (g.build.passives.haste ?? 0) * P.haste;
-      cast = buildCast(g, id, scale, haste, this.debuts.has(id));
+      const scale = 1 + passiveValue(g.build.passives, "range");
+      cast = buildCast(g, id, scale, this.debuts.has(id));
       if (!cast) continue;
       this.debuts.delete(id);
       this.casts.set(id, cast);
-      this.ready.set(id, g.time + fusionRecipes[id].cooldown / haste);
+      this.ready.set(id, g.time + fusionRecipes[id].cooldown * attackIntervalScale(g.build.passives));
     }
   }
 

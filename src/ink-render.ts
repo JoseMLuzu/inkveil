@@ -1,3 +1,4 @@
+import { passiveValue } from "./passive-config";
 import * as T from "three";
 import { paintLength, type PaintStrip } from "./ink-status";
 import { castFrame, type InkImpact } from "./ink-combat";
@@ -12,7 +13,6 @@ import {
   kusarigama,
 } from "./ink-config";
 import {
-  kusarigamaRadius,
   sickleBladeOut,
   sickleBladeSide,
 } from "./kusarigama";
@@ -595,13 +595,14 @@ export class InkView {
     this.sheet(sickleCut);
     const level = kusarigama.levels[owned - 1];
     const { art } = kusarigama;
-    const radius = kusarigamaRadius(g, level.radius);
-    const scale = art.scale * 1.08;
+    const radius = level.radius;
+    const bladeScale = 1 + passiveValue(g.build.passives, "range");
+    const scale = art.scale * 1.08 * bladeScale;
     const hiltX = (0.5 - art.pivotX / art.frameSize) * scale;
     const hiltY = (art.pivotY / art.frameSize - 0.5) * scale;
     const { x, z, time, sickleAngle } = motion;
-    const trailRadius = Math.hypot(radius + sickleBladeOut, sickleBladeSide);
-    const trailOffset = Math.atan2(sickleBladeSide, radius + sickleBladeOut);
+    const trailRadius = Math.hypot(radius + sickleBladeOut * bladeScale, sickleBladeSide * bladeScale);
+    const trailOffset = Math.atan2(sickleBladeSide * bladeScale, radius + sickleBladeOut * bladeScale);
     for (let blade = 0; blade < level.blades; blade++) {
       const angle = sickleAngle + blade * Math.PI;
       const cos = Math.cos(angle),
@@ -777,7 +778,7 @@ export class InkView {
         mesh.renderOrder = heldWeaponOrder;
 
         if (cast && id === "seal") {
-          const age = (g.time - cast.starts) * cast.speedScale;
+          const age = g.time - cast.starts;
           const next = cast.events[cast.event];
           const last = cast.events[Math.max(0, cast.event - 1)];
           const prepare =
@@ -840,7 +841,7 @@ export class InkView {
         ? 1
         : 0.87 + 0.24 * T.MathUtils.smoothstep(age, 0, 0.09);
       mesh.position.set(shot.x, PISTOL_HEIGHT, shot.z);
-      mesh.scale.set(1.55 * stretch, 0.775 / stretch, 1);
+      mesh.scale.set(1.55 * stretch, 0.775 / stretch * ((shot.width ?? 0.22) / 0.22), 1);
       this.velocity
         .set(shot.vx, 0, shot.vz)
         .applyQuaternion(this.inverseCamera);

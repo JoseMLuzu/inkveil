@@ -1,5 +1,6 @@
+import { attackIntervalScale, passiveValue } from "./passive-config";
 import { hurt, nearest, sweptEnemyContact } from "./combat";
-import { C, P, clamp, dist } from "./config";
+import { C, clamp, dist } from "./config";
 import type { Game } from "./model";
 import { power } from "./player";
 import { rangedInkWeapons as weapons } from "./ranged-ink-config";
@@ -19,6 +20,7 @@ type Arrow = Point & {
   distance: number;
   remaining: number;
   damage: number;
+  criticalChance: number;
   level: number;
   width: number;
   pierce: number;
@@ -28,8 +30,8 @@ type Arrow = Point & {
 type BowCast = {
   starts: number;
   level: number;
-  haste: number;
-  rangeScale: number;
+  sizeScale: number;
+  criticalChance: number;
   damageScale: number;
   target: number;
   angle: number;
@@ -43,6 +45,7 @@ type BowEcho = {
   ends: number;
   fired: boolean;
   damage: number;
+  criticalChance: number;
   width: number;
   tracks: Arrow[];
 };
@@ -54,7 +57,8 @@ type Disc = Point & {
   level: number;
   radius: number;
   damage: number;
-  haste: number;
+  criticalChance: number;
+  rest: number;
   stage: "out" | "spin" | "return";
   starts: number;
   ends: number;
@@ -106,11 +110,12 @@ function impact(
   g: Game,
   enemy: Enemy,
   damage: number,
+  criticalChance: number,
   kind: RangedImpactKind,
   level: number,
   angle: number,
 ) {
-  if (hurt(g, enemy, damage, "ink-hit") <= 0) return;
+  if (hurt(g, enemy, damage, "ink-hit", true, criticalChance) <= 0) return;
   const hits = g.rangedInk.impacts;
   if (hits.length >= rangedImpactTuning.capacity) hits.shift();
   hits.push({
@@ -138,7 +143,7 @@ function advanceArrows(g: Game, dt: number) {
     const hitEnemy = (enemy: Enemy) => {
       if (a.hits.has(enemy.id)) return;
       a.hits.add(enemy.id);
-      impact(g, enemy, a.damage, "arrow", a.level, a.angle);
+      impact(g, enemy, a.damage, a.criticalChance, "arrow", a.level, a.angle);
     };
     if (Number.isFinite(a.pierce)) {
       const contacts: { enemy: Enemy; entry: number }[] = [];
@@ -168,38 +173,38 @@ function advanceArrows(g: Game, dt: number) {
       sweep(g, track.from, track, echo.width, (enemy) => {
         if (hits.has(enemy.id)) return;
         hits.add(enemy.id);
-        impact(g, enemy, echo.damage, "cut", track.level, track.angle);
+        impact(g, enemy, echo.damage, echo.criticalChance, "cut", track.level, track.angle);
       });
     }
   }
   state.echoes = state.echoes.filter((echo) => echo.ends > g.time);
 }
 
-function castBow(g: Game, level: number, rangeScale: number, haste: number) {
+function castBow(g: Game, level: number, sizeScale: number, intervalScale: number) {
   const state = g.rangedInk;
   const spec = weapons.bow;
   const p = g.player;
   if (!state.bow && g.time + epsilon >= state.bowReady) {
-    const target = nearest(g, p.x, p.z, spec.range * rangeScale);
+    const target = nearest(g, p.x, p.z, spec.range);
     if (!target) return;
     state.bow = {
       starts: g.time,
       level,
-      haste,
-      rangeScale,
-      damageScale: power(p.flame),
+      sizeScale,
+      criticalChance: passiveValue(g.build.passives, "critical"),
+      damageScale: power(p.flame) * (1 + passiveValue(g.build.passives, "damage")),
       target: target.id,
       angle: Math.atan2(target.z - p.z, target.x - p.x),
       shots: 0,
       muzzleReach: 0.9,
     };
-    state.bowReady = g.time + spec.levels[level].period / haste;
+    state.bowReady = g.time + spec.levels[level].period * intervalScale;
   }
   const cast = state.bow;
   if (!cast) return;
   const stats = spec.levels[cast.level];
-  const age = (g.time - cast.starts) * cast.haste;
-  const reach = spec.range * cast.rangeScale;
+  const age = g.time - cast.starts;
+  const reach = spec.range;
   if (cast.shots === 0) {
     const current = targetWithId(g, cast.target);
     const target =
@@ -232,8 +237,9 @@ function castBow(g: Game, level: number, rangeScale: number, haste: number) {
       angle: cast.angle,
       remaining: reach,
       damage: stats.damage * cast.damageScale,
+      criticalChance: cast.criticalChance,
       level: cast.level,
-      width: stats.width * cast.rangeScale,
+      width: stats.width * cast.sizeScale,
       pierce: stats.pierce,
       hits: new Set<number>(),
     };
@@ -245,7 +251,8 @@ function castBow(g: Game, level: number, rangeScale: number, haste: number) {
         fired: false,
         tracks: [],
         damage: spec.echoDamage * cast.damageScale,
-        width: spec.echoWidth * cast.rangeScale,
+        criticalChance: cast.criticalChance,
+        width: spec.echoWidth * cast.sizeScale,
       };
       state.echoes.push(cast.echo);
     }
@@ -259,16 +266,16 @@ function castBow(g: Game, level: number, rangeScale: number, haste: number) {
   state.bow = undefined;
 }
 
-function launchDiscs(g: Game, level: number, scale: number, haste: number) {
+function launchDiscs(g: Game, level: number, scale: number, intervalScale: number) {
   const state = g.rangedInk;
   const spec = weapons.disc;
   const stats = spec.levels[level];
   const p = g.player;
-  const target = nearest(g, p.x, p.z, spec.range * scale);
+  const target = nearest(g, p.x, p.z, spec.range);
   if (!target) return;
 
   const angle = Math.atan2(target.z - p.z, target.x - p.x);
-  const reach = clamp(dist(p, target) + 2.8, 4.7, spec.range * scale);
+  const reach = clamp(dist(p, target) + 2.8, 4.7, spec.range);
   const side = C.arena - 0.45;
   for (let i = 0; i < stats.count; i++) {
     const direction =
@@ -287,11 +294,12 @@ function launchDiscs(g: Game, level: number, scale: number, haste: number) {
       },
       level,
       radius: stats.radius * scale,
-      damage: stats.damage * power(p.flame),
-      haste,
+      damage: stats.damage * power(p.flame) * (1 + passiveValue(g.build.passives, "damage")),
+      criticalChance: passiveValue(g.build.passives, "critical"),
+      rest: spec.rest * intervalScale,
       stage: "out",
       starts: g.time,
-      ends: g.time + spec.outwardTime / haste,
+      ends: g.time + spec.outwardTime,
       returnUntil: 0,
       waypoints: [],
       bend: i ? -1 : 1,
@@ -329,17 +337,17 @@ function planReturn(g: Game, d: Disc) {
   d.from = { x: d.x, z: d.z };
   d.starts = g.time;
   d.ends = waypoint
-    ? d.starts + spec.waypointTime / d.haste
+    ? d.starts + spec.waypointTime
     : Math.max(
         d.returnUntil,
-        d.starts + dist(d, g.player) / (spec.returnSpeed * d.haste),
+        d.starts + dist(d, g.player) / spec.returnSpeed,
         d.starts + C.step,
       );
 }
 
 function startReturn(g: Game, d: Disc) {
   d.stage = "return";
-  d.returnUntil = g.time + weapons.disc.returnTime / d.haste;
+  d.returnUntil = g.time + weapons.disc.returnTime;
   planReturn(g, d);
 }
 
@@ -357,6 +365,7 @@ function advanceDisc(g: Game, d: Disc, dt: number) {
       g,
       enemy,
       d.damage,
+      d.criticalChance,
       "disc",
       d.level,
       Math.atan2(d.z - d.previous.z, d.x - d.previous.x),
@@ -372,7 +381,7 @@ function advanceDisc(g: Game, d: Disc, dt: number) {
       if (hold) {
         d.stage = "spin";
         d.starts = g.time;
-        d.ends = g.time + hold / d.haste;
+        d.ends = g.time + hold;
       } else startReturn(g, d);
     }
   } else if (d.stage === "spin") {
@@ -382,7 +391,7 @@ function advanceDisc(g: Game, d: Disc, dt: number) {
         return;
       d.spinHits.set(enemy.id, {
         count: (hit?.count ?? 0) + 1,
-        next: g.time + spec.spinInterval / d.haste,
+        next: g.time + spec.spinInterval,
       });
       const x = enemy.x - d.x;
       const z = enemy.z - d.z;
@@ -390,7 +399,7 @@ function advanceDisc(g: Game, d: Disc, dt: number) {
         Math.hypot(x, z) > epsilon
           ? Math.atan2(z, x) - (d.bend * Math.PI) / 2
           : -d.spin;
-      impact(g, enemy, d.damage, "disc", d.level, tangent);
+      impact(g, enemy, d.damage, d.criticalChance, "disc", d.level, tangent);
     });
     if (g.time + epsilon >= d.ends) startReturn(g, d);
   } else {
@@ -441,19 +450,19 @@ export class RangedInk {
     )
       expired++;
     if (expired) this.impacts.splice(0, expired);
-    const scale = 1 + (g.build.passives.range ?? 0) * P.range;
-    const haste = 1 + (g.build.passives.haste ?? 0) * P.haste;
+    const scale = 1 + passiveValue(g.build.passives, "range");
+    const intervalScale = attackIntervalScale(g.build.passives);
     if (bow) {
       advanceArrows(g, dt);
-      castBow(g, bow - 1, scale, haste);
+      castBow(g, bow - 1, scale, intervalScale);
     }
     if (this.discs.length) {
-      const haste = this.discs[0].haste;
+      const rest = this.discs[0].rest;
       this.discs = this.discs.filter((d) => advanceDisc(g, d, dt));
       if (!this.discs.length)
-        this.discReady = g.time + weapons.disc.rest / haste;
+        this.discReady = g.time + rest;
     }
     if (disc && !this.discs.length && g.time + epsilon >= this.discReady)
-      launchDiscs(g, disc - 1, scale, haste);
+      launchDiscs(g, disc - 1, scale, intervalScale);
   }
 }
