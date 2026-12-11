@@ -71,7 +71,7 @@ The Pilgrim starts normal runs with the Katana de tinta. Chispa, Brasas orbitale
 | Impacto pesado | +15% / +30% / +45% knockback for Página en blanco |
 | Trazo certero | 5% / 10% / 15% chance of ×1.5 damage from a direct impact |
 
-Tinta persistente and Trazo certero are offered when the loadout supports their effects. Impacto pesado uses Página en blanco, the Pilgrim's equipped special. The initial passive balance is in `src/passive-config.ts`.
+Tinta persistente and Trazo certero are offered when the loadout supports their effects. Impacto pesado uses Página en blanco, the Pilgrim's equipped special. The initial passive balance is in `src/passive-config.ts`. Illustrated icons from the supplied pack are in `public/assets/passives/`.
 
 **Fusions** require both weapons in a recipe at level five and a **Manuscrito de fusión**. An elite **Recorte** drops a manuscript when none is held or on the ground. Choosing a recipe combines both weapons into one and frees an inventory slot. The ritual raises both weapons above the Pilgrim, dissolves them in ink, reveals the fused weapon, and previews its attack. The debut attack triggers when combat resumes, even if the arena is empty. Find all eight recipes in **Archivo**.
 

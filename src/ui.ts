@@ -23,6 +23,7 @@ export class UI {
   soundEnabled = false;
   lastChoiceAt = -Infinity;
   private loadoutSignature = "";
+  private passiveLevels: Game["build"]["passives"] = {};
   private ritual?: FusionRitual;
   onSound = () => {};
   onRitualSound = (_phase: RitualSound) => {};
@@ -175,7 +176,8 @@ export class UI {
     if (this.loadoutSignature !== loadout) {
       this.loadoutSignature = loadout;
       this.root.querySelector("#inventory")!.innerHTML = hudLoadout(g);
-      this.root.querySelector("#passive-items")!.innerHTML = hudPassives(g);
+      this.root.querySelector("#passive-items")!.innerHTML = hudPassives(g, this.passiveLevels);
+      this.passiveLevels = { ...g.build.passives };
     }
     const fusion = this.root.querySelector<HTMLButtonElement>("#fusion-button")!;
     fusion.hidden = !g.manuscript;

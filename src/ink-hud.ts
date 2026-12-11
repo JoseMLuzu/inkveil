@@ -1,9 +1,10 @@
+import { passiveArtwork } from "./passive-art";
 import portrait from "/assets/player/direcciones/idle-poses.png?url";
 import burstInk from "/assets/vfx/arrow-hit.png?url";
 import { fusionPortrait } from "./fusion-art";
 import { fusionRecipes } from "./fusion-config";
 import { weaponArtwork } from "./weapon-art";
-import { passives, weapons, type Card, type PassiveId, type WeaponId } from "./progression";
+import { isActivePassive, passives, weapons, type Card, type PassiveId, type WeaponId } from "./progression";
 import type { Game } from "./model";
 
 const marks: Record<string, string> = {
@@ -74,10 +75,16 @@ export function hudLoadout(g: Game) {
     .join("");
 }
 
-export function hudPassives(g: Game) {
-  return Object.entries(g.build.passives).map(([id, level]) =>
-    `<span class="hud-passive ${paper}" role="img" aria-label="${passives[id as PassiveId].name}, nivel ${level}" title="${passives[id as PassiveId].name} · Nivel ${level}"><i aria-hidden="true">${mark(id)}</i><small aria-hidden="true">${level}</small></span>`,
-  ).join("");
+export function hudPassives(g: Game, previous?: Game["build"]["passives"]) {
+  return Object.entries(g.build.passives).map(([key, level]) => {
+    const id = key as PassiveId;
+    const { name, max } = passives[id];
+    const upgraded = previous !== undefined && level > (previous[id] ?? 0);
+    const icon = isActivePassive(id) ? passiveArtwork(id) : `<i aria-hidden="true">${mark(id)}</i>`;
+    return `<span class="hud-passive ${paper}${upgraded ? " passive-upgraded" : ""}" role="img" aria-label="${name} · Nivel ${level} de ${max}" title="${name} · Nivel ${level} de ${max}">
+      ${icon}<span class="hud-pips" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < level ? "lit" : ""}${upgraded && i === level - 1 ? " fresh" : ""}"></i>`).join("")}</span>
+    </span>`;
+  }).join("");
 }
 
 export function upgradeCard(card: Card, index: number, g: Game) {
@@ -86,13 +93,15 @@ export function upgradeCard(card: Card, index: number, g: Game) {
   const owned = g.build.weapons[id] ?? 0;
   const kind = card.fusion ? "fusion" : card.category === "Evolución" ? "evolution" : weapon ? "weapon" : card.category === "Pasiva" ? "passive" : "restoration";
   const category = kind === "weapon" ? owned ? "Mejora de arma" : "Nueva arma" : card.category;
-  const level = card.level.replace(/^\d+ → (\d+ \/ \d+)$/, "Nivel $1");
+  const level = kind === "passive"
+    ? `Nivel ${card.level}`
+    : card.level.replace(/^\d+ → (\d+ \/ \d+)$/, "Nivel $1");
   const primary = card.fusion ? `${fusionRecipes[card.fusion].damage} de daño base` : "";
   const effect = /^(\d+ de daño[^.]*|\+[^.;]+|Recupera [^.]+)[.;]\s*/.exec(card.description);
   const description = effect ? card.description.slice(effect[0].length) : card.description;
   return `<button type="button" class="card" data-kind="${kind}" data-choice="${index}">
     <span class="card-top"><small>${category}</small></span>
-    <span class="card-art">${card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
+    <span class="card-art">${card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : isActivePassive(card.id) ? passiveArtwork(card.id) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
     <span class="card-name">${card.name}</span>
     <em>${level}</em>
     ${primary || effect ? `<strong class="card-stat">${primary || effect?.[1]}</strong>` : ""}

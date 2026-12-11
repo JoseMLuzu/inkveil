@@ -13,6 +13,7 @@ import { FixedClock } from "./loop";
 import { OpeningIntro } from "./opening-intro";
 import { InkTransition } from "./ink-transition";
 import { preloadUpgradeArtwork } from "./weapon-art";
+import { preloadPassiveArtwork } from "./passive-art";
 const game = new Game();
 try {
   const canvas = document.querySelector("canvas")!;
@@ -28,6 +29,7 @@ try {
   };
   void ui.prepareArena().catch(() => {});
   void preloadUpgradeArtwork();
+  void preloadPassiveArtwork();
   ui.navigate = async (change, options) => {
     const completed = await ink.run(change, options);
     if (completed && intro.active) intro.enableControls(true);
