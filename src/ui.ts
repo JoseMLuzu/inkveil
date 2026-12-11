@@ -1,4 +1,5 @@
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
+import { prepareCardArtwork } from "./card-art";
 import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudPassives, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
@@ -41,6 +42,7 @@ export class UI {
     public g: Game,
   ) {
     this.root = root;
+    prepareCardArtwork(root);
     root.innerHTML = inkHud;
     root.querySelector("#pause")!.addEventListener("click", () => {
       if (g.state === "playing") g.state = "paused";

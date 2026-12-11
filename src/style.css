@@ -185,7 +185,6 @@ details p { font-size: 12px !important; line-height: 1.55; margin: 7px 0 0 !impo
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .card:hover { transform: none; }
 }
 
 .intro-stage {

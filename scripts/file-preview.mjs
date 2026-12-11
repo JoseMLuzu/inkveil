@@ -16,7 +16,7 @@ await build({
         build.onResolve(
           {
             filter:
-              /^\/assets\/(player|weapons|vfx|enemies|enemy-attacks|arena|intro|menu|pickups|passives)\/.*\.(?:png|jpg)\?url$/,
+              /^\/assets\/(player|weapons|vfx|enemies|enemy-attacks|arena|intro|menu|pickups|passives|cards)\/.*\.(?:png|jpg)\?url$/,
           },
           ({ path }) => ({
             path: resolve("public", path.slice(1, -4)),

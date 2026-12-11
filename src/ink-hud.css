@@ -273,56 +273,47 @@
 .card {
   --card-accent: #873c31;
   --card-ink: #352720;
-  --card-edge: polygon(0 1%, 5% .5%, 11% .9%, 17% .2%, 24% .6%, 28% 0, 36% .5%, 44% .3%, 50% .7%, 57% 0, 63% .5%, 68% .25%, 76% .8%, 84% .3%, 89% .65%, 96% 0, 100% .8%, 99.7% 12%, 100% 23%, 99.7% 37%, 100% 53%, 99.6% 73%, 100% 85%, 99.7% 99%, 94% 99.6%, 89% 99.3%, 85% 100%, 76% 99.5%, 73% 99.8%, 66% 99.2%, 62% 99.8%, 54% 99.3%, 49% 100%, 44% 99.6%, 37% 99.8%, 27% 99.4%, 20% 100%, 14% 99.5%, 8% 99.7%, 3% 99.1%, 0 99.6%, .3% 90%, 0 78%, .4% 64%, 0 52%, .3% 41%, 0 30%, .3% 15%);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  padding: clamp(16px, 3.5vh, 32px) clamp(12px, 1.9vw, 30px);
+  padding: clamp(26px, 4.8vh, 46px) clamp(20px, 2.7vw, 42px);
   border: 0;
   border-radius: 10px;
   background: none;
   color: #30211a;
-  box-shadow: 0 6px 16px #10090b8c;
   text-align: center;
   transition: transform .16s;
 }
-.card::before, .card::after { content: ""; position: absolute; pointer-events: none; }
 .card::before {
+  content: "";
+  position: absolute;
   inset: 0;
-  z-index: -2;
-  border-radius: inherit;
-  clip-path: var(--card-edge);
-  background:
-    radial-gradient(ellipse at 4px 6px, #211716 0 8px, #332521e8 22px, #50382a7d 33px, transparent 47px),
-    radial-gradient(ellipse at 24px 4px, #32241c 0 6px, #3727229c 12px, transparent 35px),
-    radial-gradient(circle at 26px 39px, #32231c 0 2px, transparent 3px),
-    radial-gradient(circle at 14px 49px, #32231cbb 0 1px, transparent 2px),
-    radial-gradient(circle at right 16px bottom 27px, #291d17 0 3px, transparent 4px),
-    radial-gradient(circle at right 25px bottom 16px, #3e2e246e 0 2px, transparent 3px),
-    radial-gradient(ellipse at right 7px bottom 6px, #3c2b23 0 4px, transparent 10px),
-    repeating-linear-gradient(126deg, transparent 0 3px, #75492a06 4px, transparent 5px 9px),
-    radial-gradient(ellipse at 51% 44%, #f1e2c4 15%, #e8cfa6 73%, #bb9267);
-}
-.card::after {
   z-index: -1;
-  inset: 8px;
-  border: 1px solid #644235c7;
-  border-radius: 6px 5px 7px 5px;
+  pointer-events: none;
+  background: var(--card-parchment) center / 100% 100% no-repeat;
 }
-.card:hover { transform: translateY(-3px); }
-.card:is(:hover, :focus-visible)::after {
-  border-color: #8a392e;
-  box-shadow: 0 0 0 2px #8a392e, inset 0 0 0 2px #8a392e50;
-}
-.card:focus-visible { outline-color: #f4c891; outline-offset: 3px; }
-.card[data-kind="passive"] { --card-accent: #554352; }
-.card[data-kind="restoration"] { --card-accent: #4a5c4a; }
+.card[data-kind="passive"] { --card-accent: #3e2a31; }
+.card[data-kind="restoration"] { --card-accent: #4c5540; }
+.card[data-kind="restoration"]::before { background-image: var(--card-neutral); }
 .card[data-kind="evolution"] { --card-accent: #714919; }
+
+.card:is(:hover, :focus-visible)::before {
+  background-image: var(--card-sealed);
+}
+.card:is(:hover, :focus-visible) { transform: translateY(-4px); }
+.card:focus-visible { outline: none; }
+.card:is(:hover, :focus-visible):focus-visible .card-action kbd {
+  outline: 2px solid #f4c891;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:is(:hover, :focus-visible) { transform: none; }
+}
 .card-top, .card em { display: flex; justify-content: center; align-items: center; gap: clamp(4px, .85vw, 12px); width: 100%; }
-.card-top::before, .card-top::after, .card em::before, .card em::after {
+.card em::before, .card em::after {
   content: "";
   width: clamp(8px, 3.5vw, 62px);
   height: 1px;
@@ -333,7 +324,7 @@
   padding: 4px clamp(7px, 1.3vw, 21px);
   background: var(--card-accent);
   color: #fff0d2;
-  clip-path: polygon(4% 0, 96% 0, 97% 15%, 100% 20%, 100% 80%, 97% 85%, 96% 100%, 4% 100%, 3% 85%, 0 80%, 0 20%, 3% 15%);
+  clip-path: var(--brush-edge);
   font: 750 clamp(9px, 1.1vw, 15px) / 1.15 var(--display);
   letter-spacing: .13em;
   text-transform: uppercase;
@@ -371,9 +362,31 @@
 }
 .card-seal::after { inset: 7%; border: 2px solid #655043; border-radius: 2px; }
 .card-seal i { font-style: normal; }
+.card[data-kind="restoration"] .card-seal { filter: none; }
+.card[data-kind="restoration"] .card-seal::before {
+  clip-path: none;
+  background: none;
+  border: 3px solid #743b39b3;
+  border-radius: 55% 44% 53% 45%;
+}
+.card[data-kind="restoration"] .card-seal::after {
+  inset: 5% 0 0 5%;
+  border-width: 0 1px 2px 0;
+  border-color: #743b39a0;
+  border-radius: 50%;
+}
 .card-name { font: 700 clamp(19px, 2.2vw, 36px) / 1.02 var(--display); text-wrap: balance; }
 .card em { margin: 4px 0 7px; font: italic 650 clamp(12px, 1.55vw, 22px) / 1.2 var(--display); color: #4a352a; }
 .card em::before, .card em::after { background: #826045; width: clamp(12px, 3.3vw, 55px); }
+.card-pips {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, .7vw, 9px);
+  margin: 0 0 7px;
+}
+.card-pips i { width: 7px; height: 7px; border-radius: 50%; background: #ad896981; }
+.card-pips .owned { background: #755849; }
+.card-pips .next { background: #803733; }
 .card-stat {
   width: min(100%, 265px);
   padding: 4px 8px;
@@ -425,8 +438,8 @@
 @media (max-height: 660px) and (min-width: 621px) {
   .selection h1 { font-size: clamp(30px, 7vh, 46px); }
   .selection-state { margin-block: 6px 14px; }
-  .card { padding-block: 14px; }
-  .card-art { height: clamp(62px, 17vh, 115px); }
+  .card { padding-block: 29px; }
+  .card-art { height: clamp(62px, 14vh, 103px); }
   .card-name { font-size: clamp(18px, min(4.5vh, 2.2vw), 30px); }
   .card-stat, .card-description { font-size: clamp(13px, 3.15vh, 18px); }
 }
@@ -440,11 +453,10 @@
   .selection { width: 100%; }
   .selection-ornament { margin-bottom: 4px; }
   .cards { grid-template-columns: 1fr; }
-  .card { display: grid; grid-template-columns: 72px minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 8px; padding: 12px 14px; text-align: left; }
-  .card-art { grid-column: 1; grid-row: 1 / span 6; height: 64px; margin: 0; }
-  .card-top, .card-name, .card em, .card-stat, .card-description, .card-action { grid-column: 2; }
+  .card { display: grid; grid-template-columns: 72px minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 8px; padding: 20px 27px; text-align: left; }
+  .card-art { grid-column: 1; grid-row: 1 / span 7; height: 64px; margin: 0; }
+  .card-top, .card-name, .card em, .card-pips, .card-stat, .card-description, .card-action { grid-column: 2; }
   .card-top { justify-content: start; margin-bottom: 3px; }
-  .card-top::before { display: none; }
   .card em { margin: 2px 0 4px; justify-content: start; }
   .card em::before, .card em::after { display: none; }
   .card-stat { width: auto; }

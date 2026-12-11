@@ -93,9 +93,13 @@ export function upgradeCard(card: Card, index: number, g: Game) {
   const owned = g.build.weapons[id] ?? 0;
   const kind = card.fusion ? "fusion" : card.category === "Evolución" ? "evolution" : weapon ? "weapon" : card.category === "Pasiva" ? "passive" : "restoration";
   const category = kind === "weapon" ? owned ? "Mejora de arma" : "Nueva arma" : card.category;
-  const level = kind === "passive"
-    ? `Nivel ${card.level}`
-    : card.level.replace(/^\d+ → (\d+ \/ \d+)$/, "Nivel $1");
+  const advancement = /^(\d+) → (\d+) \/ (\d+)$/.exec(card.level);
+  const level = advancement ? `Nivel ${card.level}` : card.level;
+  const pips = advancement ? Array.from({ length: Number(advancement[3]) }, (_, i) => {
+    const index = i + 1;
+    const state = index === Number(advancement[2]) ? "next" : index <= Number(advancement[1]) ? "owned" : "";
+    return `<i class="${state}"></i>`;
+  }).join("") : "";
   const primary = card.fusion ? `${fusionRecipes[card.fusion].damage} de daño base` : "";
   const effect = /^(\d+ de daño[^.]*|\+[^.;]+|Recupera [^.]+)[.;]\s*/.exec(card.description);
   const description = effect ? card.description.slice(effect[0].length) : card.description;
@@ -104,6 +108,7 @@ export function upgradeCard(card: Card, index: number, g: Game) {
     <span class="card-art">${card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : isActivePassive(card.id) ? passiveArtwork(card.id) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
     <span class="card-name">${card.name}</span>
     <em>${level}</em>
+    ${pips ? `<span class="card-pips" aria-hidden="true">${pips}</span>` : ""}
     ${primary || effect ? `<strong class="card-stat">${primary || effect?.[1]}</strong>` : ""}
     ${description ? `<span class="card-description">${description}</span>` : ""}
     <span class="card-action">Elegir <kbd>${index + 1}</kbd></span>
