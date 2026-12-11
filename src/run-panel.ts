@@ -43,7 +43,7 @@ export function runPanel(g: Game, elapsed: string) {
         : `<details><summary>Mejoras obtenidas (${g.history.length})</summary><p>${g.history.join(" · ") || "Sin mejoras"}</p></details>
         <div class="run-starters">
           <span class="starter">Arma inicial<strong>${weapons[pilgrimStarter].name}</strong></span>
-          ${practicePicker(g.practice)}
+          ${g.practice ? practicePicker(g.practice) : ""}
         </div>`}
         <div class="run-actions">
           ${paused ? "" : '<button type="button" class="book-control" data-return-menu>Volver al menú</button>'}

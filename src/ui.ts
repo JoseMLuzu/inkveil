@@ -299,7 +299,7 @@ export class UI {
       () => {
         if (g.state === "paused") g.state = "playing";
         else {
-          g.practice = overlay.querySelector<HTMLSelectElement>("[data-practice]")!.value;
+          g.practice = overlay.querySelector<HTMLSelectElement>("[data-practice]")?.value ?? "";
           this.onStart();
         }
         this.update();

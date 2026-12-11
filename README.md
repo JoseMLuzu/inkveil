@@ -26,7 +26,7 @@ Serve `dist/` with any static file server. To generate a standalone copy you can
 
 Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Peregrino**. **Archivo** includes the bestiary, weapon reference, and fusion recipes. **Opciones** controls sound, visual effects, and the aura.
 
-**Arma para probar** on the character screen starts a practice run with a fusion or a level-five ink weapon. Pick **Partida normal** to start normally. The results screen lets you restart and change the practice setup.
+**Opciones → Diagnóstico → Arma para probar** starts a practice run with a fusion or a level-five ink weapon. Pick **Partida normal** to start normally. The results screen lets you restart and change the setup during a practice run.
 
 | Control | Action |
 | --- | --- |

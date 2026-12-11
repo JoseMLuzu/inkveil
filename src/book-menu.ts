@@ -1,8 +1,7 @@
+import { archiveScenario, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
 import coverArt from "/assets/menu/portada-inkveil.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
-import pilgrimArt from "/assets/player/direcciones/idle-poses.png?url";
-import waveArt from "/assets/vfx/pagina-en-blanco/onda.png?url";
 import { fusionPortrait } from "./fusion-art";
 import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
 import { C } from "./config";
@@ -22,7 +21,7 @@ const pages = {
 type Page = keyof typeof pages;
 const archiveTabs = { weapons: "Armas", enemies: "Enemigos", story: "Historia", fusions: "Fusiones" };
 type ArchiveTab = keyof typeof archiveTabs;
-const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles" };
+const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles", diagnostics: "Diagnóstico" };
 type OptionsTab = keyof typeof optionsTabs;
 const bestiary = [
   { name: "Borrón", kind: Kind.borron, threat: "Se acerca en grupo y golpea cuerpo a cuerpo." },
@@ -33,7 +32,7 @@ const bestiary = [
   { name: "Devorador del Alba", kind: Kind.boss, threat: "Alterna un anillo y un abanico de proyectiles." },
 ];
 
-function atlas(url: string, kind: "pilgrim" | "enemy" | "wave") {
+function atlas(url: string, kind: "enemy") {
   return `<span class="book-atlas book-atlas-${kind}" aria-hidden="true"><img src="${url}" alt="" draggable="false"></span>`;
 }
 
@@ -69,8 +68,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let optionsTab: OptionsTab = "sound";
   let enemyIndex = 0;
   let recipeId: FusionId = "split_sentence";
-  let scenarioSelected = false;
-  let characterSelected = false;
+  let scenarioId: string | undefined;
+  let inspected = roster[0];
+  let rosterPage = 0;
   let changing = false;
 
   const cover = () => `<main class="book-stage book-home">
@@ -86,48 +86,10 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     </nav>
   </main>`;
 
-  function chapter() {
-    return spread(`
-      <h1 tabindex="-1">Elige un escenario</h1>
-      <button type="button" class="book-chapter-entry" data-action="choose-scenario">
-        <img src="${chapterArt}" alt="" width="640" height="288" draggable="false">
-        <span>El Archivo Olvidado <i aria-hidden="true">→</i></span>
-      </button>`, `
-      <p class="book-kicker">Capítulo I</p>
-      <h2>Hasta el amanecer</h2>
-      <p>Sobrevive a la tinta durante ocho minutos y derrota al Devorador del Alba.</p>
-      <div class="book-leaf-actions">
-        <button type="button" class="book-control" data-page="cover">Volver</button>
-      </div>`);
-  }
-
   function archiveWeaponPicker() {
     return `<label class="book-starter">Consultar arma <select id="book-arsenal">${inkWeaponIds.map((id) =>
       `<option value="${id}"${archiveWeapon === id ? " selected" : ""}>${weapons[id].name}</option>`,
     ).join("")}</select></label>`;
-  }
-
-  function characters(forRun: boolean) {
-    const portrait = atlas(pilgrimArt, "pilgrim");
-    return spread(`
-      <h1 tabindex="-1">${forRun ? "Elige un personaje" : "Personajes"}</h1>
-      ${forRun ? `<button type="button" class="book-pilgrim book-character-choice" data-action="choose-pilgrim" aria-pressed="${characterSelected}">
-        ${portrait}
-        <span class="book-character-label">El Peregrino <small data-character-label>${characterSelected ? "Seleccionado" : "Seleccionar"}</small></span>
-      </button>` : `<figure class="book-pilgrim">${portrait}</figure>`}`, `
-      ${forRun ? '<p class="book-kicker">El Archivo Olvidado</p>' : ""}
-      <h2>El Peregrino</h2>
-      <div class="book-note">
-        ${atlas(waveArt, "wave")}
-        <div><small>Especial · Espacio</small><h3>Página en blanco</h3><p>Expande una onda que golpea, empuja enemigos y borra disparos. Consume ${C.burstCost} de tinta.</p></div>
-      </div>
-      ${forRun ? `<div class="book-setup"><span class="book-starter">Arma inicial<strong>${weapons[pilgrimStarter].name}</strong></span>${practicePicker(ui.g.practice)}</div>` : `<dl class="book-stats"><div><dt>Vida inicial</dt><dd>${C.health}</dd></div><div><dt>Recarga del especial</dt><dd>${C.burstCooldown} s</dd></div></dl>`}
-      <div class="book-leaf-actions">
-        <button type="button" class="book-control" data-page="${forRun ? "chapter" : "cover"}">${forRun ? "Volver al escenario" : "Volver"}</button>
-        ${forRun
-          ? `<button type="button" class="book-control book-primary" data-action="start"${characterSelected ? "" : " disabled"}>Empezar partida <span aria-hidden="true">→</span></button>`
-          : '<button type="button" class="book-control book-primary" data-page="chapter">Elegir escenario <span aria-hidden="true">→</span></button>'}
-      </div>`);
   }
 
   function archive(tab: ArchiveTab) {
@@ -165,6 +127,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
 
   function options(tab: OptionsTab) {
     const entries: Record<OptionsTab, string> = {
+      diagnostics: practicePicker(ui.g.practice),
       sound: `<button type="button" class="book-control book-setting" data-setting="sound" aria-pressed="${ui.soundEnabled}">Sonido ${ui.soundEnabled ? "activado" : "desactivado"}</button>`,
       image: `<button type="button" class="book-control book-setting" data-setting="quality" aria-pressed="${!ui.low}">Efectos ${ui.low ? "reducidos" : "altos"}</button>
         <button type="button" class="book-control book-setting" data-aura></button>`,
@@ -195,9 +158,11 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       <li${forRun ? "" : ' aria-current="step"'}>Escenario</li>
       <li${forRun ? ' aria-current="step"' : ""}>Personaje</li>
     </ol>` : "";
-    const body = next === "chapter" ? chapter() : next === "characters" || forRun ? characters(forRun) :
-      next === "archive" ? archive(nextArchive) : options(nextOptions);
-    return `${nav}<main class="book-stage book-inside">${progress}${body}</main>`;
+    if (next === "chapter") return selectorBook(nav, progress, scenarioSelection(), "scenario");
+    if (next === "characters" || forRun)
+      return selectorBook(nav, progress, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice), "characters");
+    const body = next === "archive" ? archive(nextArchive) : options(nextOptions);
+    return `${nav}<main class="book-stage book-inside">${body}</main>`;
   }
 
   function commit(html: string) {
@@ -227,7 +192,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   }
 
   function go(next: Page, nextArchive = archiveTab, nextOptions = optionsTab, focus?: string) {
-    if (changing || (next === "choose-character" && !scenarioSelected) ||
+    if (changing || (next === "choose-character" && scenarioId !== archiveScenario.id) ||
       (page === next && archiveTab === nextArchive && optionsTab === nextOptions)) return;
     const html = markup(next, nextArchive, nextOptions);
     const template = document.createElement("template");
@@ -265,17 +230,21 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     } else if (b.dataset.recipe && Object.hasOwn(fusionRecipes, b.dataset.recipe)) {
       recipeId = b.dataset.recipe as FusionId;
       refreshDetail(`[data-recipe="${recipeId}"]`);
-    } else if (b.dataset.action === "choose-scenario" && page === "chapter") {
-      scenarioSelected = true;
+    } else if (b.dataset.action === "choose-scenario" && page === "chapter" && b.dataset.scenario === archiveScenario.id) {
+      scenarioId = archiveScenario.id;
       go("choose-character");
-    } else if (b.dataset.action === "choose-pilgrim" && page === "choose-character") {
-      characterSelected = true;
-      b.setAttribute("aria-pressed", "true");
-      b.querySelector("[data-character-label]")!.textContent = "Seleccionado";
-      const start = content.querySelector<HTMLButtonElement>('[data-action="start"]')!;
-      start.disabled = false;
-      start.focus();
-    } else if (b.dataset.action === "start" && page === "choose-character" && scenarioSelected && characterSelected) {
+    } else if (b.dataset.character && (page === "characters" || page === "choose-character")) {
+      const character = roster.find(({ id }) => id === b.dataset.character);
+      if (!character || character === inspected) return;
+      inspected = character;
+      refreshDetail(`[data-character="${character.id}"]`);
+    } else if (b.dataset.rosterPage !== undefined && (page === "characters" || page === "choose-character")) {
+      const nextPage = Number(b.dataset.rosterPage);
+      if (!Number.isInteger(nextPage) || nextPage < 0 || nextPage >= rosterPageCount()) return;
+      rosterPage = nextPage;
+      refreshDetail("[data-character]");
+    } else if (b.dataset.action === "start" && page === "choose-character" &&
+      scenarioId === archiveScenario.id && inspected.status === "playable") {
       void navigate(() => ui.onStart(), { duration: 1000, prepare: ui.prepareArena });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
@@ -298,6 +267,16 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     content.querySelector(".book-weapon-preview")!.innerHTML = weaponArtwork(id);
   });
   menu.addEventListener("keydown", (event) => {
+    if (changing) return;
+    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+    const step = offsets[event.key];
+    if (step && event.target instanceof HTMLButtonElement && event.target.matches("[data-character]")) {
+      const portraits = Array.from(content.querySelectorAll<HTMLButtonElement>("[data-character]"));
+      const index = portraits.indexOf(event.target);
+      portraits[Math.min(portraits.length - 1, Math.max(0, index + step))]?.focus();
+      event.preventDefault();
+      return;
+    }
     if (event.key === "Escape" && page !== "cover") {
       event.preventDefault();
       go(page === "choose-character" ? "chapter" : "cover");

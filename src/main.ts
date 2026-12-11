@@ -1,6 +1,7 @@
 import "./style.css";
 import "./ink-hud.css";
 import "./book-menu.css";
+import "./book-selector.css";
 import "./run-panel.css";
 import "./fusion-ritual.css";
 import { Game } from "./model";

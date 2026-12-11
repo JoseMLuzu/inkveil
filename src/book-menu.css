@@ -297,61 +297,12 @@
 .book-tabs:not(.book-options-tabs) .book-control { padding-inline: 3px; }
 .book-options-tabs { align-items: stretch; flex-direction: column; max-width: 285px; }
 .book-options-tabs button { text-align: left; padding-left: 16px; }
-.book-setup {
-  padding: 15px 13px 13px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-block: 5px 10px;
-  border: 1px solid #89593965;
-  border-radius: 4px;
-  background: #99684612;
-}
-.book-setup :is(.starter, .book-starter) {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  margin: 0;
-  color: #5e4839;
-  font-size: 13px;
-  font-weight: 650;
-}
-.book-setup select { width: 100%; min-height: 39px; }
-.book-chapter-entry {
-  position: relative;
-  overflow: hidden;
-  padding: 5px;
-  border: 1px solid var(--book-rule);
-  border-radius: 3px;
-  background: var(--dark-leather);
-  color: #f9e3bc;
-  text-align: left;
-}
-.book-chapter-entry img, .book-story-art { display: block; width: 100%; height: auto; border-radius: 2px; }
-.book-chapter-entry img { aspect-ratio: 2.3; object-fit: cover; }
-.book-chapter-entry span { display: block; padding: 8px 8px 7px; font: 650 17px var(--display); }
-.book-chapter-entry:hover img { filter: saturate(1.13) brightness(1.07); }
-.book-story-art { margin: 0 0 12px; }
+.book-story-art { display: block; width: 100%; height: auto; border-radius: 2px; }
 .book-atlas { position: relative; display: block; aspect-ratio: 1; overflow: hidden; filter: drop-shadow(0 3px 2px #42291b5d); }
 .book-atlas img { position: absolute; width: 300%; height: 200%; top: 0; left: 0; }
-.book-atlas-pilgrim img { height: 100%; }
-.book-atlas-wave img { top: -100%; }
-.book-pilgrim, .book-enemy-art, .book-weapon-preview {
+.book-enemy-art, .book-weapon-preview {
   background: radial-gradient(ellipse at 50% 62%, #36202c26, #8a4c3220 31%, transparent 68%);
 }
-.book-pilgrim { display: grid; justify-items: center; margin: auto 0; }
-.book-pilgrim .book-atlas { width: min(100%, 320px); }
-.book-note {
-  display: grid;
-  grid-template-columns: minmax(56px, 26%) 1fr;
-  align-items: center;
-  gap: 11px;
-  margin: 0 0 12px;
-  padding: 9px;
-  border: 3px double #98734fc4;
-}
-.book-note p { margin: 4px 0 0; font-size: clamp(14px, 1.4vw, 17px); }
-.book-note small { color: var(--book-claret); font-weight: 650; }
 
 .book-bestiary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .book-enemy-entry { display: grid; justify-items: center; align-items: center; grid-template-rows: 66px auto; padding: 4px; text-wrap: balance; }
@@ -437,8 +388,7 @@
   .book-leaf:last-child { padding-top: 5px; }
   .book-leaf::before, .book-leaf::after { display: none; }
   .book-leaf h1, .book-leaf h2 { margin-bottom: 9px; }
-  .book-pilgrim .book-atlas { width: min(100%, 162px); }
-  .book-options-tabs { flex-direction: row; max-width: none; }
+  .book-options-tabs { flex-direction: row; flex-wrap: wrap; max-width: none; }
   .book-options-tabs button { padding-inline: 10px; }
   .book-leaf-actions { padding-top: 7px; }
   .book-enemy-entry { grid-template-rows: 46px auto; }
@@ -474,41 +424,4 @@
   margin: 3px 0 0;
   background: #ba6655;
   content: "";
-}
-.book-chapter-entry span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.book-chapter-entry i { color: #f4ca94; font-style: normal; }
-.book-character-choice {
-  align-self: stretch;
-  min-width: 0;
-  padding: 9px 10px;
-  margin-block: 1px 10px;
-  border: 1px solid #9d704d;
-  border-radius: 6px;
-  color: #392822;
-}
-.book-character-choice .book-atlas { width: min(100%, 255px); }
-.book-character-choice:hover { border-color: var(--book-claret); box-shadow: inset 0 0 0 2px #98574434; }
-.book-character-choice[aria-pressed="true"] { border-color: var(--book-claret); box-shadow: inset 0 0 0 2px #9857448c; }
-.book-character-label {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px 10px;
-  width: 100%;
-  padding: 6px;
-  border-top: 1px solid #9d704d6d;
-  font: 680 16px / 1.2 var(--display);
-}
-.book-character-label small {
-  color: var(--book-claret);
-  font: 650 10px / 1.2 system-ui, sans-serif;
-  letter-spacing: .055em;
-  text-transform: uppercase;
-}
-
-@media (max-width: 640px) {
-  .book-run-steps { width: min(100%, 465px); margin-inline: auto; }
-  .book-character-choice { padding-block: 4px; margin-block: 0 2px; }
-  .book-character-choice .book-atlas { width: min(100%, 129px); }
 }
