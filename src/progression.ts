@@ -9,6 +9,7 @@ import {
   type InkWeaponId,
 } from "./ink-config";
 export type WeaponId = "spark" | "orbit" | "cone" | InkWeaponId;
+export const pilgrimStarter: InkWeaponId = "katana";
 export type PassiveId =
   | "bounce"
   | "magnet"
@@ -91,7 +92,7 @@ export const passives: Record<
     name: "Atracción",
     max: P.max,
     description:
-      "+1,2 m de recogida por nivel. Compatible con Brasas orbitales.",
+      "+1,2 m de recogida por nivel.",
   },
   duration: {
     name: "Duración del fuego",
@@ -103,7 +104,7 @@ export const passives: Record<
     name: "Velocidad de ataque",
     max: P.max,
     description:
-      "+15% frecuencia de Chispa, Llamarada y armas de tinta por nivel.",
+      "+15% de frecuencia de ataque por nivel.",
   },
   range: {
     name: "Alcance",
@@ -121,7 +122,7 @@ export const passives: Record<
     description: "+20 vida máxima y recupera 20 vida al elegirla.",
   },
 };
-export const newBuild = (starter: WeaponId = "spark"): Build => ({
+export const newBuild = (starter: WeaponId = pilgrimStarter): Build => ({
   weapons: { [starter]: 1 },
   passives: {},
   evolved: [],
@@ -184,6 +185,7 @@ export function availableCards(
     typeof weapons.spark,
   ][]) {
     const n = b.weapons[id] ?? 0;
+    if (!n && !isInkWeapon(id)) continue;
     if (
       n < w.max &&
       !b.evolved.includes(id) &&
@@ -226,7 +228,7 @@ export function availableCards(
   ][]) {
     const n = b.passives[id] ?? 0;
     const useful =
-      (id !== "bounce" || !b.evolved.includes("spark")) &&
+      (id !== "bounce" || (!!b.weapons.spark && !b.evolved.includes("spark"))) &&
       (id !== "duration" || !!b.weapons.cone);
     if (id === "vitalInk" && !vitalInkAvailable(progress)) continue;
     if (useful && n < p.max && (n > 0 || Object.keys(b.passives).length < 4))
@@ -337,7 +339,7 @@ export function applyUpgrade(b: Build, id: string, progress = initialProgress) {
     if (
       n >= weapons[w].max ||
       b.evolved.includes(w) ||
-      (!n && weaponSlots(b) >= 3)
+      (!n && (!isInkWeapon(w) || weaponSlots(b) >= 3))
     )
       return false;
     b.weapons[w] = n + 1;
@@ -346,7 +348,12 @@ export function applyUpgrade(b: Build, id: string, progress = initialProgress) {
   if (id in passives) {
     const p = id as PassiveId,
       n = b.passives[p] ?? 0;
-    if (n >= passives[p].max || (!n && Object.keys(b.passives).length >= 4))
+    if (
+      (p === "bounce" && (!b.weapons.spark || b.evolved.includes("spark"))) ||
+      (p === "duration" && !b.weapons.cone) ||
+      n >= passives[p].max ||
+      (!n && Object.keys(b.passives).length >= 4)
+    )
       return false;
     b.passives[p] = n + 1;
     return true;

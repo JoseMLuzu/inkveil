@@ -177,7 +177,7 @@ test("Slashes respect the visual cap, pause, death, and restart", () => {
   g.step(C.step, still);
   assert.equal(g.state, "lost");
   assert.equal(g.inkImpacts.length, 0);
-  g.restart();
+  g.restart("kusarigama");
   const recycled = enemy(g, 2.82, 0.33, 1);
   assert.equal(recycled.ink, undefined);
   assert.equal(g.kusarigamaAngle, 0);

@@ -1,11 +1,11 @@
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
+import { fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudPassives } from "./ink-hud";
-import { inkWeaponIds } from "./ink-config";
 import type { Game } from "./model";
 import { practicePicker } from "./practice";
-import { weapons } from "./progression";
+import { pilgrimStarter, weapons } from "./progression";
 
-export function runPanel(g: Game, elapsed: string, requirements: string) {
+export function runPanel(g: Game, elapsed: string) {
   const paused = g.state === "paused";
   const won = g.state === "won";
   const heading = paused ? "Partida en pausa" : won ? "El Archivo vio el alba" : "La tinta te alcanzó";
@@ -39,14 +39,10 @@ export function runPanel(g: Game, elapsed: string, requirements: string) {
           <span><kbd>WASD</kbd> / flechas · Mover</span><span><kbd>Espacio</kbd> · Página en blanco</span>
           <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · Elegir mejora</span><span><kbd>F</kbd> · Fusiones</span>
         </div></details>
-        <details><summary>Requisitos de evolución</summary><p>${requirements}</p></details>`
+        <details><summary>Requisitos de fusión</summary><p>${fusionRequirements}</p></details>`
         : `<details><summary>Mejoras obtenidas (${g.history.length})</summary><p>${g.history.join(" · ") || "Sin mejoras"}</p></details>
         <div class="run-starters">
-          <label class="starter">Arma inicial
-            <select id="starter">${(["spark", ...inkWeaponIds] as const).map((id) =>
-              `<option value="${id}"${g.starter === id ? " selected" : ""}>${weapons[id].name}</option>`,
-            ).join("")}</select>
-          </label>
+          <span class="starter">Arma inicial<strong>${weapons[pilgrimStarter].name}</strong></span>
           ${practicePicker(g.practice)}
         </div>`}
         <div class="run-actions">

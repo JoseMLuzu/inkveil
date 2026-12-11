@@ -24,7 +24,7 @@ The standalone export embedded the full GLB as a data URL and the Vite export in
 2. Try WASD, arrows, and diagonals. Check attack visibility, runner telegraphs, dodgeable shots, and recognizable enemies.
 3. Level up and choose with the mouse and number keys. Verify that a rapid double-click selects one card and that queued choices keep the timer paused.
 4. Spend the flame reserve. Verify that attacks and telegraphs stay visible and that embers restore flame while fragments give XP.
-5. Try each base evolution at weapon level 5 and passive level 2. Check slot reuse, the effect, and visible requirements. Try a fusion with both weapons at level 5 and a manuscript.
+5. Try a fusion with both weapons at level 5 and a manuscript. Check slot reuse, the effect, and visible requirements.
 6. Pause with Esc and switch away from the window. Verify explicit resume on return and that Esc keeps combat paused during card selection.
 7. Lose, review the results, and restart several times. Check that entities and counters reset and movement stays at the same speed.
 8. Survive eight minutes and defeat the boss. Verify the two boss patterns, dawn, victory, and restart.

@@ -1,18 +1,12 @@
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
-import { fusionIds } from "./fusion-config";
+import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudPassives, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
 import { mountBookMenu } from "./book-menu";
 import { runPanel } from "./run-panel";
 import type { Game } from "./model";
-import {
-  weapons,
-  canFuse,
-  passives,
-  xpNeeded,
-  type WeaponId,
-} from "./progression";
-import { C, P } from "./config";
+import { canFuse, xpNeeded } from "./progression";
+import { C } from "./config";
 export const clock = (t: number) =>
   `${Math.floor(t / 60)
     .toString()
@@ -40,7 +34,7 @@ export class UI {
     change();
     return true;
   };
-  onStart = (weapon: WeaponId) => this.g.restart(weapon);
+  onStart = () => this.g.restart();
   constructor(
     root: HTMLElement,
     public g: Game,
@@ -131,17 +125,6 @@ export class UI {
     this.update();
     return true;
   }
-  evolutionRequirements() {
-    return (Object.entries(weapons) as [WeaponId, typeof weapons.spark][])
-      .flatMap(([id, w]) =>
-        w.passive
-          ? [
-              `${w.evolution}: ${w.name} ${this.g.build.weapons[id] ?? 0}/${w.max} + ${passives[w.passive].name} ${this.g.build.passives[w.passive] ?? 0}/${P.evolutionLevel}${this.g.build.evolved.includes(id) ? " · Evolucionada" : ""}`,
-            ]
-          : [],
-      )
-      .join("<br>");
-  }
   text(id: string, value: string) {
     const e = this.root.querySelector("#" + id)!;
     if (e.textContent !== value) e.textContent = value;
@@ -199,7 +182,7 @@ export class UI {
     if (g.manuscript) {
       const canChoose = fusionIds.some((id) => canFuse(g.build, id));
       fusion.disabled = !canChoose;
-      fusion.title = canChoose ? "Abrir fusiones con F" : "Equipa dos armas compatibles al nivel 5";
+      fusion.title = canChoose ? "Abrir fusiones con F" : `Equipa dos armas compatibles al nivel ${fusionLevel}`;
       this.text("fusion-button", canChoose ? "Fusionar [F]" : "Manuscrito de fusión");
     }
     const boss = g.enemies.find((e) => e.kind === 4);
@@ -252,7 +235,7 @@ export class UI {
         <h1 id="upgrade-title">${fusing ? "Manuscrito de fusión" : "Escribe tu siguiente trazo"}</h1>
         <p class="selection-state">${fusing ? "Elige qué armas fusionar" : `Nivel ${g.level} · Partida en pausa${g.pending > 1 ? " · " + g.pending + " elecciones pendientes" : ""}`}</p>
         <div class="cards">${g.cards.map((card, index) => upgradeCard(card, index, g)).join("")}</div>
-        ${fusing ? '<p class="fusion-note">La fusión reemplaza las dos armas y ocupa un espacio.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de evolución</summary><p>${this.evolutionRequirements()}</p></details>`}
+        ${fusing ? '<p class="fusion-note">La fusión reemplaza las dos armas y ocupa un espacio.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de fusión</summary><p>${fusionRequirements}</p></details>`}
         <p class="hint">Selecciona con ratón o teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
       </div></section>`;
       overlay
@@ -273,7 +256,7 @@ export class UI {
       });
       return;
     }
-    overlay.innerHTML = runPanel(g, clock(g.time), this.evolutionRequirements());
+    overlay.innerHTML = runPanel(g, clock(g.time));
     overlay.querySelector("[data-return-menu]")?.addEventListener("click", async () => {
       const changed = await this.navigate(() => {
         g.state = "title";
@@ -302,7 +285,7 @@ export class UI {
         if (g.state === "paused") g.state = "playing";
         else {
           g.practice = overlay.querySelector<HTMLSelectElement>("[data-practice]")!.value;
-          this.onStart(overlay.querySelector<HTMLSelectElement>("#starter")!.value as WeaponId);
+          this.onStart();
         }
         this.update();
       },

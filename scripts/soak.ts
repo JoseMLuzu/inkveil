@@ -21,15 +21,10 @@ const started = performance.now();
 while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
   if (g.state === "cards") {
     const priorities = [
-      "evolve:spark",
-      "evolve:orbit",
-      "evolve:cone",
-      "orbit",
-      "cone",
-      "spark",
-      "bounce",
+      "katana",
+      "pistols",
       "magnet",
-      "duration",
+      "bow",
       "haste",
       "range",
       "vitality",
@@ -49,6 +44,14 @@ while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
     });
     g.choose(best, g.choiceToken);
     choices++;
+    continue;
+  }
+  if (g.state === "fusion") {
+    g.choose(0, g.choiceToken);
+    continue;
+  }
+  if (g.state === "fusion-reveal") {
+    g.finishFusion();
     continue;
   }
   g.player.invincible = 2;
@@ -89,7 +92,7 @@ console.log(
       steps,
       bossSpawned: g.bossSpawned,
       bossDead: g.bossDead,
-      evolved: g.build.evolved,
+      fusions: g.build.fusions ?? [],
       peaks: { enemies: maxEnemies, shots: maxShots, pickups: maxPickups },
       simulationStepMs: {
         median: samples[Math.floor(samples.length * 0.5)],

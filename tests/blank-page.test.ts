@@ -11,7 +11,8 @@ const still = { x: 0, z: 0 };
 function setup() {
   const g = new Game(() => 0.5);
   g.restart();
-  g.spawn = g.attack = 9999;
+  g.build.weapons = {};
+  g.spawn = 9999;
   return g;
 }
 function target(g: Game, x: number, kind: number = Kind.borron) {

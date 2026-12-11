@@ -24,9 +24,9 @@ Serve `dist/` with any static file server. To generate a standalone copy you can
 
 ## Play
 
-Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Peregrino**. **Archivo** includes the bestiary, starting weapon picker, and fusion recipes. **Opciones** controls sound, visual effects, and the aura.
+Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Peregrino**. **Archivo** includes the bestiary, weapon reference, and fusion recipes. **Opciones** controls sound, visual effects, and the aura.
 
-**Arma para probar** on the character screen starts a practice run with an evolution, a fusion, or a level-five ink weapon. Pick **Partida normal** to start normally. The results screen lets you restart and change the practice setup.
+**Arma para probar** on the character screen starts a practice run with a fusion or a level-five ink weapon. Pick **Partida normal** to start normally. The results screen lets you restart and change the practice setup.
 
 | Control | Action |
 | --- | --- |
@@ -45,13 +45,7 @@ The flame reserve powers attacks, visibility, and enemy attraction. Embers resto
 
 A loadout has three weapon slots and four passive slots. Weapons have five levels and most passives have three. Cards show the next level and its effect. Once eligible upgrades are exhausted, cards offer consumables.
 
-| Weapon | Evolution requirements and effect |
-| --- | --- |
-| Chispa | Weapon level 5 and Rebote level 2 unlock **Cadena de fuego**, which chains through up to five targets. |
-| Brasas orbitales | Weapon level 5 and Atracción level 2 unlock **Pequeño sol**, an offensive ring that pulls nearby enemies and increases horde attraction. |
-| Llamarada | Weapon level 5 and Duración level 2 unlock **Sendero de cenizas**, which adds a temporary fire trail while retaining the cone attack. |
-
-An evolution stays in its original weapon slot. Requirements are shown on the pause and upgrade screens and in inventory tooltips.
+The Pilgrim starts normal runs with the Katana de tinta. Chispa, Brasas orbitales, Llamarada, and their evolutions are temporarily out of the playable roster.
 
 | Ink weapon | Progression |
 | --- | --- |
@@ -86,7 +80,7 @@ Character, enemy, and weapon sheets live in `public/assets/`. The standalone exp
 | `src/model.ts`, `src/player.ts` | Run state, restart, player resources, and experience |
 | `src/enemies.ts`, `src/enemy-attacks.ts` | Spawning, telegraphs, and enemy attack timing |
 | `src/combat.ts`, `src/grid.ts` | Projectiles, damage, and spatial queries |
-| `src/progression.ts` | Upgrade choices, inventory limits, and evolution requirements |
+| `src/progression.ts` | Upgrade choices, inventory limits, and fusion requirements |
 | `src/ink-combat.ts`, `src/ink-status.ts`, `src/kusarigama.ts`, `src/vital-ink.ts` | Ink attacks, damage statuses, swept orbital contacts, and the shared healing budget |
 | `src/config.ts`, `src/ink-config.ts`, `src/ranged-ink-config.ts`, `src/fusion-config.ts` | Initial balance, attack timing, ranges, and fusion recipes |
 | `src/render.ts`, `src/render-motion.ts`, `src/ink-render.ts` | Three.js rendering, interpolation, and illustrated attack effects |

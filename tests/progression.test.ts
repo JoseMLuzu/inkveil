@@ -9,7 +9,7 @@ import {
 } from "../src/progression";
 import { Game } from "../src/model";
 test("Evolution requires a max-level weapon and level-two passive and reuses the slot", () => {
-  const b = newBuild();
+  const b = newBuild("spark");
   assert.equal(canEvolve(b, "spark"), false);
   b.weapons.spark = 5;
   b.passives.bounce = 1;
@@ -19,6 +19,17 @@ test("Evolution requires a max-level weapon and level-two passive and reuses the
   assert.equal(Object.keys(b.weapons).length, 1);
   assert.equal(canEvolve(b, "spark"), false);
   assert.equal(applyUpgrade(b, "spark"), false);
+});
+test("New runs cannot acquire retired weapons, evolutions, or their exclusive passives", () => {
+  const { build } = new Game();
+  const retired = ["spark", "orbit", "cone", "evolve:spark", "evolve:orbit", "evolve:cone", "bounce", "duration"];
+  const offers = availableCards(build, 100, 100, 100);
+  for (const id of retired) {
+    assert.ok(!offers.some((card) => card.id === id), id);
+    assert.equal(applyUpgrade(build, id), false, id);
+  }
+  assert.ok(offers.some((card) => card.id === "magnet"));
+  assert.deepEqual(build.weapons, { katana: 1 });
 });
 test("Cards are distinct and valid and respect inventory caps", () => {
   for (let i = 0; i < 300; i++) {
@@ -92,5 +103,5 @@ test("Restart clears the run and rejects stale cards", () => {
   assert.equal(g.shots.length, 0);
   assert.equal(g.level, 1);
   assert.equal(g.burstCooldown, 0);
-  assert.deepEqual(g.build.weapons, { spark: 1 });
+  assert.deepEqual(g.build.weapons, { katana: 1 });
 });

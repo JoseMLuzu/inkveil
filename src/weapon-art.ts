@@ -121,6 +121,5 @@ export function preloadUpgradeArtwork() {
     ...Object.values(evolvedWeaponSheets),
     rangedArt.bow[0].url,
     rangedArt.disc[0].url,
-    ...["spark", "orbit", "cone"].map(fireIllustration),
   ].map(preloadImage));
 }

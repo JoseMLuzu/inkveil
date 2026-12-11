@@ -87,10 +87,10 @@ try {
     input.keys.clear();
     canvas.focus({ preventScroll: true });
   };
-  ui.onStart = (weapon) => {
+  ui.onStart = () => {
     const start = () => {
       input.keys.clear();
-      game.restart(weapon);
+      game.restart();
       ui.update();
       if (!ink.busy) canvas.focus({ preventScroll: true });
     };

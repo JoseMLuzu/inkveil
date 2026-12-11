@@ -10,8 +10,8 @@ import { enemySpecs, Kind } from "./enemy-clips";
 import { enemyWalkArt } from "./enemy-view";
 import { practicePicker } from "./practice";
 import { preloadImage } from "./image-preload";
-import { inkWeaponIds } from "./ink-config";
-import { weapons, type WeaponId } from "./progression";
+import { inkWeaponIds, isInkWeapon, type InkWeaponId } from "./ink-config";
+import { pilgrimStarter, weapons } from "./progression";
 import { weaponArtwork } from "./weapon-art";
 import type { UI } from "./ui";
 
@@ -24,7 +24,6 @@ const archiveTabs = { weapons: "Armas", enemies: "Enemigos", story: "Historia", 
 type ArchiveTab = keyof typeof archiveTabs;
 const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles" };
 type OptionsTab = keyof typeof optionsTabs;
-const starters = ["spark", ...inkWeaponIds] as const;
 const bestiary = [
   { name: "Borrón", kind: Kind.borron, threat: "Se acerca en grupo y golpea cuerpo a cuerpo." },
   { name: "Tachón", kind: Kind.tachon, threat: "Anuncia una embestida que provoca sangrado." },
@@ -65,6 +64,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   const status = menu.querySelector<HTMLElement>(".book-status")!;
   menu.style.setProperty("--book-desk", `url("${deskArt}")`);
   let page: Page = "cover";
+  let archiveWeapon: InkWeaponId = pilgrimStarter;
   let archiveTab: ArchiveTab = "enemies";
   let optionsTab: OptionsTab = "sound";
   let enemyIndex = 0;
@@ -101,9 +101,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       </div>`);
   }
 
-  function starterPicker() {
-    return `<label class="book-starter">Arma inicial <select id="book-arsenal">${starters.map((id) =>
-      `<option value="${id}"${ui.g.starter === id ? " selected" : ""}>${weapons[id].name}</option>`,
+  function archiveWeaponPicker() {
+    return `<label class="book-starter">Consultar arma <select id="book-arsenal">${inkWeaponIds.map((id) =>
+      `<option value="${id}"${archiveWeapon === id ? " selected" : ""}>${weapons[id].name}</option>`,
     ).join("")}</select></label>`;
   }
 
@@ -121,7 +121,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         ${atlas(waveArt, "wave")}
         <div><small>Especial · Espacio</small><h3>Página en blanco</h3><p>Expande una onda que golpea, empuja enemigos y borra disparos. Consume ${C.burstCost} de tinta.</p></div>
       </div>
-      ${forRun ? `<div class="book-setup">${starterPicker()}${practicePicker(ui.g.practice)}</div>` : `<dl class="book-stats"><div><dt>Vida inicial</dt><dd>${C.health}</dd></div><div><dt>Recarga del especial</dt><dd>${C.burstCooldown} s</dd></div></dl>`}
+      ${forRun ? `<div class="book-setup"><span class="book-starter">Arma inicial<strong>${weapons[pilgrimStarter].name}</strong></span>${practicePicker(ui.g.practice)}</div>` : `<dl class="book-stats"><div><dt>Vida inicial</dt><dd>${C.health}</dd></div><div><dt>Recarga del especial</dt><dd>${C.burstCooldown} s</dd></div></dl>`}
       <div class="book-leaf-actions">
         <button type="button" class="book-control" data-page="${forRun ? "chapter" : "cover"}">${forRun ? "Volver al escenario" : "Volver"}</button>
         ${forRun
@@ -139,7 +139,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       enemies: `<div class="book-bestiary" aria-label="Enemigos">${bestiary.map((entry, index) =>
         `<button type="button" class="book-control book-enemy-entry" data-enemy="${index}" aria-pressed="${enemyIndex === index}">${enemyPortrait(entry.kind)}<span>${entry.name}</span></button>`,
       ).join("")}</div>`,
-      weapons: starterPicker(),
+      weapons: archiveWeaponPicker(),
       story: '<p>Capítulo I · El Archivo Olvidado</p>',
       fusions: `<div class="book-recipe-list" aria-label="Recetas de fusión">${fusionIds.map((id) =>
         `<button type="button" class="book-control" data-recipe="${id}" aria-pressed="${recipeId === id}">${fusionRecipes[id].name}</button>`,
@@ -148,7 +148,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     const entries: Record<ArchiveTab, string> = {
       enemies: `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy.kind)}</div>
         <p>${enemy.threat}</p><dl class="book-stats"><div><dt>Vida base</dt><dd>${stats.hp}</dd></div><div><dt>Velocidad base</dt><dd>${speed} m/s</dd></div></dl>`,
-      weapons: `<h2 data-weapon-name>${weapons[ui.g.starter].name}</h2><div class="book-weapon-preview">${weaponArtwork(ui.g.starter)}</div><p data-weapon-description>${weapons[ui.g.starter].description}</p>`,
+      weapons: `<h2 data-weapon-name>${weapons[archiveWeapon].name}</h2><div class="book-weapon-preview">${weaponArtwork(archiveWeapon)}</div><p data-weapon-description>${weapons[archiveWeapon].description}</p>`,
       fusions: `<h2>${recipe.name}</h2><div class="book-weapon-preview book-fusion-preview">${fusionPortrait(recipeId)}</div>
         <p>${recipe.description}</p>
         <div class="book-ingredients" aria-label="Armas necesarias">${recipe.pair.map((id) =>
@@ -276,7 +276,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       start.disabled = false;
       start.focus();
     } else if (b.dataset.action === "start" && page === "choose-character" && scenarioSelected && characterSelected) {
-      void navigate(() => ui.onStart(ui.g.starter), { duration: 1000, prepare: ui.prepareArena });
+      void navigate(() => ui.onStart(), { duration: 1000, prepare: ui.prepareArena });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
       else ui.toggleQuality();
@@ -290,10 +290,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       ui.g.practice = event.target.value;
       return;
     }
-    const id = event.target.value as WeaponId;
-    if (!event.target.matches("#book-arsenal") || !Object.hasOwn(weapons, id)) return;
-    ui.g.starter = id;
-    if (page !== "archive") return;
+    const id = event.target.value;
+    if (page !== "archive" || !event.target.matches("#book-arsenal") || !isInkWeapon(id)) return;
+    archiveWeapon = id;
     content.querySelector("[data-weapon-name]")!.textContent = weapons[id].name;
     content.querySelector("[data-weapon-description]")!.textContent = weapons[id].description;
     content.querySelector(".book-weapon-preview")!.innerHTML = weaponArtwork(id);

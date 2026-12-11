@@ -18,6 +18,7 @@ import { startingBuild } from "./practice";
 import { makePlayer, updatePlayer } from "./player";
 import {
   newBuild,
+  pilgrimStarter,
   chooseCards,
   fuse,
   fusionCards,
@@ -28,7 +29,7 @@ import {
 } from "./progression";
 import { updateInkWeapons, type InkCast, type InkImpact } from "./ink-combat";
 import type { PistolAim, PistolFlash } from "./pistol-pose";
-import { kusarigama, type CastWeaponId } from "./ink-config";
+import { isInkWeapon, kusarigama, type CastWeaponId } from "./ink-config";
 import { updateKusarigama } from "./kusarigama";
 import { RangedInk } from "./ranged-ink";
 import { SpatialGrid } from "./grid";
@@ -55,7 +56,6 @@ export class Game {
   shots: Shot[] = [];
   pickups: Pickup[] = [];
   effects: Effect[] = [];
-  starter: WeaponId = "spark";
   practice = "";
   inkCasts: Partial<Record<CastWeaponId, InkCast>> = {};
   inkReady: Partial<Record<CastWeaponId, number>> = {};
@@ -92,9 +92,8 @@ export class Game {
   hitSerial = 0;
   blankPage?: BlankPage;
   constructor(public rng = Math.random) {}
-  restart(starter = this.starter) {
-    this.starter = starter;
-    this.build = startingBuild(starter, this.practice);
+  restart(starter: WeaponId = pilgrimStarter) {
+    this.build = startingBuild(isInkWeapon(starter) ? starter : pilgrimStarter, this.practice);
     this.manuscript = false;
     this.fusionReveal = undefined;
     this.fusionPrompt = false;
