@@ -85,7 +85,7 @@ try {
     },
     () => ink.busy || intro.active || game.state === "playing",
   );
-  ui.onRitualFinished = () => {
+  ui.onArenaFocus = () => {
     input.keys.clear();
     canvas.focus({ preventScroll: true });
   };

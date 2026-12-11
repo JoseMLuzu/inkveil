@@ -33,7 +33,7 @@ Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Pere
 | WASD or arrows | Move at the same speed across axes and diagonals. Attacks are automatic. |
 | Space | Cast **Página en blanco** for 28 ink. The expanding wave hits once, erases hostile shots, and pushes surviving enemies. The boss resists the push. Cooldown is 7 seconds. |
 | Esc | Pause or resume. Leaving the window also pauses the game. |
-| Mouse or 1, 2, 3 | Choose an upgrade. Combat and the run clock pause until all queued choices are resolved. |
+| Mouse, arrows and Enter, or 1, 2, 3 | Choose an upgrade. Combat and the run clock pause until all queued choices are resolved. |
 | F | Reopen an available fusion after deferring it. |
 | F3 | Toggle the FPS and entity counter overlay. |
 

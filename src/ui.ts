@@ -28,7 +28,7 @@ export class UI {
   private ritual?: FusionRitual;
   onSound = () => {};
   onRitualSound = (_phase: RitualSound) => {};
-  onRitualFinished = () => {};
+  onArenaFocus = () => {};
   onQuality = () => {};
   prepareArena = async () => {};
   navigate = async (change: () => void, options?: InkTransitionOptions) => {
@@ -115,7 +115,6 @@ export class UI {
 
   finishRitual() {
     if (!this.g.finishFusion()) return;
-    this.onRitualFinished();
     this.update();
   }
 
@@ -214,6 +213,7 @@ export class UI {
     if (sig === this.signature) return;
     this.signature = sig;
     const overlay = this.root.querySelector<HTMLElement>("#overlay")!;
+    const previousScreen = this.root.dataset.screen;
     this.root.dataset.screen = g.state;
     this.ritual = undefined;
     for (const selector of [".hud-top", ".hud-bottom"])
@@ -225,6 +225,8 @@ export class UI {
     }
     if (g.state === "playing") {
       overlay.innerHTML = "";
+      if (previousScreen === "cards" || previousScreen === "fusion" || previousScreen === "fusion-reveal")
+        this.onArenaFocus();
       return;
     }
     if (g.state === "fusion-reveal" && g.fusionReveal) {
@@ -240,24 +242,33 @@ export class UI {
         <p class="selection-state">${fusing ? "Elige qué armas fusionar" : `Nivel ${g.level} · Partida en pausa${g.pending > 1 ? " · " + g.pending + " elecciones pendientes" : ""}`}</p>
         <div class="cards">${g.cards.map((card, index) => upgradeCard(card, index, g)).join("")}</div>
         ${fusing ? '<p class="fusion-note">La fusión reemplaza las dos armas y ocupa un espacio.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de fusión</summary><p>${fusionRequirements}</p></details>`}
-        <p class="hint">Selecciona con ratón o teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+        <p class="hint">Ratón · Flechas y Enter · Teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
       </div></section>`;
-      overlay
-        .querySelectorAll<HTMLButtonElement>("[data-choice]")
-        .forEach((b) =>
-          b.addEventListener("click", () => {
-            this.choose(Number(b.dataset.choice), token);
-            this.update();
-          }),
-        );
+      const cards = Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-choice]"));
+      let highlighted: HTMLButtonElement | undefined;
+      const highlight = (card: HTMLButtonElement) => {
+        if (highlighted === card) return;
+        highlighted?.removeAttribute("data-highlighted");
+        card.setAttribute("data-highlighted", "");
+        highlighted = card;
+      };
+      cards.forEach((button, index) => {
+        button.addEventListener("focus", () => highlight(button));
+        button.addEventListener("pointerenter", () => highlight(button));
+        button.addEventListener("click", () => this.choose(index, token));
+        button.addEventListener("keydown", (event) => {
+          const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1
+            : event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : 0;
+          if (!direction || event.altKey || event.metaKey || event.ctrlKey) return;
+          event.preventDefault();
+          cards[(index + direction + cards.length) % cards.length].focus();
+        });
+      });
       overlay.querySelector(".fusion-later")?.addEventListener("click", () => {
         g.closeFusion();
         this.update();
-        this.root.querySelector<HTMLButtonElement>("#fusion-button")?.focus({ preventScroll: true });
       });
-      (overlay.querySelector(".card") as HTMLElement | null)?.focus({
-        preventScroll: true,
-      });
+      cards[0]?.focus({ preventScroll: true });
       return;
     }
     overlay.innerHTML = runPanel(g, clock(g.time));

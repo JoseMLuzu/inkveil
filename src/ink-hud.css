@@ -300,17 +300,17 @@
 .card[data-kind="restoration"]::before { background-image: var(--card-neutral); }
 .card[data-kind="evolution"] { --card-accent: #714919; }
 
-.card:is(:hover, :focus-visible)::before {
+.card[data-highlighted]::before {
   background-image: var(--card-sealed);
 }
-.card:is(:hover, :focus-visible) { transform: translateY(-4px); }
+.card[data-highlighted] { transform: translateY(-4px); }
 .card:focus-visible { outline: none; }
-.card:is(:hover, :focus-visible):focus-visible .card-action kbd {
+.card[data-highlighted]:focus-visible .card-action kbd {
   outline: 2px solid #f4c891;
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .card:is(:hover, :focus-visible) { transform: none; }
+  .card[data-highlighted] { transform: none; }
 }
 .card-top, .card em { display: flex; justify-content: center; align-items: center; gap: clamp(4px, .85vw, 12px); width: 100%; }
 .card em::before, .card em::after {
