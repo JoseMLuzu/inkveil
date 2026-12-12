@@ -17,6 +17,8 @@ Open the address printed by Vite, usually http://127.0.0.1:5173.
 npm run typecheck
 npm test
 npm run test:soak
+npm run test:soak -- --el-borrado
+npm run test:soak -- --la-cronista
 npm run build
 ```
 
@@ -24,14 +26,18 @@ Serve `dist/` with any static file server. To generate a standalone copy you can
 
 ## Play
 
-Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Peregrino**. **Archivo** includes the bestiary, weapon reference, and fusion recipes. **Opciones** controls sound, visual effects, and the aura.
+Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Peregrino**, **El Borrado**, or **La Cronista**. **Archivo** includes the bestiary, weapon reference, and fusion recipes. **Opciones** controls sound, visual effects, and the aura.
+
+The **El Borrado** entry in **Personajes** includes an animated preview. Focus the preview and use WASD or the arrow keys to see its idle and walk cycles in all four directions. The preview and the playable character share the supplied foot-anchored atlases.
 
 **Opciones → Diagnóstico → Arma para probar** starts a practice run with a fusion or a level-five ink weapon. Pick **Partida normal** to start normally. The results screen lets you restart and change the setup during a practice run.
 
 | Control | Action |
 | --- | --- |
 | WASD or arrows | Move at the same speed across axes and diagonals. Attacks are automatic. |
-| Space | Cast **Página en blanco** for 28 ink. The expanding wave hits once, erases hostile shots, and pushes surviving enemies. The boss resists the push. Cooldown is 7 seconds. |
+| Space | Cast the active character’s special. Aim **Tachadura absoluta** with the cursor or use your last direction of movement. |
+| Shift | Dash. |
+| Standard controller | Left stick to move, right stick to aim, bottom face button to dash, left face button to cast. |
 | Esc | Pause or resume. Leaving the window also pauses the game. |
 | Mouse, arrows and Enter, or 1, 2, 3 | Choose an upgrade. Combat and the run clock pause until all queued choices are resolved. |
 | F | Reopen an available fusion after deferring it. |
@@ -40,6 +46,16 @@ Select **Abrir historia**, choose **El Archivo Olvidado**, then select **El Pere
 Survive eight minutes and defeat the boss, which appears at seven minutes. If the boss is alive at dawn, the fight continues. The run ends in defeat when health reaches zero.
 
 The flame reserve powers attacks, visibility, and enemy attraction. Embers restore it. At low flame, the reserve recovers slowly and attacks remain available. Story fragments award experience. The three fragment designs represent values under 10 XP, from 10 to 39 XP, and 40 XP or higher.
+
+## Characters and specials
+
+- **El Peregrino** starts with 100 health and Katana de tinta. **Página en blanco** costs 28 ink and has a 7-second cooldown. The wave hits once, erases hostile shots, and pushes surviving enemies. The boss resists the push.
+- **El Borrado** starts with 75 health and Disco de tinta, and moves at 110% of the base speed. **Tachadura absoluta** makes three swept zigzag passes, dealing 38 base damage per pass. He can move normally again after 1.00 s. At 1.30 s the traces deal 114 base damage once per enemy and apply a three-second bleed.
+- **La Cronista** starts with 90 health, the base movement speed, and Brocha del autor at level 1. **Última palabra** places a fixed manuscript. It slows enemies while she writes three 27-damage lines. The final 135-damage ink drop lands at 2.45 s, pushes surviving non-boss enemies, and ends the slow. Enemy projectiles move freely through the field.
+- Both ultimates start with 30/100 charge and spend a full meter. Ordinary ink drops grant charge with a lower yield as hordes grow. Kills credited to an ultimate, including its bleed, still drop loot but do not charge another ultimate. Wide stroke expands the two areas, and concentrated ink scales ultimate damage. Damage references, charge, and camera shake live in `src/character-config.ts`.
+- The shared normal dash covers up to 3 arena units in 0.17 seconds and recharges in 1.4 seconds. It grants no invulnerability. Both dashes stop at arena walls or book stacks. Character and ability balance live in `src/character-config.ts`.
+- Disco de tinta uses the same balance for both characters. Level 1 deals 24 base damage once outbound and once returning, with a nominal two-second base cycle and one active disc. Recovery varies with the return path and attack-speed upgrades. The initial balance remains in `src/ranged-ink-config.ts`.
+- The illustrated specials use separate body and ground atlases. The casting art is drawn in three-quarter view and mirrored as needed. Movement still uses four directions. Incompleto reuses the last visible movement pose. The ultimates reuse the illustrated casting and ink atlases. The giant quill reuses the intro illustration. Writing, splash crowns, drops, and parchment strips are procedural layers. Each special has synthesized cues from the simulation clock.
 
 ## Weapons, upgrades, and fusions
 
