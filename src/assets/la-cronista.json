@@ -1,0 +1,670 @@
+{
+  "sourceCell": 512,
+  "atlasCell": 320,
+  "clips": {
+    "idle_front": {
+      "durationMs": 1200,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.5234375,
+            "y": 0.912109375
+          }
+        }
+      ]
+    },
+    "walk_front": {
+      "durationMs": 560,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.9609375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.9609375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.951171875
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.9609375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.4921875,
+            "y": 0.953125
+          }
+        }
+      ]
+    },
+    "idle_right": {
+      "durationMs": 1200,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.494140625,
+            "y": 0.939453125
+          }
+        }
+      ]
+    },
+    "walk_right": {
+      "durationMs": 560,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.94140625
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.9375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.947265625
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.94921875
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.5029296875,
+            "y": 0.94921875
+          }
+        }
+      ]
+    },
+    "idle_back": {
+      "durationMs": 1200,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.935546875
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.935546875
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.935546875
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.9375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.9375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.51611328125,
+            "y": 0.9375
+          }
+        }
+      ]
+    },
+    "walk_back": {
+      "durationMs": 560,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.939453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.931640625
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.931640625
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.51416015625,
+            "y": 0.93359375
+          }
+        }
+      ]
+    },
+    "idle_left": {
+      "durationMs": 1200,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 200,
+          "anchor": {
+            "x": 0.4111328125,
+            "y": 0.953125
+          }
+        }
+      ]
+    },
+    "walk_left": {
+      "durationMs": 560,
+      "frames": [
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.943359375
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.9453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.9453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 0,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.9453125
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 512,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 90,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.947265625
+          }
+        },
+        {
+          "sourceRect": {
+            "x": 1024,
+            "y": 512,
+            "width": 512,
+            "height": 512
+          },
+          "durationMs": 100,
+          "anchor": {
+            "x": 0.4384765625,
+            "y": 0.947265625
+          }
+        }
+      ]
+    }
+  }
+}
