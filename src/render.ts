@@ -1,3 +1,5 @@
+import { tachaduraTuning, tachaduraImpact } from "./character-config";
+import { TachaduraView } from "./tachadura-view";
 import { ArchiveView, archivePalette } from "./archive-view";
 import { archivePageDepth, archivePageWidth } from "./archive-layout";
 import { archiveCanvas, archiveTexture } from "./archive-paper";
@@ -53,6 +55,7 @@ export class View {
   needsRedraw = true;
   character: Character;
   blankPage: BlankPageView;
+  tachadura: TachaduraView;
   player: T.Group;
   ambient = new T.HemisphereLight(archivePalette.sky, archivePalette.earth, 2);
   sunlight = new T.DirectionalLight(archivePalette.moon, 1.72);
@@ -89,6 +92,7 @@ export class View {
     this.player = this.character.root;
     this.scene.add(this.player);
     this.blankPage = new BlankPageView(this.scene, this.player);
+    this.tachadura = new TachaduraView(this.scene);
     const geos = [
       new T.IcosahedronGeometry(0.65, 0),
       new T.ConeGeometry(0.55, 1.3, 5),
@@ -268,9 +272,11 @@ export class View {
     (this.scene.fog as T.FogExp2).density = 0.012 + (1 - p.flame / 100) * 0.009;
     this.character.update(p, time, this.low, this.motion, reveal);
     const casting = this.blankPage.draw(g.blankPage, time, this.low);
+    const reducedSpecials = this.low || this.reducedMotion.matches;
+    const tachadura = this.tachadura.draw(g.abilities.tachadura, time, reducedSpecials);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
-      p, this.motion, time, g.abilities, g.state !== "title", this.low, undefined, reveal,
+      p, this.motion, time, g.abilities, g.state !== "title", this.low, tachadura, reveal,
     );
 
     this.character.updateAura(
@@ -301,6 +307,12 @@ export class View {
           strength * Math.max(0, 1 - (t - cue.at) * 4) ** 2,
         );
       }
+    }
+    if (!reducedSpecials) {
+      const cut = g.abilities.tachadura;
+      const cutAge = cut?.closed ? time - cut.started - tachaduraImpact : -1;
+      if (cutAge >= 0)
+        shake = Math.max(shake, tachaduraTuning.shake * clamp(1 - cutAge / .19, 0, 1) ** 2);
     }
     const offsetX = Math.sin(t * 76) * shake;
     const offsetZ = Math.cos(t * 67) * shake;
