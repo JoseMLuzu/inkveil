@@ -43,6 +43,7 @@ try {
       view.character.dispose();
       view.blankPage.dispose();
       view.tachadura.dispose();
+      view.narrative.dispose();
       view.fusions.dispose();
       view.advancedEffects.dispose();
       view.ink.dispose();

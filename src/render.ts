@@ -1,4 +1,5 @@
-import { tachaduraTuning, tachaduraImpact } from "./character-config";
+import { narrativeTuning, tachaduraTuning, tachaduraImpact } from "./character-config";
+import { NarrativeView } from "./narrative-view";
 import { TachaduraView } from "./tachadura-view";
 import { ArchiveView, archivePalette } from "./archive-view";
 import { archivePageDepth, archivePageWidth } from "./archive-layout";
@@ -56,6 +57,7 @@ export class View {
   character: Character;
   blankPage: BlankPageView;
   tachadura: TachaduraView;
+  narrative = new NarrativeView(this.scene);
   player: T.Group;
   ambient = new T.HemisphereLight(archivePalette.sky, archivePalette.earth, 2);
   sunlight = new T.DirectionalLight(archivePalette.moon, 1.72);
@@ -274,9 +276,10 @@ export class View {
     const casting = this.blankPage.draw(g.blankPage, time, this.low);
     const reducedSpecials = this.low || this.reducedMotion.matches;
     const tachadura = this.tachadura.draw(g.abilities.tachadura, time, reducedSpecials);
+    const narrative = this.narrative.draw(g.abilities.narrativeField, this.motion, time, reducedSpecials);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
-      p, this.motion, time, g.abilities, g.state !== "title", this.low, tachadura, reveal,
+      p, this.motion, time, g.abilities, g.state !== "title", this.low, tachadura ?? narrative, reveal,
     );
 
     this.character.updateAura(
@@ -310,9 +313,13 @@ export class View {
     }
     if (!reducedSpecials) {
       const cut = g.abilities.tachadura;
+      const field = g.abilities.narrativeField;
       const cutAge = cut?.closed ? time - cut.started - tachaduraImpact : -1;
+      const dropAge = field?.landed ? time - field.started - narrativeTuning.impactAt : -1;
       if (cutAge >= 0)
         shake = Math.max(shake, tachaduraTuning.shake * clamp(1 - cutAge / .19, 0, 1) ** 2);
+      if (dropAge >= 0)
+        shake = Math.max(shake, narrativeTuning.shake * clamp(1 - dropAge / .22, 0, 1) ** 2);
     }
     const offsetX = Math.sin(t * 76) * shake;
     const offsetZ = Math.cos(t * 67) * shake;
