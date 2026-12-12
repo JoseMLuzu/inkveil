@@ -1,4 +1,5 @@
 import { narrativeTuning, tachaduraTuning, tachaduraImpact } from "./character-config";
+import { SpecialAccents } from "./special-accents";
 import { NarrativeView } from "./narrative-view";
 import { TachaduraView } from "./tachadura-view";
 import { ArchiveView, archivePalette } from "./archive-view";
@@ -58,6 +59,7 @@ export class View {
   blankPage: BlankPageView;
   tachadura: TachaduraView;
   narrative = new NarrativeView(this.scene);
+  specialAccents = new SpecialAccents(this.scene);
   player: T.Group;
   ambient = new T.HemisphereLight(archivePalette.sky, archivePalette.earth, 2);
   sunlight = new T.DirectionalLight(archivePalette.moon, 1.72);
@@ -277,6 +279,7 @@ export class View {
     const reducedSpecials = this.low || this.reducedMotion.matches;
     const tachadura = this.tachadura.draw(g.abilities.tachadura, time, reducedSpecials);
     const narrative = this.narrative.draw(g.abilities.narrativeField, this.motion, time, reducedSpecials);
+    this.specialAccents.draw(g, this.motion, reducedSpecials);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
       p, this.motion, time, g.abilities, g.state !== "title", this.low, tachadura ?? narrative, reveal,

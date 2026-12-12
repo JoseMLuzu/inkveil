@@ -18,6 +18,7 @@ export interface BlankPage {
   started: number;
   hits: Set<number>;
   announced: boolean;
+  erased: { x: number; z: number; at: number }[];
   pushScale?: number;
 }
 
@@ -51,6 +52,7 @@ export function updateBlankPage(g: Game, dt: number) {
   if (!page.announced) {
     page.announced = true;
     g.feedback.emit("burst", page.x, page.z, g.time);
+    g.feedback.special("page-release", g.time);
   }
   for (const e of g.enemies) {
     if (e.hp <= 0 || page.hits.has(e.id)) continue;

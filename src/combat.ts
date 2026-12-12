@@ -230,7 +230,7 @@ export function sweptEnemyContact(
   z: number,
   endX: number,
   endZ: number,
-  e: Enemy,
+  e: Pick<Enemy, "x" | "z" | "radius">,
   width: number,
 ) {
   const dx = endX - x;
@@ -271,6 +271,13 @@ export function updateShots(
         page && waveRadius > 0 &&
         segmentDistanceSq(startX, startZ, s.x, s.z, page.x, page.z) <= waveRadius ** 2
       ) {
+        if (page.erased.length < 20) {
+          const impact = sweptEnemyContact(startX, startZ, s.x, s.z, {
+            x: page.x, z: page.z, radius: waveRadius,
+          }, 0);
+          const u = clamp(impact, 0, 1);
+          page.erased.push({ x: startX + (s.x - startX) * u, z: startZ + (s.z - startZ) * u, at: g.time });
+        }
         s.life = 0;
         continue;
       }

@@ -10,6 +10,7 @@ export type CueKind =
   | "burst";
 
 export type SpecialCueKind =
+  | "page-gather" | "page-release"
   | "ink-gather" | "ink-dash" | "ink-seam"
   | "quill-write" | "margin-seal" | "quill-line" | "margin-impact";
 

@@ -252,7 +252,9 @@ export class Game {
     }
     this.player.flame -= special.cost;
     this.burstCooldown = special.cooldown;
+    this.feedback.special("page-gather", this.time);
     this.blankPage = {
+      erased: [],
       x: this.player.x,
       z: this.player.z,
       started: this.time,
