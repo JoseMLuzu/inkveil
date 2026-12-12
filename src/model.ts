@@ -192,6 +192,14 @@ export class Game {
     this.clearAbilityState();
     this.state = "title";
   }
+  canBurst() {
+    if (this.state !== "playing" || this.player.hp <= 0 || this.abilities.dashActive(this.time))
+      return false;
+    const special = this.character.special;
+    if (special.type === "ultimate")
+      return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && this.player.characterId === "el_borrado";
+    return this.burstCooldown <= 1e-7 && this.player.flame >= special.cost;
+  }
   dash(axis?: Point) {
     return !this.blankPage && this.abilities.activateDash(this, axis);
   }
@@ -216,7 +224,7 @@ export class Game {
     this.puddleContact = this.bleedTicks = this.bleedAt = 0;
   }
   takeDamage(amount: number, periodic = false) {
-    if (this.player.hp <= 0 || (!periodic && this.player.invincible > 0))
+    if (this.player.hp <= 0 || this.abilities.invulnerable(this.time) || (!periodic && this.player.invincible > 0))
       return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
     if (!periodic) this.player.invincible = playerHitProtection;
@@ -225,17 +233,19 @@ export class Game {
     this.effect("hit", this.player.x, this.player.z, 1, 0.3);
     return true;
   }
-  burst() {
-    if (
-      this.state !== "playing" ||
-      this.player.hp <= 0 ||
-      this.abilities.dashActive(this.time) ||
-      this.burstCooldown > 0 ||
-      this.player.flame < C.burstCost
-    )
-      return false;
-    this.player.flame -= C.burstCost;
-    this.burstCooldown = C.burstCooldown;
+  burst(aim?: Point) {
+    if (!this.canBurst()) return false;
+    const special = this.character.special;
+    if (special.type === "ultimate") {
+      this.ultimateCharge = 0;
+      const range = 1 + passiveValue(this.build.passives, "range");
+      const damage = 1 + passiveValue(this.build.passives, "damage");
+      this.feedback.special("ink-gather", this.time);
+      this.abilities.activateTachadura(this, aim, range, damage);
+      return true;
+    }
+    this.player.flame -= special.cost;
+    this.burstCooldown = special.cooldown;
     this.blankPage = {
       x: this.player.x,
       z: this.player.z,
@@ -389,6 +399,7 @@ export class Game {
     this.fusionCombat.update(this);
     this.rangedInk.update(this, dt);
     updateShots(this, dt, this.previousPlayer, waveRadius);
+    this.abilities.resolve(this, dt);
     updateInkStatuses(this);
     this.enemies = this.enemies.filter((e) => {
       if (e.hp > 0) return true;

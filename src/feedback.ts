@@ -9,6 +9,15 @@ export type CueKind =
   | "hurt"
   | "burst";
 
+export type SpecialCueKind =
+  | "ink-gather" | "ink-dash" | "ink-seam";
+
+export interface SpecialCue {
+  kind: SpecialCueKind;
+  at: number;
+  seed: number;
+}
+
 export interface CombatCue {
   kind: CueKind;
   x: number;
@@ -28,6 +37,7 @@ export const weaponFeedback = {
 
 export class CombatFeedback {
   readonly cues: CombatCue[] = [];
+  readonly specials: SpecialCue[] = [];
   private sequence = 0;
   private lastImpact?: CombatCue;
 
@@ -52,15 +62,21 @@ export class CombatFeedback {
     this.lastImpact = this.emit("impact", x, z, at, strength);
   }
 
+  special(kind: SpecialCueKind, at: number) {
+    this.specials.push({ kind, at, seed: ++this.sequence });
+  }
+
   expire(now: number) {
     let count = 0;
     while (count < this.cues.length && now - this.cues[count].at > 0.68)
       count++;
     if (count) this.cues.splice(0, count);
+    while (this.specials.length && now - this.specials[0].at > 0.68) this.specials.shift();
   }
 
   clear() {
     this.cues.length = 0;
+    this.specials.length = 0;
     this.lastImpact = undefined;
   }
 }

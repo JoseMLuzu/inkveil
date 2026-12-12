@@ -255,6 +255,9 @@ export function updateShots(
   waveRadius = 0,
 ) {
   const page = g.blankPage;
+  const piercing = g.abilities.invulnerable(g.time);
+  const protectedFraction = dt > 0 ? clamp(g.abilities.protectionRemaining(g.time - dt) / dt, 0, 1) : 0;
+  const vulnerableFrom = protectedFraction > 0 ? g.player : previousPlayer;
   for (const s of g.shots) {
     const startX = s.x;
     const startZ = s.z;
@@ -271,17 +274,13 @@ export function updateShots(
         s.life = 0;
         continue;
       }
-      if (
-        segmentDistanceSq(
-          startX - previousPlayer.x,
-          startZ - previousPlayer.z,
-          s.x - g.player.x,
-          s.z - g.player.z,
-          0,
-          0,
-        ) <
-        0.65 ** 2
-      ) {
+      // Tachadura passes through projectiles without consuming them.
+      if (piercing) continue;
+      if (segmentDistanceSq(
+        startX + (s.x - startX) * protectedFraction - vulnerableFrom.x,
+        startZ + (s.z - startZ) * protectedFraction - vulnerableFrom.z,
+        s.x - g.player.x, s.z - g.player.z, 0, 0,
+      ) < 0.65 ** 2) {
         g.takeDamage(s.damage);
         s.life = 0;
       }

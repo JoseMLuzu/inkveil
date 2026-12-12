@@ -6,7 +6,7 @@ import type { Enemy } from "./types";
 
 const EPSILON = 1e-8;
 export type InkEnemyState = {
-  bleed?: { stacks: number; ends: number; next: number; damageScale?: number };
+  bleed?: { stacks: number; ends: number; next: number; damageScale?: number; ultimateUntil?: number };
   infection?: {
     damage: number;
     spread: number;
@@ -38,7 +38,7 @@ export type InkLink = {
   starts: number;
 };
 
-export function addBleed(e: Enemy, time: number, durationScale = 1, damageScale = 1) {
+export function addBleed(e: Enemy, time: number, durationScale = 1, damageScale = 1, ultimate = false) {
   const state = (e.ink ??= {});
   const old = state.bleed;
   state.bleed = {
@@ -48,6 +48,7 @@ export function addBleed(e: Enemy, time: number, durationScale = 1, damageScale 
     ),
     ends: time + inkStatus.bleed.duration * durationScale,
     damageScale,
+    ultimateUntil: ultimate ? time + inkStatus.bleed.duration * durationScale : old?.ultimateUntil,
     next: old && old.ends > time ? old.next : time + inkStatus.bleed.interval,
   };
   return state.bleed.stacks;
@@ -137,7 +138,8 @@ export function updateInkStatuses(g: Game) {
     if (e.hp <= 0 || !status) continue;
     const b = status.bleed;
     if (b && b.next <= now + EPSILON && b.next <= b.ends + EPSILON) {
-      hurt(g, e, b.stacks * bleed.damagePerStack * (b.damageScale ?? 1), "ink-hit");
+      hurt(g, e, b.stacks * bleed.damagePerStack * (b.damageScale ?? 1), "ink-hit", true, 0,
+        b.ultimateUntil !== undefined && b.next <= b.ultimateUntil + EPSILON);
       b.next += bleed.interval;
     }
     if (b && now > b.ends + EPSILON) status.bleed = undefined;

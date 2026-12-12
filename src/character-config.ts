@@ -11,6 +11,22 @@ export const ultimateCharge = { max: 100, initial: 30, perDrop: 1.24, minimumPer
 export function ultimateDropCharge(time: number) {
   return Math.max(ultimateCharge.minimumPerDrop, ultimateCharge.perDrop / (1 + time / ultimateCharge.taperSeconds));
 }
+export const tachaduraTuning = {
+  prepare: 0.25,
+  travel: 0.25,
+  angles: [0, 2.43, -0.15],
+  distanceScale: 1.65,
+  width: playerRadius * 2 * 1.32,
+  referenceDamage: 38,
+  passMultiplier: 1,
+  closingMultiplier: 3,
+  closingDelay: 0.30,
+  bleedDuration: 3,
+  residue: 0.60,
+  shake: 0.12,
+};
+export const tachaduraTravelEnd = tachaduraTuning.prepare + tachaduraTuning.travel * tachaduraTuning.angles.length;
+export const tachaduraImpact = tachaduraTravelEnd + tachaduraTuning.closingDelay;
 export const specialKey = { code: "Space", label: "Espacio" };
 
 interface CharacterDefinition {
