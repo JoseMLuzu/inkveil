@@ -4,6 +4,7 @@ import type { InkWeaponId } from "./ink-config";
 
 // Initial character balance. Distances are in arena units and timings in seconds.
 export const playerRadius = 0.32;
+export const dashTuning = { distance: 3, duration: 0.17, cooldown: 1.4, afterimage: 0.28 };
 export const specialKey = { code: "Space", label: "Espacio" };
 
 interface CharacterDefinition {

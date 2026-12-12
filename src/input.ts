@@ -1,3 +1,5 @@
+import { specialKey } from "./character-config";
+
 export class Input {
   keys = new Set<string>();
   constructor(
@@ -6,11 +8,12 @@ export class Input {
     captureGameKeys: () => boolean,
   ) {
     window.addEventListener("keydown", (e) => {
-      const movementOrBurst = e.code === "Space" || e.code.startsWith("Arrow");
+      const movementOrBurst = e.code === specialKey.code || e.code.startsWith("Arrow") || e.code.startsWith("Shift");
       if (movementOrBurst && !captureGameKeys()) return;
       if (movementOrBurst || e.code === "F3") e.preventDefault();
+      const firstPress = !this.keys.has(e.code) && !e.repeat;
       this.keys.add(e.code);
-      if (!e.repeat) onKey(e.code);
+      if (firstPress) onKey(e.code);
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
     window.addEventListener("blur", () => {

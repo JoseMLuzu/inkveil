@@ -274,7 +274,7 @@ export class UI {
     overlay.innerHTML = runPanel(g, clock(g.time));
     overlay.querySelector("[data-return-menu]")?.addEventListener("click", async () => {
       const changed = await this.navigate(() => {
-        g.state = "title";
+        g.leaveRun();
         this.update();
       });
       if (changed) this.root.querySelector<HTMLElement>(".book-open-story")?.focus({ preventScroll: true });

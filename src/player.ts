@@ -18,15 +18,18 @@ export function updatePlayer(
   dt: number,
   axis: { x: number; z: number },
   speedScale = 1,
+  movementLocked = false,
 ) {
   const n = Math.max(1, Math.hypot(axis.x, axis.z));
-  moveAroundStacks(
-    p,
-    (axis.x / n) * C.speed * speedScale * dt,
-    (axis.z / n) * C.speed * speedScale * dt,
-    playerRadius,
-    C.arena - 1,
-  );
+  if (!movementLocked) {
+    moveAroundStacks(
+      p,
+      (axis.x / n) * C.speed * speedScale * dt,
+      (axis.z / n) * C.speed * speedScale * dt,
+      playerRadius,
+      C.arena - 1,
+    );
+  }
   p.invincible = Math.max(0, p.invincible - dt);
   p.flame = clamp(p.flame + (p.flame < 16 ? 2.2 : -C.flameDrain) * dt, 0, 100);
 }

@@ -17,6 +17,7 @@ import { C, clamp, dist } from "./config";
 import { updateBlankPage, type BlankPage } from "./blank-page";
 import { startingBuild } from "./practice";
 import { characters, type CharacterId } from "./character-config";
+import { PlayerAbilities, type Point } from "./player-abilities";
 import { makePlayer, updatePlayer } from "./player";
 import {
   newBuild,
@@ -53,6 +54,7 @@ export class Game {
   time = 0;
   kills = 0;
   player = makePlayer();
+  readonly abilities = new PlayerAbilities();
   get character() {
     return characters[this.player.characterId];
   }
@@ -130,8 +132,6 @@ export class Game {
     this.coneTimer = 0;
     this.orbitTimer = 0;
     this.trailTimer = 0;
-    this.burstCooldown = 0;
-    this.blankPage = undefined;
     this.bossSpawned = false;
     this.bossEnteredAt = undefined;
     this.bossDead = false;
@@ -181,7 +181,20 @@ export class Game {
     if (this.effects.length < C.effectsCap)
       this.effects.push({ x, z, radius, life, maxLife: life, kind, angle });
   }
+  private clearAbilityState() {
+    this.abilities.reset();
+    this.blankPage = undefined;
+    this.burstCooldown = this.player.invincible = 0;
+  }
+  leaveRun() {
+    this.clearAbilityState();
+    this.state = "title";
+  }
+  dash(axis?: Point) {
+    return !this.blankPage && this.abilities.activateDash(this, axis);
+  }
   private clearPlayerInk() {
+    this.clearAbilityState();
     this.fusionCombat.clear();
     this.kusarigamaAngle = 0;
     this.previousKusarigamaAngle = 0;
@@ -213,6 +226,8 @@ export class Game {
   burst() {
     if (
       this.state !== "playing" ||
+      this.player.hp <= 0 ||
+      this.abilities.dashActive(this.time) ||
       this.burstCooldown > 0 ||
       this.player.flame < C.burstCost
     )
@@ -351,7 +366,10 @@ export class Game {
     this.previousKusarigamaAngle = this.kusarigamaAngle;
     this.previousPlayer.x = p.x;
     this.previousPlayer.z = p.z;
-    updatePlayer(p, dt, axis, this.character.movement * (1 + passiveValue(this.build.passives, "movement")));
+    const movementLocked = this.abilities.advanceMovement(this, dt);
+    const speed = this.character.movement * (1 + passiveValue(this.build.passives, "movement"));
+    updatePlayer(p, dt, axis, speed, movementLocked);
+    if (!movementLocked) this.abilities.remember(p.x - this.previousPlayer.x, p.z - this.previousPlayer.z);
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
     this.effects = this.effects.filter((e) => {
       e.life -= dt;
@@ -439,14 +457,13 @@ export class Game {
         enemy.ink = undefined;
       }
       this.shots = this.shots.filter((shot) => !shot.hostile);
-      this.blankPage = undefined;
       this.state = "lost";
       return;
     }
     if (this.time >= C.duration && this.bossDead) {
       this.rangedInk = new RangedInk();
       this.fusionCombat.clear();
-      this.blankPage = undefined;
+      this.clearAbilityState();
       this.state = "won";
       return;
     }

@@ -77,6 +77,7 @@ try {
         else if (game.state === "paused") game.state = "playing";
       }
       if (key === "Space") game.burst();
+      if (key === "ShiftLeft" || key === "ShiftRight") game.dash(input.axis());
       if (key === "F3") ui.debug = !ui.debug;
       if (/^Digit[123]$/.test(key))
         ui.choose(Number(key.slice(-1)) - 1, game.choiceToken);
