@@ -1,9 +1,10 @@
+import { specialKey } from "./character-config";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudPassives } from "./ink-hud";
 import type { Game } from "./model";
 import { practicePicker } from "./practice";
-import { pilgrimStarter, weapons } from "./progression";
+import { weapons } from "./progression";
 
 export function runPanel(g: Game, elapsed: string) {
   const paused = g.state === "paused";
@@ -36,13 +37,13 @@ export function runPanel(g: Game, elapsed: string) {
           <button type="button" class="aura-setting" data-aura></button>
         </div></details>
         <details><summary>Controles</summary><div class="instructions">
-          <span><kbd>WASD</kbd> / flechas · Mover</span><span><kbd>Espacio</kbd> · Página en blanco</span>
+          <span><kbd>WASD</kbd> / flechas · Mover</span><span><kbd>${specialKey.label}</kbd> · ${g.character.special.name}</span><span><kbd>Mayús</kbd> · Dash</span>
           <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · Elegir mejora</span><span><kbd>F</kbd> · Fusiones</span>
         </div></details>
         <details><summary>Requisitos de fusión</summary><p>${fusionRequirements}</p></details>`
         : `<details><summary>Mejoras obtenidas (${g.history.length})</summary><p>${g.history.join(" · ") || "Sin mejoras"}</p></details>
         <div class="run-starters">
-          <span class="starter">Arma inicial<strong>${weapons[pilgrimStarter].name}</strong></span>
+          <span class="starter">Arma inicial<strong>${weapons[g.character.starter].name}</strong></span>
           ${g.practice ? practicePicker(g.practice) : ""}
         </div>`}
         <div class="run-actions">

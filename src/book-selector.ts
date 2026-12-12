@@ -3,13 +3,15 @@ import archive from "/assets/menu/selector/archive.jpg?url";
 import special from "/assets/menu/selector/special.jpg?url";
 import pilgrim from "/assets/menu/selector/pilgrim.png?url";
 import pilgrimPortrait from "/assets/menu/selector/peregrino.png?url";
-import chroniclerPortrait from "/assets/menu/selector/cronista.png?url";
-import erasedPortrait from "/assets/menu/selector/borrado.png?url";
+import chroniclerArt from "/assets/player/la-cronista/portrait.png?url";
+import erasedArt from "/assets/player/el-borrado/portrait.png?url";
 import lockedOne from "/assets/menu/selector/bloqueado_1.png?url";
 import lockedTwo from "/assets/menu/selector/bloqueado_2.png?url";
 import lockedThree from "/assets/menu/selector/bloqueado_3.png?url";
 import { C } from "./config";
-import { pilgrimStarter, weapons } from "./progression";
+import { characterPreviewSize } from "./atlas-motion";
+import { characters, isCharacterId, specialKey, ultimateCharge } from "./character-config";
+import { weapons } from "./progression";
 
 type Character = {
   id: string;
@@ -29,9 +31,9 @@ export const archiveScenario = {
 } as const;
 
 export const roster: readonly Character[] = [
-  { id: "peregrino", name: "El Peregrino", portrait: pilgrimPortrait, art: pilgrim, status: "playable" },
-  { id: "cronista", name: "La Cronista", portrait: chroniclerPortrait, status: "concept" },
-  { id: "borrado", name: "El Borrado", portrait: erasedPortrait, status: "concept" },
+  { id: "peregrino", name: characters.peregrino.name, portrait: pilgrimPortrait, art: pilgrim, status: "playable" },
+  { id: "el_borrado", name: characters.el_borrado.name, portrait: erasedArt, art: erasedArt, status: "playable" },
+  { id: "la_cronista", name: characters.la_cronista.name, portrait: chroniclerArt, art: chroniclerArt, status: "playable" },
   { id: "bloqueado_1", name: "Por descubrir", portrait: lockedOne, status: "locked" },
   { id: "bloqueado_2", name: "Por descubrir", portrait: lockedTwo, status: "locked" },
   { id: "bloqueado_3", name: "Por descubrir", portrait: lockedThree, status: "locked" },
@@ -66,7 +68,18 @@ export function scenarioSelection() {
 
 export function characterSelection(inspected: Character, page: number, forRun: boolean, practice: boolean) {
   const first = page * rosterPageSize;
-  const playable = inspected.status === "playable";
+  const definition = isCharacterId(inspected.id) ? characters[inspected.id] : undefined;
+  const playable = inspected.status === "playable" && definition;
+  const portraitArt = `<img src="${inspected.art}" alt="Ilustración de ${inspected.name}" draggable="false">`;
+  const interactiveArt = inspected.id === "la_cronista"
+    ? `<button class="selector-preview-trigger" data-preview-start type="button" aria-label="Ver animación de ${inspected.name}">${portraitArt}</button>`
+    : portraitArt;
+  const heroArt = playable && inspected.id !== "peregrino" ? `<div class="selector-motion" data-atlas-preview="${inspected.id}">
+      ${interactiveArt}
+      <canvas hidden tabindex="0" width="${characterPreviewSize.width}" height="${characterPreviewSize.height}" aria-label="Animación de ${inspected.name}" aria-describedby="preview-controls"></canvas>
+    </div>
+    <p id="preview-controls" class="selector-motion-help">Selecciona la vista y usa WASD o las flechas.</p>`
+    : `<img class="selector-hero" src="${inspected.art}" alt="" draggable="false">`;
   const portraits = roster.slice(first, first + rosterPageSize).map((character) => {
     const badge = character.status === "locked" ? "Bloqueado" : character.status === "concept" ? "Concepto" : "";
     return `<button type="button" class="selector-portrait" data-character="${character.id}" data-availability="${character.status}"
@@ -89,17 +102,19 @@ export function characterSelection(inspected: Character, page: number, forRun: b
     `<section class="selector-page selector-character" aria-label="Ficha del personaje">
       <h2>${inspected.name}</h2>
       ${playable ? `<div class="selector-profile">
-        <img class="selector-hero" src="${inspected.art}" alt="" draggable="false">
+        <div>${heroArt}</div>
         <dl class="selector-facts">
-          <div><dt><span aria-hidden="true">♥</span> Vida</dt><dd>${C.health}</dd></div>
-          <div><dt><span aria-hidden="true">⚔</span> Arma</dt><dd>${weapons[pilgrimStarter].name}</dd></div>
-          <div><dt><span aria-hidden="true">⌛</span> Recarga</dt><dd>${C.burstCooldown} s</dd></div>
+          <div><dt><span aria-hidden="true">♥</span> Vida</dt><dd>${definition.health}</dd></div>
+          <div><dt><span aria-hidden="true">⚔</span> Arma</dt><dd>${weapons[definition.starter].name}</dd></div>
+          ${definition.special.type === "ink"
+            ? `<div><dt><span aria-hidden="true">⌛</span> Recarga</dt><dd>${definition.special.cooldown} s</dd></div>`
+            : `<div><dt><span aria-hidden="true">✦</span> Carga inicial</dt><dd>${ultimateCharge.initial} / ${ultimateCharge.max}</dd></div>`}
         </dl>
       </div>
-      <div class="selector-special">
-        <img src="${special}" alt="" width="209" height="133" draggable="false">
-        <div><h3>Página en blanco</h3><p class="selector-kicker">Espacio · ${C.burstCost} de tinta</p>
-        <p>Golpea y empuja enemigos. Borra los disparos cercanos.</p></div>
+      <div class="selector-special" data-character="${inspected.id}">
+        ${inspected.id === "peregrino" ? `<img src="${special}" alt="" width="209" height="133" draggable="false">` : ""}
+        <div><h3>${definition.special.name}</h3><p class="selector-kicker">${specialKey.label} · ${definition.special.type === "ink" ? `${definition.special.cost} de tinta` : `Definitiva · ${ultimateCharge.max} de carga`}</p>
+        <p>${definition.special.description}</p></div>
       </div>` : `<img class="selector-concept" src="${inspected.portrait}" alt="" draggable="false">
         <p class="selector-kicker">${inspected.status === "concept" ? "Concepto visual" : "Personaje bloqueado"}</p>
         <p>${inspected.status === "concept" ? "Este personaje aún no está disponible para jugar." : "Más historias por descubrir."}</p>`}

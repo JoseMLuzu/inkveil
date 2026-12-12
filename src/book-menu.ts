@@ -1,4 +1,6 @@
+import { isCharacterId, specialKey } from "./character-config";
 import { archiveScenario, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
+import { mountCharacterPreview } from "./character-preview";
 import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
 import coverArt from "/assets/menu/portada-inkveil.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
@@ -133,7 +135,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         <button type="button" class="book-control book-setting" data-aura></button>`,
       controls: `<dl class="book-controls">
         <div><dt>Mover</dt><dd><kbd>WASD</kbd> o flechas</dd></div>
-        <div><dt>Página en blanco</dt><dd><kbd>Espacio</kbd></dd></div>
+        <div><dt>Especial</dt><dd><kbd>${specialKey.label}</kbd></dd></div>
+        <div><dt>Dash</dt><dd><kbd>Mayús</kbd></dd></div>
         <div><dt>Abrir fusiones</dt><dd><kbd>F</kbd></dd></div>
         <div><dt>Pausa</dt><dd><kbd>Esc</kbd></dd></div>
         <div><dt>Elegir mejora</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
@@ -167,6 +170,11 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
 
   function commit(html: string) {
     content.innerHTML = html;
+    const preview = content.querySelector<HTMLElement>("[data-atlas-preview]");
+    const id = preview?.dataset.atlasPreview;
+    ui.menuPreview = preview && (id === "el_borrado" || id === "la_cronista")
+      ? mountCharacterPreview(preview, id)
+      : undefined;
     const aura = content.querySelector<HTMLButtonElement>("[data-aura]");
     if (aura) ui.bindAuraButton(aura);
     menu.scrollTop = 0;
@@ -244,8 +252,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       rosterPage = nextPage;
       refreshDetail("[data-character]");
     } else if (b.dataset.action === "start" && page === "choose-character" &&
-      scenarioId === archiveScenario.id && inspected.status === "playable") {
-      void navigate(() => ui.onStart(), { duration: 1000, prepare: ui.prepareArena });
+      scenarioId === archiveScenario.id && inspected.status === "playable" && isCharacterId(inspected.id)) {
+      const character = inspected.id;
+      void navigate(() => ui.onStart(character), { duration: 1000, prepare: () => ui.prepareArena(character) });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
       else ui.toggleQuality();

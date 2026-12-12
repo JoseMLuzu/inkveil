@@ -292,3 +292,48 @@
   .selector-hero { max-height: 158px; }
   .selector-current-scenario { margin-top: 3px; }
 }
+
+.selector-motion {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  flex: 1;
+}
+.selector-motion :is(canvas, img) {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.selector-motion img { width: 100%; height: 100%; }
+.selector-motion canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.selector-motion canvas:focus-visible { outline: 2px solid #76352e; outline-offset: -2px; }
+.selector-motion-help { color: #654334; font-size: .82em; }
+
+@media (max-width: 730px) {
+  .selector-motion { min-height: 150px; max-height: 260px; }
+}
+
+.selector-special:not([data-character="peregrino"]) { grid-template-columns: 1fr; }
+.selector-profile > div { min-width: 0; min-height: 0; }
+.selector-profile .selector-motion { min-height: 0; }
+.selector-profile .selector-motion :is(img, canvas) { max-height: 19cqw; }
+.selector-profile .selector-motion-help { text-align: center; }
+.selector-motion [hidden] { display: none; }
+
+.selector-portrait:is([data-character="el_borrado"], [data-character="la_cronista"]) img { object-position: 50% 18%; }
+
+.selector-preview-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.selector-preview-trigger:focus-visible { outline: 2px solid #76352e; border-radius: 4px; }

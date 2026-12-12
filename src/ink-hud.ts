@@ -1,4 +1,7 @@
 import { passiveArtwork } from "./passive-art";
+import cronistaPortrait from "/assets/player/la-cronista/portrait.png?url";
+import borradoPortrait from "/assets/player/el-borrado/portrait.png?url";
+import { specialKey, type CharacterId } from "./character-config";
 import portrait from "/assets/player/direcciones/idle-poses.png?url";
 import burstInk from "/assets/vfx/arrow-hit.png?url";
 import { fusionPortrait } from "./fusion-art";
@@ -14,10 +17,12 @@ const marks: Record<string, string> = {
 const mark = (id: string) => marks[id] ?? "✦";
 const paper = "hud-paper";
 
+export const hudPortraits: Record<CharacterId, string> = { peregrino: portrait, el_borrado: borradoPortrait, la_cronista: cronistaPortrait };
+
 export const inkHud = `
 <header class="hud-top">
-  <section class="resources" aria-label="Recursos del Peregrino">
-    <span class="hud-portrait" aria-hidden="true"><img src="${portrait}" alt=""></span>
+  <section class="resources" aria-label="Recursos">
+    <span class="hud-portrait" aria-hidden="true"><img id="hud-character-image" src="${portrait}" alt=""></span>
     <div class="hud-vitals">
       <div class="vital-label"><span><i aria-hidden="true">♥</i> Vida</span><span id="hp-text"></span></div>
       <div class="bar health" id="hp-meter" role="meter" aria-label="Vida" aria-valuemin="0"><i id="hp"></i></div>
@@ -44,10 +49,14 @@ export const inkHud = `
       <button type="button" id="fusion-button" hidden></button>
       <div id="inventory" aria-label="Armas equipadas"></div>
     </div>
-    <button type="button" id="burst-button" class="burst-control" aria-label="Página en blanco (Espacio)" aria-describedby="burst">
+    <div class="special-hud">
+    <button type="button" id="burst-button" class="burst-control" aria-label="Especial (${specialKey.label})" aria-describedby="burst">
       <span class="burst-emblem" aria-hidden="true"><i style="--burst-art:url('${burstInk}')"></i></span>
-      <kbd>Espacio</kbd><span class="burst-name" aria-hidden="true">Página en blanco</span><span id="burst"></span>
+      <kbd>${specialKey.label}</kbd><span id="burst-name" class="burst-name" aria-hidden="true"></span><span id="burst"></span>
     </button>
+    <div id="ultimate-meter" class="bar ultimate-meter" role="meter" aria-label="Carga de definitiva"
+      aria-valuemin="0" aria-valuemax="100" hidden><i id="ultimate"></i></div>
+    </div>
     <div class="hud-passive-group"><div id="passive-items" aria-label="Pasivas equipadas"></div><span id="kills"></span></div>
   </div>
   <div class="experience"><span id="level" class="${paper}"></span><div id="xp-meter" class="bar xp" role="meter" aria-label="Experiencia" aria-valuemin="0"><i id="xp"></i></div><small id="xp-text"></small></div>

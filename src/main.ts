@@ -1,3 +1,4 @@
+import { specialKey } from "./character-config";
 import "./style.css";
 import "./ink-hud.css";
 import "./book-menu.css";
@@ -25,8 +26,9 @@ try {
     clock = new FixedClock();
   const intro = new OpeningIntro(ui.root, () => sound.introImpact());
   const ink = new InkTransition(ui.root);
-  ui.prepareArena = async () => {
-    await Promise.all([view.archive.prepare(), view.character.prepare()]);
+  ui.prepareArena = async (id) => {
+    const special = id === "el_borrado" ? view.tachadura : id === "la_cronista" ? view.narrative : undefined;
+    await Promise.all([view.archive.prepare(), view.character.prepare(id), special?.prepare()]);
   };
   void ui.prepareArena().catch(() => {});
   void preloadUpgradeArtwork();
@@ -66,7 +68,7 @@ try {
     (key) => {
       if (ink.busy) return;
       if (intro.active) {
-        if (key === "Escape" || key === "Space") intro.end();
+        if (key === "Escape" || key === specialKey.code) intro.end();
         return;
       }
       if (game.state === "fusion-reveal") {
@@ -79,14 +81,15 @@ try {
         if (game.state === "playing") game.state = "paused";
         else if (game.state === "paused") game.state = "playing";
       }
-      if (key === "Space") game.burst();
+      if (key === specialKey.code) game.burst();
       if (key === "ShiftLeft" || key === "ShiftRight") game.dash(input.axis());
       if (key === "F3") ui.debug = !ui.debug;
       if (/^Digit[123]$/.test(key))
         ui.choose(Number(key.slice(-1)) - 1, game.choiceToken);
     },
     () => {
-      if (game.state === "playing") game.state = "paused";
+      ui.menuPreview?.clearInput();
+      if (!intro.active && game.state === "playing") game.state = "paused";
     },
     () => ink.busy || intro.active || game.state === "playing",
   );
@@ -94,15 +97,16 @@ try {
     input.keys.clear();
     canvas.focus({ preventScroll: true });
   };
-  ui.onStart = () => {
-    const start = () => {
-      input.keys.clear();
-      game.restart();
-      ui.update();
+  ui.onStart = (id = game.player.characterId) => {
+    const fromTitle = game.state === "title";
+    input.keys.clear();
+    game.restart(undefined, id);
+    ui.update();
+    const focus = () => {
       if (!ink.busy) canvas.focus({ preventScroll: true });
     };
-    if (game.state === "title") intro.start(start, !ink.busy);
-    else start();
+    if (fromTitle) intro.start(focus, !ink.busy);
+    else focus();
   };
   let last = performance.now(),
     frames = 0,
@@ -135,11 +139,13 @@ try {
     }
     intro.draw(view.camera);
     ui.update();
+    if (game.state === "title" && !ink.busy && !document.hidden)
+      ui.menuPreview?.update(elapsed);
     if (game.state === "fusion-reveal") {
       const point = view.ritualPosition();
       ui.advanceRitual(document.hidden ? 0 : Math.min(elapsed, .06), point.x, point.y);
     }
-    sound.update(game);
+    if (!intro.active) sound.update(game);
     if (!document.hidden) ink.update(elapsed);
     frames++;
     if (now - fpsStart >= 1000) {

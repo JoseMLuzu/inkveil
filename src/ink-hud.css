@@ -524,3 +524,19 @@
 @keyframes passive-fill {
   from { background-color: #74455a; }
 }
+
+.hud-portrait:is([data-character="el_borrado"], [data-character="la_cronista"]) img { width: 127%; left: -14%; top: -3%; }
+
+.burst-control[data-status="ink"] #burst { color: #ffc58d; }
+
+.special-hud { display: grid; justify-items: center; gap: .24rem; }
+.ultimate-meter {
+  width: min(32vw, 145px);
+  height: 7px;
+  border: 1px solid #ba936e;
+  background: #24171b;
+  box-shadow: 0 1px 4px #1a0c10;
+}
+.ultimate-meter i { background: linear-gradient(90deg, #752736, #bd666e 65%, #ffe0ae); }
+.burst-control[data-status="ready"] + .ultimate-meter { border-color: #ffe5ad; }
+.ultimate-meter[hidden] { display: none; }

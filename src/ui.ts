@@ -1,7 +1,9 @@
+import { specialKey, ultimateCharge, type CharacterId } from "./character-config";
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
 import { prepareCardArtwork } from "./card-art";
+import type { mountCharacterPreview } from "./character-preview";
 import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
-import { hudLoadout, hudPassives, inkHud, upgradeCard } from "./ink-hud";
+import { hudLoadout, hudPassives, hudPortraits, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
 import { mountBookMenu } from "./book-menu";
 import { runPanel } from "./run-panel";
@@ -30,13 +32,15 @@ export class UI {
   onRitualSound = (_phase: RitualSound) => {};
   onArenaFocus = () => {};
   onQuality = () => {};
-  prepareArena = async () => {};
+  prepareArena = async (_id?: CharacterId) => {};
+  private hudCharacter?: CharacterId;
+  menuPreview?: ReturnType<typeof mountCharacterPreview>;
   navigate = async (change: () => void, options?: InkTransitionOptions) => {
     await options?.prepare?.();
     change();
     return true;
   };
-  onStart = () => this.g.restart();
+  onStart = (id = this.g.player.characterId) => this.g.restart(undefined, id);
   constructor(
     root: HTMLElement,
     public g: Game,
@@ -163,15 +167,41 @@ export class UI {
     this.text("xp-text", `${g.xp} / ${needed} EXP`);
     this.text("kills", `${g.kills} derrotados`);
     const cooldown = g.burstCooldown;
-    const ready = cooldown <= 0 && p.flame >= C.burstCost;
+    const special = g.character.special;
+    const ready = g.canBurst();
     const burstButton = this.root.querySelector<HTMLButtonElement>("#burst-button")!;
+    if (this.hudCharacter !== p.characterId) {
+      this.hudCharacter = p.characterId;
+      this.text("burst-name", special.name);
+      burstButton.setAttribute("aria-label", `${special.name} (${specialKey.label})`);
+      burstButton.title = special.type === "ink"
+        ? `${special.name} · ${special.cost} de tinta · ${special.cooldown} s`
+        : `${special.name} · Recoge gotas de tinta para cargar la definitiva`;
+      this.root.querySelector<HTMLElement>("#ultimate-meter")!.hidden = special.type !== "ultimate";
+      const image = this.root.querySelector<HTMLImageElement>("#hud-character-image")!;
+      image.src = hudPortraits[p.characterId];
+      image.parentElement!.dataset.character = p.characterId;
+    }
     if (burstButton.disabled === ready) burstButton.disabled = !ready;
-    this.text(
-      "burst",
-      cooldown > 0
-        ? `Recarga · ${cooldown.toFixed(1)} s`
-        : `${ready ? "Lista" : "Requiere"} · ${C.burstCost} tinta`,
-    );
+    if (special.type === "ultimate") {
+      const charge = g.ultimateCharge;
+      const displayedCharge = Math.floor(charge);
+      const casting = g.abilities.tachadura || g.abilities.narrativeField;
+      const status = ready ? "ready" : casting ? "casting" : "ink";
+      if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
+      this.fill("ultimate", charge / ultimateCharge.max * 100);
+      this.syncMeter("ultimate", charge, ultimateCharge.max);
+      this.text("burst", ready ? `Lista · ${displayedCharge} / ${ultimateCharge.max}` :
+        casting ? "En curso" : `Carga · ${displayedCharge} / ${ultimateCharge.max}`);
+    } else {
+      const status = cooldown > 1e-7 ? "cooldown" : p.flame < special.cost ? "ink" : ready ? "ready" : "blocked";
+      if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
+      this.text("burst",
+        status === "cooldown" ? `Recarga · ${cooldown.toFixed(1)} s` :
+        status === "ink" ? `Tinta insuficiente · ${special.cost} tinta` :
+        status === "ready" ? `Lista · ${special.cost} tinta` : "No disponible",
+      );
+    }
 
     const loadout = JSON.stringify(g.build);
     if (this.loadoutSignature !== loadout) {
@@ -225,6 +255,7 @@ export class UI {
     }
     if (g.state === "playing") {
       overlay.innerHTML = "";
+      this.menuPreview = undefined;
       if (previousScreen === "cards" || previousScreen === "fusion" || previousScreen === "fusion-reveal")
         this.onArenaFocus();
       return;
