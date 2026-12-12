@@ -5,7 +5,7 @@ import { enemyTuning, segmentDistanceSq } from "./enemy-clips";
 import { C, W, P, clamp, dist } from "./config";
 import { moveAroundStacks } from "./archive-layout";
 import { weaponFeedback } from "./feedback";
-import { power } from "./player";
+import { weaponPower } from "./player";
 import type { Game } from "./model";
 import type { Enemy, Shot } from "./types";
 export const nearest = (
@@ -107,9 +107,9 @@ export function shoot(
 export function updateWeapons(g: Game, dt: number, moving: boolean) {
   const p = g.player,
     b = g.build;
-  const pow = power(p.flame),
+  const pow = weaponPower(p),
     range = 1 + (b.passives.range ?? 0) * P.range,
-    haste = 1 + (b.passives.haste ?? 0) * P.haste;
+    haste = (1 + (b.passives.haste ?? 0) * P.haste) * g.character.attackSpeed;
   g.attack -= dt;
   g.coneTimer -= dt;
   g.orbitTimer -= dt;
@@ -161,7 +161,7 @@ export function updateWeapons(g: Game, dt: number, moving: boolean) {
           }
         if (hit && e.contact <= 0) {
           hurt(g, e, (sun ? W.orbit.sunDamage : W.orbit.damage) * pow);
-          e.contact = W.orbit.interval;
+          e.contact = W.orbit.interval / g.character.attackSpeed;
         }
       },
     );

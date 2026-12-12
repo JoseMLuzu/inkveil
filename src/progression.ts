@@ -1,3 +1,4 @@
+import type { CharacterId } from "./character-config";
 import { activePassives, passiveSlots, type ActivePassiveId } from "./passive-config";
 import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
 import { W, P } from "./config";
@@ -140,10 +141,11 @@ export function canEvolve(b: Build, w: WeaponId) {
 }
 // Compatibility follows the events each equipped weapon currently produces.
 const timedFusions = new Set<FusionId>(["crossfire_script", "severed_verse", "final_decree", "forbidden_canvas", "living_mural", "plaguewheel"]);
-function usefulPassive(b: Build, id: PassiveId) {
+function usefulPassive(b: Build, id: PassiveId, character: CharacterId) {
   switch (id) {
     case "bounce": return !!b.weapons.spark && !b.evolved.includes("spark");
     case "duration": return !!b.weapons.cone;
+    case "knockback": return character === "peregrino";
     case "persistence": return !!(b.weapons.katana || b.weapons.brush || b.weapons.inkwell ||
       (b.weapons.seal ?? 0) >= 5 || b.fusions?.some((fusion) => timedFusions.has(fusion)));
     case "critical": return Object.entries(b.weapons).some(([weapon, level]) => weapon !== "brush" && level > 0) ||
@@ -157,6 +159,7 @@ export function availableCards(
   hp: number,
   maxHp: number,
   flame: number,
+  character: CharacterId = "peregrino",
 ): Card[] {
   const cards: Card[] = [];
   for (const [id, w] of Object.entries(weapons) as [
@@ -206,7 +209,7 @@ export function availableCards(
     typeof passives.bounce,
   ][]) {
     const n = b.passives[id] ?? 0;
-    if (usefulPassive(b, id) && n < p.max && (n > 0 || Object.keys(b.passives).length < passiveSlots))
+    if (usefulPassive(b, id, character) && n < p.max && (n > 0 || Object.keys(b.passives).length < passiveSlots))
       cards.push({
         id,
         name: p.name,
@@ -247,8 +250,9 @@ export function chooseCards(
   maxHp: number,
   flame: number,
   rng = Math.random,
+  character: CharacterId = "peregrino",
 ): Card[] {
-  const pool = availableCards(b, hp, maxHp, flame);
+  const pool = availableCards(b, hp, maxHp, flame, character);
   const out: Card[] = []; // Fisher–Yates parcial: tres ids distintos.
   while (pool.length && out.length < 3) {
     const i = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
@@ -297,7 +301,7 @@ export function chooseCards(
     });
   return out;
 }
-export function applyUpgrade(b: Build, id: string) {
+export function applyUpgrade(b: Build, id: string, character: CharacterId = "peregrino") {
   if (id.startsWith("evolve:")) {
     const w = id.slice(7) as WeaponId;
     if (w in weapons && canEvolve(b, w)) {
@@ -321,7 +325,7 @@ export function applyUpgrade(b: Build, id: string) {
   if (id in passives) {
     const p = id as PassiveId,
       n = b.passives[p] ?? 0;
-    if (!usefulPassive(b, p) || n >= passives[p].max || (!n && Object.keys(b.passives).length >= passiveSlots))
+    if (!usefulPassive(b, p, character) || n >= passives[p].max || (!n && Object.keys(b.passives).length >= passiveSlots))
       return false;
     b.passives[p] = n + 1;
     return true;

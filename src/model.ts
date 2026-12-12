@@ -1,4 +1,4 @@
-import { passiveValue } from "./passive-config";
+import { attackIntervalScale, passiveValue } from "./passive-config";
 import {
   updatePaint,
   updateInkStatuses,
@@ -16,10 +16,10 @@ import { CombatFeedback } from "./feedback";
 import { C, clamp, dist } from "./config";
 import { updateBlankPage, type BlankPage } from "./blank-page";
 import { startingBuild } from "./practice";
+import { characters, type CharacterId } from "./character-config";
 import { makePlayer, updatePlayer } from "./player";
 import {
   newBuild,
-  pilgrimStarter,
   chooseCards,
   fuse,
   fusionCards,
@@ -53,6 +53,12 @@ export class Game {
   time = 0;
   kills = 0;
   player = makePlayer();
+  get character() {
+    return characters[this.player.characterId];
+  }
+  get weaponIntervalScale() {
+    return attackIntervalScale(this.build.passives) / this.character.attackSpeed;
+  }
   enemies: Enemy[] = [];
   shots: Shot[] = [];
   pickups: Pickup[] = [];
@@ -93,8 +99,9 @@ export class Game {
   hitSerial = 0;
   blankPage?: BlankPage;
   constructor(public rng = Math.random) {}
-  restart(starter: WeaponId = pilgrimStarter) {
-    this.build = startingBuild(isInkWeapon(starter) ? starter : pilgrimStarter, this.practice);
+  restart(starter?: WeaponId, characterId: CharacterId = this.player.characterId) {
+    const defaultStarter = characters[characterId].starter;
+    this.build = startingBuild(starter && isInkWeapon(starter) ? starter : defaultStarter, this.practice);
     this.manuscript = false;
     this.fusionReveal = undefined;
     this.fusionPrompt = false;
@@ -109,7 +116,7 @@ export class Game {
     this.choiceToken++;
     this.time = 0;
     this.kills = 0;
-    this.player = makePlayer();
+    this.player = makePlayer(characterId);
     this.previousPlayer.x = this.previousPlayer.z = 0;
     this.enemyPool.push(...this.enemies);
     this.shotPool.push(...this.shots);
@@ -239,6 +246,7 @@ export class Game {
       this.player.maxHp,
       this.player.flame,
       this.rng,
+      this.player.characterId,
     );
     this.choiceToken++;
     this.state = "cards";
@@ -300,7 +308,7 @@ export class Game {
     const previousVitality = passiveValue(this.build.passives, "vitality");
     if (
       !c ||
-      !applyUpgrade(this.build, c.id)
+      !applyUpgrade(this.build, c.id, this.player.characterId)
     )
       return false;
     this.choiceToken++;
@@ -343,7 +351,7 @@ export class Game {
     this.previousKusarigamaAngle = this.kusarigamaAngle;
     this.previousPlayer.x = p.x;
     this.previousPlayer.z = p.z;
-    updatePlayer(p, dt, axis, 1 + passiveValue(this.build.passives, "movement"));
+    updatePlayer(p, dt, axis, this.character.movement * (1 + passiveValue(this.build.passives, "movement")));
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
     this.effects = this.effects.filter((e) => {
       e.life -= dt;

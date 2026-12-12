@@ -1,4 +1,4 @@
-import { attackIntervalScale, passiveValue } from "./passive-config";
+import { passiveValue } from "./passive-config";
 import { hurt, nearest, shoot } from "./combat";
 import { clamp, dist } from "./config";
 import {
@@ -381,7 +381,7 @@ export function updateInkWeapons(g: Game, dt: number) {
     )
       continue;
     const timing = timeline(weapon, level);
-    const damageScale = 1 + passiveValue(passives, "damage");
+    const damageScale = g.character.weaponDamage * (1 + passiveValue(passives, "damage"));
     g.inkCasts[weapon] = {
       weapon,
       level,
@@ -399,6 +399,6 @@ export function updateInkWeapons(g: Game, dt: number) {
       events: timing.events,
       duration: timing.duration,
     };
-    g.inkReady[weapon] = g.time + timing.cooldown * attackIntervalScale(passives);
+    g.inkReady[weapon] = g.time + timing.cooldown * g.weaponIntervalScale;
   }
 }

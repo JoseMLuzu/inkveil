@@ -1,8 +1,8 @@
-import { attackIntervalScale, passiveValue } from "./passive-config";
+import { passiveValue } from "./passive-config";
 import { hurt, nearest, sweptEnemyContact } from "./combat";
 import { C, clamp, dist } from "./config";
 import type { Game } from "./model";
-import { power } from "./player";
+import { weaponPower } from "./player";
 import { rangedInkWeapons as weapons } from "./ranged-ink-config";
 import type { Enemy } from "./types";
 import {
@@ -192,7 +192,7 @@ function castBow(g: Game, level: number, sizeScale: number, intervalScale: numbe
       level,
       sizeScale,
       criticalChance: passiveValue(g.build.passives, "critical"),
-      damageScale: power(p.flame) * (1 + passiveValue(g.build.passives, "damage")),
+      damageScale: weaponPower(p) * (1 + passiveValue(g.build.passives, "damage")),
       target: target.id,
       angle: Math.atan2(target.z - p.z, target.x - p.x),
       shots: 0,
@@ -294,7 +294,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
       },
       level,
       radius: stats.radius * scale,
-      damage: stats.damage * power(p.flame) * (1 + passiveValue(g.build.passives, "damage")),
+      damage: stats.damage * weaponPower(p) * (1 + passiveValue(g.build.passives, "damage")),
       criticalChance: passiveValue(g.build.passives, "critical"),
       rest: spec.rest * intervalScale,
       stage: "out",
@@ -451,7 +451,7 @@ export class RangedInk {
       expired++;
     if (expired) this.impacts.splice(0, expired);
     const scale = 1 + passiveValue(g.build.passives, "range");
-    const intervalScale = attackIntervalScale(g.build.passives);
+    const intervalScale = g.weaponIntervalScale;
     if (bow) {
       advanceArrows(g, dt);
       castBow(g, bow - 1, scale, intervalScale);

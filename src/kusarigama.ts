@@ -1,9 +1,9 @@
 import { hurt } from "./combat";
-import { attackIntervalScale, passiveValue } from "./passive-config";
+import { passiveValue } from "./passive-config";
 import { segmentDistanceSq } from "./enemy-clips";
 import { kusarigama } from "./ink-config";
 import type { Game } from "./model";
-import { power } from "./player";
+import { weaponPower } from "./player";
 
 const epsilon = 1e-8;
 const turn = Math.PI * 2;
@@ -28,10 +28,10 @@ export function updateKusarigama(
   const bladeSide = sickleBladeSide * bladeScale;
   const start = g.kusarigamaAngle;
   const rotation =
-    dt * level.angularSpeed / attackIntervalScale(g.build.passives);
+    dt * level.angularSpeed / g.weaponIntervalScale;
   g.kusarigamaAngle = (start + rotation) % turn;
 
-  const { x, z, flame } = g.player;
+  const { x, z } = g.player;
   const dx = x - previous.x;
   const dz = z - previous.z;
   const travel = Math.hypot(dx, dz);
@@ -40,7 +40,7 @@ export function updateKusarigama(
     1,
     Math.ceil((travel + rotation * reach) / kusarigama.sweepSpacing),
   );
-  const multiplier = power(flame) * (1 + passiveValue(g.build.passives, "damage"));
+  const multiplier = weaponPower(g.player) * (1 + passiveValue(g.build.passives, "damage"));
   const criticalChance = passiveValue(g.build.passives, "critical");
 
   for (let blade = 0; blade < level.blades; blade++) {

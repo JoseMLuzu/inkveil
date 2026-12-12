@@ -1,15 +1,18 @@
 import { C, clamp } from "./config";
 import { moveAroundStacks } from "./archive-layout";
-export const makePlayer = () => ({
+import { characters, playerRadius, type CharacterId } from "./character-config";
+export const makePlayer = (characterId: CharacterId = "peregrino") => ({
+  characterId,
   x: 0,
   z: 0,
-  hp: C.health,
-  maxHp: C.health,
+  hp: characters[characterId].health,
+  maxHp: characters[characterId].health,
   flame: 75,
   invincible: 0,
 });
 export type Player = ReturnType<typeof makePlayer>;
 export const power = (flame: number) => 0.65 + (0.75 * flame) / 100;
+export const weaponPower = (p: Player) => power(p.flame) * characters[p.characterId].weaponDamage;
 export function updatePlayer(
   p: Player,
   dt: number,
@@ -21,7 +24,7 @@ export function updatePlayer(
     p,
     (axis.x / n) * C.speed * speedScale * dt,
     (axis.z / n) * C.speed * speedScale * dt,
-    0.32,
+    playerRadius,
     C.arena - 1,
   );
   p.invincible = Math.max(0, p.invincible - dt);

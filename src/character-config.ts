@@ -1,0 +1,51 @@
+import { C } from "./config";
+import { pilgrimStarter } from "./progression";
+import type { InkWeaponId } from "./ink-config";
+
+// Initial character balance. Distances are in arena units and timings in seconds.
+export const playerRadius = 0.32;
+export const specialKey = { code: "Space", label: "Espacio" };
+
+interface CharacterDefinition {
+  name: string;
+  health: number;
+  movement: number;
+  weaponDamage: number;
+  attackSpeed: number;
+  starter: InkWeaponId;
+  special: { name: string; description: string } &
+    ({ type: "ink"; cost: number; cooldown: number } | { type: "ultimate" });
+}
+
+export const characters = {
+  peregrino: {
+    name: "El Peregrino", health: C.health, movement: 1, weaponDamage: 1, attackSpeed: 1,
+    starter: pilgrimStarter,
+    special: {
+      type: "ink", name: "Página en blanco", cost: C.burstCost, cooldown: C.burstCooldown,
+      description: "Una onda empuja a los enemigos y borra sus disparos. Úsala para abrirte paso cuando te rodeen.",
+    },
+  },
+  el_borrado: {
+    name: "El Borrado", health: 75, movement: 1.1, weaponDamage: 1, attackSpeed: 1,
+    starter: "disc",
+    special: {
+      type: "ultimate", name: "Tachadura absoluta",
+      description: "Cruza la horda en tres pasadas. Las cicatrices estallan a la vez y dejan sangrado.",
+    },
+  },
+  la_cronista: {
+    name: "La Cronista", health: 90, movement: 1, weaponDamage: 1, attackSpeed: 1,
+    starter: "brush",
+    special: {
+      type: "ultimate", name: "Última palabra",
+      description: "Escribe tres golpes dentro de un manuscrito que frena a la horda. Una gota de tinta dicta la sentencia final.",
+    },
+  },
+} as const satisfies Record<string, CharacterDefinition>;
+
+export type CharacterId = keyof typeof characters;
+
+export function isCharacterId(id: string): id is CharacterId {
+  return Object.hasOwn(characters, id);
+}

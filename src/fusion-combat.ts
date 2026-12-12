@@ -1,4 +1,4 @@
-import { attackIntervalScale, passiveValue } from "./passive-config";
+import { passiveValue } from "./passive-config";
 import { hurt, nearest } from "./combat";
 import { C, clamp, dist } from "./config";
 import { segmentDistanceSq } from "./enemy-clips";
@@ -98,7 +98,7 @@ function buildCast(g: Game, id: FusionId, scale: number, debut: boolean): Fusion
   // The debut attack keeps the release and impact while skipping part of the wind-up.
   const started = g.time - (debut ? 0.29 : 0);
   const { passives } = g.build;
-  const damageScale = 1 + passiveValue(passives, "damage");
+  const damageScale = g.character.weaponDamage * (1 + passiveValue(passives, "damage"));
   return {
     ...center, origin: { x: p.x, z: p.z }, angle: a, started, scale, damageScale,
     damage: recipe.damage * power(p.flame) * damageScale,
@@ -183,7 +183,7 @@ export class FusionCombat {
       if (!cast) continue;
       this.debuts.delete(id);
       this.casts.set(id, cast);
-      this.ready.set(id, g.time + fusionRecipes[id].cooldown * attackIntervalScale(g.build.passives));
+      this.ready.set(id, g.time + fusionRecipes[id].cooldown * g.weaponIntervalScale);
     }
   }
 
