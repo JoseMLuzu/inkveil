@@ -270,7 +270,7 @@ export class View {
     const casting = this.blankPage.draw(g.blankPage, time, this.low);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
-      p, this.motion, time, g.abilities, g.state !== "title", this.low, reveal,
+      p, this.motion, time, g.abilities, g.state !== "title", this.low, undefined, reveal,
     );
 
     this.character.updateAura(

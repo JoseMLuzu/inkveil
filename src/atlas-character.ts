@@ -6,6 +6,7 @@ import { clamp } from "./config";
 import { PLAYER_VISUAL_HEIGHT } from "./enemy-clips";
 import type { PlayerAbilities, Point } from "./player-abilities";
 import type { Player } from "./player";
+import type { SpecialGesture } from "./special-atlas";
 
 const bodySize = PLAYER_VISUAL_HEIGHT * 1.08;
 const material = (color: number) => new T.SpriteMaterial({
@@ -14,6 +15,7 @@ const material = (color: number) => new T.SpriteMaterial({
 
 export class AtlasCharacter {
   private readonly body = new T.Sprite(material(0xffffff));
+  private readonly gesture = new T.Sprite(material(0xffffff));
   private readonly echo = new T.Sprite(material(0x211923));
   private readonly atlases = new Map<AtlasCharacterId, Map<AtlasClip, { body: T.Texture; echo?: T.Texture }>>();
   private animation = new AtlasAnimation("el_borrado");
@@ -25,10 +27,10 @@ export class AtlasCharacter {
   private displayedClip?: AtlasClip;
 
   constructor(root: T.Group, private readonly cameraUpY: number) {
-    this.body.visible = this.echo.visible = false;
+    this.body.visible = this.echo.visible = this.gesture.visible = false;
     this.body.position.y = this.echo.position.y = 0.025;
     this.echo.renderOrder = -1;
-    root.add(this.echo, this.body);
+    root.add(this.echo, this.body, this.gesture);
   }
 
   async prepare(id: AtlasCharacterId) {
@@ -54,9 +56,11 @@ export class AtlasCharacter {
     abilities: PlayerAbilities,
     visible: boolean,
     low: boolean,
+    casting: SpecialGesture | undefined,
     reveal: number,
   ) {
     const id = p.characterId;
+    this.gesture.visible = false;
     if (id === "peregrino" || !visible) {
       this.body.visible = this.echo.visible = false;
       return;
@@ -111,6 +115,7 @@ export class AtlasCharacter {
     this.body.center.set(anchor.x, 1 - anchor.y);
     this.body.scale.set(bodySize, bodySize, 1);
     this.body.visible = true;
+    if (casting && p.hp > 0) this.drawGesture(casting);
 
     const fade = dash ? clamp(1 - (time - dash.started) / dashTuning.afterimage, 0, 1) : 0;
     this.echo.visible = !!dash && p.hp > 0 && fade > 0;
@@ -121,6 +126,35 @@ export class AtlasCharacter {
     }
   }
 
+  private drawGesture(casting: SpecialGesture) {
+    const direction = casting.direction;
+    const left = direction && Math.abs(direction.x) > 0.15
+      ? direction.x < 0
+      : this.animation.clip.endsWith("left");
+    const frame = casting.atlas.frame(casting.frame, !casting.smear && left);
+    if (!frame || casting.opacity <= 0) return;
+
+    if (this.gesture.material.map !== frame.texture) {
+      this.gesture.material.map = frame.texture;
+      this.gesture.material.needsUpdate = true;
+    }
+    this.gesture.center.set(frame.anchor.x, 1 - frame.anchor.y);
+    this.gesture.scale.copy(this.body.scale);
+    if (casting.compression) {
+      this.gesture.scale.x *= 1 + casting.compression * .12;
+      this.gesture.scale.y *= 1 - casting.compression * .43;
+    }
+    this.gesture.position.y = casting.smear ? 0.48 : this.body.position.y;
+    this.gesture.material.rotation = casting.smear && direction
+      ? Math.atan2(-direction.z * this.cameraUpY, direction.x)
+      : 0;
+    const opacity = this.body.material.opacity;
+    this.gesture.material.opacity = opacity * casting.opacity;
+    this.body.material.opacity = opacity * (1 - casting.opacity);
+    this.body.visible = this.body.material.opacity > 0;
+    this.gesture.visible = true;
+  }
+
   dispose() {
     for (const sheets of this.atlases.values()) {
       for (const atlas of sheets.values()) {
@@ -128,6 +162,7 @@ export class AtlasCharacter {
         atlas.echo?.dispose();
       }
     }
+    this.gesture.material.dispose();
     this.body.material.dispose();
     this.echo.material.dispose();
   }
