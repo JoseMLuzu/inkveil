@@ -2,6 +2,7 @@ import type { Game } from "./model";
 import type { CombatCue, CueKind } from "./feedback";
 import type { RitualSound } from "./fusion-ritual";
 import { ArchiveAudio } from "./archive-audio";
+import { SpecialAudio } from "./special-audio";
 
 const cueRank: Record<CueKind, number> = {
   hit: 1,
@@ -24,11 +25,13 @@ export class Sound {
   private nextCueAt = 0;
   private pendingImpact?: CombatCue;
   private ambience: ArchiveAudio | undefined;
+  private specials?: SpecialAudio;
   toggle() {
     this.enabled = !this.enabled;
     if (this.enabled) {
       this.context ??= new AudioContext();
       this.ambience ??= new ArchiveAudio(this.context);
+      this.specials ??= new SpecialAudio(this.context);
       void this.context.resume();
       this.tone(440, 0.18, 0.04);
     }
@@ -59,7 +62,9 @@ export class Sound {
     };
   }
   update(g: Game) {
-    this.ambience?.update(g.time, this.enabled && g.state === "playing");
+    const audible = this.enabled && g.state === "playing";
+    this.ambience?.update(g.time, audible);
+    this.specials?.update(g.feedback.specials, g.time, audible);
     let strongest = this.pendingImpact;
     for (const cue of g.feedback.cues) {
       if (cue.seed <= this.lastCue) continue;
@@ -86,6 +91,7 @@ export class Sound {
 
   dispose() {
     this.ambience?.dispose();
+    this.specials?.dispose();
     if (this.context && this.context.state !== "closed")
       void this.context.close();
   }
@@ -139,6 +145,7 @@ export class Sound {
         this.tone(95, 0.25, 0.1, "triangle");
         break;
       case "burst":
+        break;
       case "boss":
         this.tone(122, 0.4, 0.095, "triangle");
         this.tone(275, 0.23, 0.035, "sawtooth");
