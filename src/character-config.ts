@@ -27,6 +27,25 @@ export const tachaduraTuning = {
 };
 export const tachaduraTravelEnd = tachaduraTuning.prepare + tachaduraTuning.travel * tachaduraTuning.angles.length;
 export const tachaduraImpact = tachaduraTravelEnd + tachaduraTuning.closingDelay;
+export const narrativeTuning = {
+  prepare: 0.35,
+  writeAt: 0.65,
+  lines: [1.15, 1.65, 2.15],
+  dropAt: 2.15,
+  impactAt: 2.45,
+  finishAt: 3.10,
+  width: 8 * playerRadius * 2,
+  depth: 5 * playerRadius * 2,
+  referenceDamage: 45,
+  lineMultiplier: 0.6,
+  finalMultiplier: 3,
+  push: 0.83,
+  enemySpeed: 0.35,
+  bossSpeed: 0.8,
+  enemySpeedFloor: 0.3,
+  bossSpeedFloor: 0.8,
+  shake: 0.14,
+};
 export const specialKey = { code: "Space", label: "Espacio" };
 
 interface CharacterDefinition {

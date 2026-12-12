@@ -10,7 +10,8 @@ export type CueKind =
   | "burst";
 
 export type SpecialCueKind =
-  | "ink-gather" | "ink-dash" | "ink-seam";
+  | "ink-gather" | "ink-dash" | "ink-seam"
+  | "quill-write" | "margin-seal" | "quill-line" | "margin-impact";
 
 export interface SpecialCue {
   kind: SpecialCueKind;

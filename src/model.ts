@@ -197,7 +197,7 @@ export class Game {
       return false;
     const special = this.character.special;
     if (special.type === "ultimate")
-      return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && this.player.characterId === "el_borrado";
+      return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && !this.abilities.narrativeField;
     return this.burstCooldown <= 1e-7 && this.player.flame >= special.cost;
   }
   dash(axis?: Point) {
@@ -227,6 +227,7 @@ export class Game {
     if (this.player.hp <= 0 || this.abilities.invulnerable(this.time) || (!periodic && this.player.invincible > 0))
       return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
+    if (this.player.hp === 0) this.abilities.narrativeField = undefined;
     if (!periodic) this.player.invincible = playerHitProtection;
     this.hitSerial++;
     this.feedback.emit("hurt", this.player.x, this.player.z, this.time);
@@ -240,8 +241,13 @@ export class Game {
       this.ultimateCharge = 0;
       const range = 1 + passiveValue(this.build.passives, "range");
       const damage = 1 + passiveValue(this.build.passives, "damage");
-      this.feedback.special("ink-gather", this.time);
-      this.abilities.activateTachadura(this, aim, range, damage);
+      if (this.player.characterId === "el_borrado") {
+        this.feedback.special("ink-gather", this.time);
+        this.abilities.activateTachadura(this, aim, range, damage);
+      } else {
+        this.feedback.special("quill-write", this.time);
+        this.abilities.activateNarrative(this, range, damage);
+      }
       return true;
     }
     this.player.flame -= special.cost;

@@ -1,6 +1,6 @@
-import { stackRayDistance } from "./archive-layout";
+import { moveAroundStacks, stackRayDistance } from "./archive-layout";
 import {
-  dashTuning, playerRadius, tachaduraImpact, tachaduraTravelEnd, ultimateHitCueCap,
+  dashTuning, narrativeTuning, playerRadius, tachaduraImpact, tachaduraTravelEnd, ultimateHitCueCap,
   tachaduraTuning as cutTuning,
 } from "./character-config";
 import { hurt } from "./combat";
@@ -9,6 +9,7 @@ import { Kind, segmentDistanceSq } from "./enemy-clips";
 import { inkStatus } from "./ink-config";
 import { addBleed } from "./ink-status";
 import type { Game } from "./model";
+import { narrativeContains, type NarrativeField } from "./narrative-pause";
 import type { Enemy } from "./types";
 
 export interface Point { x: number; z: number }
@@ -30,6 +31,14 @@ export interface Tachadura {
   width: number;
   damageScale: number;
   closed: boolean;
+}
+
+export interface NarrativeCast extends NarrativeField {
+  id: number;
+  started: number;
+  damageScale: number;
+  lines: number;
+  landed: boolean;
 }
 
 const epsilon = 1e-7;
@@ -81,11 +90,12 @@ export class PlayerAbilities {
   private dashReady = 0;
   dash?: Dash;
   tachadura?: Tachadura;
+  narrativeField?: NarrativeCast;
 
   reset() {
     this.facing = { x: 0, z: 1 };
     this.dashReady = 0;
-    this.dash = this.tachadura = undefined;
+    this.dash = this.tachadura = this.narrativeField = undefined;
   }
 
   remember(dx: number, dz: number) {
@@ -127,8 +137,18 @@ export class PlayerAbilities {
     };
   }
 
+  activateNarrative(g: Game, rangeScale: number, damageScale: number) {
+    this.narrativeField = {
+      id: ++this.serial, started: g.time, x: g.player.x, z: g.player.z,
+      width: narrativeTuning.width * rangeScale, depth: narrativeTuning.depth * rangeScale,
+      activeAt: g.time + narrativeTuning.writeAt, expiresAt: g.time + narrativeTuning.impactAt,
+      damageScale, lines: 0, landed: false,
+    };
+  }
+
   private movementLocked(time: number) {
-    return this.tachadura && time - this.tachadura.started < tachaduraTravelEnd - epsilon;
+    return (this.tachadura && time - this.tachadura.started < tachaduraTravelEnd - epsilon) ||
+      (this.narrativeField && time < this.narrativeField.activeAt - epsilon);
   }
 
   invulnerable(time: number) {
@@ -154,6 +174,16 @@ export class PlayerAbilities {
       Object.assign(g.player, along(cast.segments[index], cutProgress(age, index)));
       return true;
     }
+    const field = this.narrativeField;
+    if (field && g.time - dt < field.activeAt - epsilon) {
+      const lockAt = field.started + narrativeTuning.prepare;
+      if (g.time - dt < lockAt - epsilon && g.time >= lockAt - epsilon) {
+        field.x = g.player.x;
+        field.z = g.player.z;
+        g.feedback.special("margin-seal", g.time);
+      }
+      return true;
+    }
     const dash = this.dash;
     if (dash && g.time - dash.started - dt < dashTuning.duration - epsilon) {
       Object.assign(g.player, along(dash, clamp((g.time - dash.started) / dashTuning.duration, 0, 1)));
@@ -166,6 +196,7 @@ export class PlayerAbilities {
   resolve(g: Game, dt: number) {
     if (g.player.hp <= 0) return;
     if (this.tachadura) this.resolveTachadura(g, this.tachadura, dt);
+    if (this.narrativeField) this.resolveNarrative(g, this.narrativeField);
   }
 
   private resolveTachadura(g: Game, cast: Tachadura, dt: number) {
@@ -203,5 +234,37 @@ export class PlayerAbilities {
       }
     }
     if (age >= tachaduraImpact + cutTuning.residue) this.tachadura = undefined;
+  }
+
+  private resolveNarrative(g: Game, field: NarrativeCast) {
+    const age = g.time - field.started;
+    while (field.lines < narrativeTuning.lines.length && age >= narrativeTuning.lines[field.lines] - epsilon) {
+      field.lines++;
+      g.feedback.special("quill-line", g.time);
+      this.pulse(g, field, narrativeTuning.lineMultiplier, false);
+    }
+    if (!field.landed && age >= narrativeTuning.impactAt - epsilon) {
+      field.landed = true;
+      g.feedback.special("margin-impact", g.time);
+      this.pulse(g, field, narrativeTuning.finalMultiplier, true);
+    }
+    if (age >= narrativeTuning.finishAt) this.narrativeField = undefined;
+  }
+
+  private pulse(g: Game, field: NarrativeCast, multiplier: number, final: boolean) {
+    const damage = narrativeTuning.referenceDamage * field.damageScale * multiplier;
+    let cues = 0;
+    for (const enemy of g.enemies) {
+      if (enemy.hp <= 0 || !narrativeContains(field, enemy.x, enemy.z)) continue;
+      const style = enemy.kind === Kind.boss || cues++ < ultimateHitCueCap ? "ink-hit" : "quiet";
+      hurt(g, enemy, damage, style, false, 0, true);
+      if (!final || enemy.hp <= 0 || enemy.kind === Kind.boss) continue;
+      const x = enemy.x - field.x;
+      const z = enemy.z - field.z;
+      const length = Math.hypot(x, z);
+      if (length > epsilon)
+        moveAroundStacks(enemy, x / length * narrativeTuning.push, z / length * narrativeTuning.push,
+          enemy.radius, C.arena - 0.5);
+    }
   }
 }

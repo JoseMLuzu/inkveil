@@ -11,6 +11,7 @@ export interface EnemyAttack {
   dz: number;
   targetX: number;
   targetZ: number;
+  slowImmune?: boolean;
 }
 export interface InkHazard {
   x: number;
@@ -40,6 +41,7 @@ export interface Enemy {
   ink?: InkEnemyState;
   inkSlow: number;
   ultimateKill?: boolean;
+  slowImmune?: boolean;
 }
 export interface Shot {
   x: number;

@@ -8,6 +8,7 @@ import {
   segmentDistanceSq,
 } from "./enemy-clips";
 import { shoot } from "./combat";
+import { narrativeDuring, enemyTravelTime } from "./narrative-pause";
 import type { Game } from "./model";
 import type { Enemy } from "./types";
 
@@ -116,10 +117,12 @@ export function advanceAttack(
     if (end > begin) {
       const x0 = e.x,
         z0 = e.z;
+      const moveTime = g.time - dt + (begin - old);
+      const field = narrativeDuring(g.abilities.narrativeField, moveTime, end - begin);
       const travel = Math.min(
         dashTravel(a),
         Math.hypot(e.x - a.x, e.z - a.z) +
-          (end - begin) * tuning.speed * (1 - e.inkSlow),
+          tuning.speed * enemyTravelTime(field, e, a.dx * tuning.speed, a.dz * tuning.speed, end - begin, moveTime),
       );
       e.x = a.x + a.dx * travel;
       e.z = a.z + a.dz * travel;

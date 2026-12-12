@@ -2,6 +2,7 @@ import { C, W, AI, clamp, dist } from "./config";
 import type { Game } from "./model";
 import type { Enemy } from "./types";
 import { shoot } from "./combat";
+import { narrativeDuring, enemyTravelTime } from "./narrative-pause";
 import { Kind, enemySpecs, enemyTuning } from "./enemy-clips";
 import { advanceAttack, beginAttack, canBeginAttack } from "./enemy-attacks";
 import { clearOfStacks, moveAroundStacks } from "./archive-layout";
@@ -42,6 +43,7 @@ export function spawnEnemy(g: Game, kind: number) {
     attack: undefined,
     ink: undefined,
     inkSlow: 0,
+    slowImmune: undefined,
     ultimateKill: undefined,
     facing: g.player.x >= x ? 1 : -1,
     walk: g.rng() * 0.84,
@@ -77,6 +79,7 @@ export function updateEnemies(
   previousPlayer: { x: number; z: number } = g.player,
 ) {
   const p = g.player;
+  const field = narrativeDuring(g.abilities.narrativeField, g.time - dt, dt);
   for (const e of g.enemies) {
     if (e.hp <= 0) continue;
     e.timer -= dt;
@@ -157,9 +160,10 @@ export function updateEnemies(
       }
     }
     const targetD = Math.hypot(tx - e.x, tz - e.z) || 1;
-    const step = e.speed * move * (1 - e.inkSlow) * dt;
+    const speed = e.speed * move;
     const dx = (tx - e.x) / targetD;
     const dz = (tz - e.z) / targetD;
+    const step = speed * enemyTravelTime(field, e, dx * speed, dz * speed, dt, g.time - dt);
     moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true);
     const facingX = e.kind === Kind.errata ? p.x - e.x : dx * move;
     if (Math.abs(facingX) > 0.08) e.facing = Math.sign(facingX);
