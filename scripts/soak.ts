@@ -8,19 +8,23 @@ const rng = () => {
   return (seed >>> 0) / 4294967296;
 };
 const g = new Game(rng);
-g.restart();
+const character = process.argv.includes("--la-cronista") ? "la_cronista"
+  : process.argv.includes("--el-borrado") ? "el_borrado" : "peregrino";
+g.restart(undefined, character);
 let maxEnemies = 0,
   maxShots = 0,
   maxPickups = 0,
   steps = 0,
   choices = 0;
 const samples: number[] = [];
+const ultimates: number[] = [];
 const started = performance.now();
 // This soak test forces invulnerability to exercise the full run.
 // Balance, playability, and rendered frame rates require browser playtesting.
 while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
   if (g.state === "cards") {
     const priorities = [
+      g.character.starter,
       "katana",
       "pistols",
       "magnet",
@@ -70,7 +74,12 @@ while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
     x = Math.cos(g.time * 0.3);
     z = Math.sin(g.time * 0.3);
   }
-  if (p.flame > 70 && g.enemies.some((e) => dist(e, p) < 4)) g.burst();
+  const ultimate = g.character.special.type === "ultimate";
+  if ((ultimate || p.flame > 70) && g.canBurst()) {
+    const enemy = g.enemies.find((e) => dist(e, p) < (ultimate ? 3 : 4));
+    if (enemy && g.burst({ x: enemy.x - p.x, z: enemy.z - p.z }) && ultimate)
+      ultimates.push(Math.round(g.time));
+  }
   const before = performance.now();
   g.step(C.step, { x, z });
   samples.push(performance.now() - before);
@@ -84,11 +93,13 @@ console.log(
   JSON.stringify(
     {
       purpose: "SIMULATION ONLY — forced invulnerability",
+      character,
       state: g.state,
       time: g.time,
       kills: g.kills,
       level: g.level,
       choices,
+      ultimates,
       steps,
       bossSpawned: g.bossSpawned,
       bossDead: g.bossDead,
