@@ -39,6 +39,7 @@ export interface Enemy {
   attack?: EnemyAttack;
   ink?: InkEnemyState;
   inkSlow: number;
+  ultimateKill?: boolean;
 }
 export interface Shot {
   x: number;
@@ -61,6 +62,7 @@ export interface Pickup {
   z: number;
   kind: "xp" | "ember" | "manuscript";
   value: number;
+  charge?: number;
 }
 export interface Effect {
   x: number;

@@ -42,6 +42,7 @@ export function spawnEnemy(g: Game, kind: number) {
     attack: undefined,
     ink: undefined,
     inkSlow: 0,
+    ultimateKill: undefined,
     facing: g.player.x >= x ? 1 : -1,
     walk: g.rng() * 0.84,
   });

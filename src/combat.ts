@@ -33,6 +33,7 @@ export function hurt(
   style: "hit" | "ink-hit" | "quiet" = "hit",
   playerWeapon = true,
   criticalChance = 0,
+  ultimate = false,
 ) {
   if (e.hp <= 0 || damage <= 0) return 0;
   const multiplier =
@@ -42,6 +43,7 @@ export function hurt(
   const critical = criticalChance > 0 && g.rng() < criticalChance;
   const dealt = Math.min(e.hp, damage * multiplier * (critical ? criticalMultiplier : 1));
   e.hp -= dealt;
+  if (e.hp <= 0 && ultimate) e.ultimateKill = true;
   if (style !== "quiet") {
     const heavy = playerWeapon && damage >= weaponFeedback.heavyDamage;
     e.flash = heavy ? 0.22 : 0.16;

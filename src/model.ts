@@ -16,7 +16,7 @@ import { CombatFeedback } from "./feedback";
 import { C, clamp, dist } from "./config";
 import { updateBlankPage, type BlankPage } from "./blank-page";
 import { startingBuild } from "./practice";
-import { characters, type CharacterId } from "./character-config";
+import { characters, ultimateCharge, ultimateDropCharge, type CharacterId } from "./character-config";
 import { PlayerAbilities, type Point } from "./player-abilities";
 import { makePlayer, updatePlayer } from "./player";
 import {
@@ -94,6 +94,7 @@ export class Game {
   trailTimer = 0;
   id = 0;
   burstCooldown = 0;
+  ultimateCharge: number = 0;
   bossSpawned = false;
   bossEnteredAt: number | undefined;
   bossDead = false;
@@ -119,6 +120,7 @@ export class Game {
     this.time = 0;
     this.kills = 0;
     this.player = makePlayer(characterId);
+    this.ultimateCharge = this.character.special.type === "ultimate" ? ultimateCharge.initial : 0;
     this.previousPlayer.x = this.previousPlayer.z = 0;
     this.enemyPool.push(...this.enemies);
     this.shotPool.push(...this.shots);
@@ -419,7 +421,7 @@ export class Game {
               : 5,
       );
       if (e.kind === Kind.boss || this.rng() < 0.55)
-        this.drop(e.x + 0.4, e.z, "ember", C.emberGain);
+        this.drop(e.x + 0.4, e.z, "ember", C.emberGain, e.ultimateKill ? 0 : ultimateDropCharge(this.time));
       this.enemyPool.push(e);
       return false;
     });
@@ -439,6 +441,8 @@ export class Game {
         else if (o.kind === "manuscript") this.manuscript = collectedManuscript = true;
         else {
           p.flame = clamp(p.flame + o.value, 0, 100);
+          if (this.character.special.type === "ultimate")
+            this.ultimateCharge = Math.min(ultimateCharge.max, this.ultimateCharge + (o.charge ?? 0));
           collectedEmber = true;
         }
         return false;
@@ -473,9 +477,10 @@ export class Game {
       else this.openFusion();
     }
   }
-  drop(x: number, z: number, kind: Pickup["kind"], value: number) {
+  drop(x: number, z: number, kind: Pickup["kind"], value: number, charge = kind === "ember" ? ultimateDropCharge(this.time) : 0) {
+    const earnsCharge = kind === "ember" && this.character.special.type === "ultimate";
     if (this.pickups.length < C.pickupCap)
-      this.pickups.push({ x, z, kind, value });
+      this.pickups.push(earnsCharge ? { x, z, kind, value, charge } : { x, z, kind, value });
     else if (kind === "manuscript") {
       // Make room at the pickup cap while retaining the loot value.
       const found = new Map<Pickup["kind"], Pickup>();
@@ -484,6 +489,7 @@ export class Game {
         const copy = found.get(pickup.kind);
         if (copy) {
           copy.value += pickup.value;
+          if (copy.kind === "ember") copy.charge = (copy.charge ?? 0) + (pickup.charge ?? 0);
           return true;
         }
         found.set(pickup.kind, pickup);
@@ -501,7 +507,10 @@ export class Game {
             closest = o;
           }
         }
-      if (closest) closest.value += value;
+      if (closest) {
+        closest.value += value;
+        if (earnsCharge) closest.charge = (closest.charge ?? 0) + charge;
+      }
     }
   }
 }

@@ -5,6 +5,12 @@ import type { InkWeaponId } from "./ink-config";
 // Initial character balance. Distances are in arena units and timings in seconds.
 export const playerRadius = 0.32;
 export const dashTuning = { distance: 3, duration: 0.17, cooldown: 1.4, afterimage: 0.28 };
+// Each collected droplet grants charge. Its value tapers as late-game hordes grow.
+export const ultimateHitCueCap = 4;
+export const ultimateCharge = { max: 100, initial: 30, perDrop: 1.24, minimumPerDrop: .46, taperSeconds: 205 };
+export function ultimateDropCharge(time: number) {
+  return Math.max(ultimateCharge.minimumPerDrop, ultimateCharge.perDrop / (1 + time / ultimateCharge.taperSeconds));
+}
 export const specialKey = { code: "Space", label: "Espacio" };
 
 interface CharacterDefinition {
