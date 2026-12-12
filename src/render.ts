@@ -268,7 +268,10 @@ export class View {
     (this.scene.fog as T.FogExp2).density = 0.012 + (1 - p.flame / 100) * 0.009;
     this.character.update(p, time, this.low, this.motion, reveal);
     const casting = this.blankPage.draw(g.blankPage, time, this.low);
-    this.character.showBody(!casting);
+    this.character.showBody(!casting && p.characterId === "peregrino");
+    this.character.illustrated.draw(
+      p, this.motion, time, g.abilities, g.state !== "title", this.low, reveal,
+    );
 
     this.character.updateAura(
       p,

@@ -1,3 +1,5 @@
+import { AtlasCharacter } from "./atlas-character";
+import type { CharacterId } from "./character-config";
 import * as T from "three";
 import frontUrl from "/assets/player/direcciones/walk-front.png?url";
 import sideUrl from "/assets/player/direcciones/walk-side.png?url";
@@ -30,6 +32,7 @@ type Sheet = keyof typeof sheets;
 
 export class Character {
   readonly root = new T.Group();
+  readonly illustrated: AtlasCharacter;
   private readonly material = new T.SpriteMaterial({
     color: 0xffffff,
     toneMapped: false,
@@ -93,6 +96,7 @@ export class Character {
   );
 
   constructor(cameraUpY: number) {
+    this.illustrated = new AtlasCharacter(this.root, Math.sqrt(1 - cameraUpY ** 2));
     this.aura = new PeregrinoAura(cameraUpY);
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.position.y = 0.04;
@@ -164,7 +168,8 @@ export class Character {
     return texture;
   }
 
-  async prepare() {
+  async prepare(id: CharacterId = "peregrino") {
+    if (id !== "peregrino") return this.illustrated.prepare(id);
     await Promise.all((Object.keys(sheets) as Sheet[]).map(async (sheet) => {
       if (this.ready.has(sheet)) return;
       const texture = this.textures[sheet];
@@ -307,6 +312,7 @@ export class Character {
 
   dispose() {
     this.aura.dispose();
+    this.illustrated.dispose();
     for (const texture of Object.values(this.textures)) texture.dispose();
     this.material.dispose();
     this.shadow.geometry.dispose();

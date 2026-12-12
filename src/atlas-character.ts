@@ -1,0 +1,134 @@
+import * as T from "three";
+import { prepareCharacterAtlases } from "./character-atlases";
+import { AtlasAnimation, atlasRatio, type AtlasClip, type AtlasCharacterId } from "./atlas-motion";
+import { dashTuning } from "./character-config";
+import { clamp } from "./config";
+import { PLAYER_VISUAL_HEIGHT } from "./enemy-clips";
+import type { PlayerAbilities, Point } from "./player-abilities";
+import type { Player } from "./player";
+
+const bodySize = PLAYER_VISUAL_HEIGHT * 1.08;
+const material = (color: number) => new T.SpriteMaterial({
+  color, transparent: true, alphaTest: 0.025, depthWrite: false, toneMapped: false, fog: false,
+});
+
+export class AtlasCharacter {
+  private readonly body = new T.Sprite(material(0xffffff));
+  private readonly echo = new T.Sprite(material(0x211923));
+  private readonly atlases = new Map<AtlasCharacterId, Map<AtlasClip, { body: T.Texture; echo?: T.Texture }>>();
+  private animation = new AtlasAnimation("el_borrado");
+  private lastPlayer?: Player;
+  private lastTime = 0;
+  private lastX = 0;
+  private lastZ = 0;
+  private dashId = -1;
+  private displayedClip?: AtlasClip;
+
+  constructor(root: T.Group, private readonly cameraUpY: number) {
+    this.body.visible = this.echo.visible = false;
+    this.body.position.y = this.echo.position.y = 0.025;
+    this.echo.renderOrder = -1;
+    root.add(this.echo, this.body);
+  }
+
+  async prepare(id: AtlasCharacterId) {
+    const images = await prepareCharacterAtlases(id);
+    if (this.atlases.has(id)) return;
+    const sheets = new Map<AtlasClip, { body: T.Texture; echo?: T.Texture }>();
+    for (const [clip, image] of images) {
+      const texture = new T.Texture(image);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.magFilter = texture.minFilter = T.LinearFilter;
+      texture.generateMipmaps = false;
+      texture.needsUpdate = true;
+      const echo = id === "el_borrado" ? texture.clone() : undefined;
+      sheets.set(clip, { body: texture, echo });
+    }
+    this.atlases.set(id, sheets);
+  }
+
+  draw(
+    p: Player,
+    pose: Point,
+    time: number,
+    abilities: PlayerAbilities,
+    visible: boolean,
+    low: boolean,
+    reveal: number,
+  ) {
+    const id = p.characterId;
+    if (id === "peregrino" || !visible) {
+      this.body.visible = this.echo.visible = false;
+      return;
+    }
+    const dx = pose.x - this.lastX;
+    const dz = pose.z - this.lastZ;
+    if (this.lastPlayer !== p || time < this.lastTime) {
+      this.animation = new AtlasAnimation(id);
+      this.dashId = -1;
+      this.displayedClip = undefined;
+    } else if (p.hp <= 0) {
+      this.animation.advance(0, 0, 0);
+    } else if (time > this.lastTime) {
+      this.animation.advance(time - this.lastTime, dx, dz * this.cameraUpY);
+    }
+
+    this.lastPlayer = p;
+    this.lastTime = time;
+    this.lastX = pose.x;
+    this.lastZ = pose.z;
+    const clip = this.animation.clip;
+    const sheets = this.atlases.get(id);
+    const atlas = sheets?.get(clip);
+    if (!atlas) {
+      this.body.visible = this.echo.visible = false;
+      return;
+    }
+    const ratio = atlasRatio(id);
+    const { sourceRect, anchor } = this.animation.frame(low && clip.startsWith("idle"));
+    const image = atlas.body.image as HTMLImageElement;
+    const u = (sourceRect.x * ratio + 0.5) / image.width;
+    const v = 1 - ((sourceRect.y + sourceRect.height) * ratio - 0.5) / image.height;
+    const width = (sourceRect.width * ratio - 1) / image.width;
+    const height = (sourceRect.height * ratio - 1) / image.height;
+    const dash = id === "el_borrado" ? abilities.dash : undefined;
+    if (dash && this.dashId !== dash.id) {
+      const previous = this.body.material.map;
+      const stored = sheets?.get(this.displayedClip ?? clip) ?? atlas;
+      const echo = stored.echo!;
+      echo.offset.copy(previous?.offset ?? stored.body.offset);
+      echo.repeat.copy(previous?.repeat ?? stored.body.repeat);
+      this.echo.material.map = echo;
+      this.echo.center.copy(this.body.center);
+      this.dashId = dash.id;
+    }
+    this.displayedClip = clip;
+    atlas.body.offset.set(u, v);
+    atlas.body.repeat.set(width, height);
+    this.body.material.map = atlas.body;
+    const flicker = !low && p.invincible > 0 && Math.floor(time * 16) % 2;
+    this.body.material.opacity = reveal * (flicker ? 0.58 : 1);
+    this.body.center.set(anchor.x, 1 - anchor.y);
+    this.body.scale.set(bodySize, bodySize, 1);
+    this.body.visible = true;
+
+    const fade = dash ? clamp(1 - (time - dash.started) / dashTuning.afterimage, 0, 1) : 0;
+    this.echo.visible = !!dash && p.hp > 0 && fade > 0;
+    if (dash && this.echo.visible) {
+      this.echo.position.set(dash.origin.x - pose.x, 0.023, dash.origin.z - pose.z);
+      this.echo.scale.set(bodySize * (0.82 + 0.18 * fade), bodySize * (0.72 + 0.28 * fade), 1);
+      this.echo.material.opacity = fade * fade * 0.62;
+    }
+  }
+
+  dispose() {
+    for (const sheets of this.atlases.values()) {
+      for (const atlas of sheets.values()) {
+        atlas.body.dispose();
+        atlas.echo?.dispose();
+      }
+    }
+    this.body.material.dispose();
+    this.echo.material.dispose();
+  }
+}
