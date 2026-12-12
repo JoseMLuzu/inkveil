@@ -1,4 +1,5 @@
 import { specialKey, ultimateCharge, type CharacterId } from "./character-config";
+import type { Point } from "./player-abilities";
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
 import { prepareCardArtwork } from "./card-art";
 import type { mountCharacterPreview } from "./character-preview";
@@ -33,6 +34,7 @@ export class UI {
   onArenaFocus = () => {};
   onQuality = () => {};
   prepareArena = async (_id?: CharacterId) => {};
+  specialAim: () => Point | undefined = () => undefined;
   private hudCharacter?: CharacterId;
   menuPreview?: ReturnType<typeof mountCharacterPreview>;
   navigate = async (change: () => void, options?: InkTransitionOptions) => {
@@ -62,7 +64,7 @@ export class UI {
     });
     root.querySelector("#sound")!.addEventListener("click", () => this.toggleSound());
     root.querySelector("#burst-button")!.addEventListener("click", () => {
-      g.burst();
+      g.burst(this.specialAim());
       this.update();
     });
     root.querySelector("#fusion-button")!.addEventListener("click", () => {

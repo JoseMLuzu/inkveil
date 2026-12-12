@@ -64,6 +64,32 @@ try {
   ui.onQuality = () => view.quality(ui.low);
   ui.onSound = () => sound.toggle();
   ui.onRitualSound = (phase) => sound.fusionRitual(phase);
+  let pointer: { x: number; y: number } | undefined;
+  let pad: Gamepad | undefined;
+  let gamepadIndex: number | undefined;
+  let padSpecial = false;
+  let padDash = false;
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse" && game.state === "playing")
+      pointer = { x: event.clientX, y: event.clientY };
+  });
+  window.addEventListener("gamepadconnected", ({ gamepad }) => {
+    if (gamepad.mapping === "standard" && gamepadIndex === undefined) gamepadIndex = gamepad.index;
+  });
+  window.addEventListener("gamepaddisconnected", ({ gamepad }) => {
+    if (gamepad.index === gamepadIndex) gamepadIndex = undefined;
+  });
+  const stick = (offset: number) => {
+    const x = pad?.axes[offset] ?? 0;
+    const z = pad?.axes[offset + 1] ?? 0;
+    return Math.hypot(x, z) > 0.25 ? { x, z } : undefined;
+  };
+  ui.specialAim = () => {
+    const aim = stick(2);
+    if (aim) return aim;
+    const ground = pointer && view.groundAt(pointer.x, pointer.y);
+    return ground && { x: ground.x - game.player.x, z: ground.z - game.player.z };
+  };
   const input = new Input(
     (key) => {
       if (ink.busy) return;
@@ -81,18 +107,23 @@ try {
         if (game.state === "playing") game.state = "paused";
         else if (game.state === "paused") game.state = "playing";
       }
-      if (key === specialKey.code) game.burst();
-      if (key === "ShiftLeft" || key === "ShiftRight") game.dash(input.axis());
+      if (key === specialKey.code) game.burst(ui.specialAim());
+      if (key === "ShiftLeft" || key === "ShiftRight") game.dash(movement());
       if (key === "F3") ui.debug = !ui.debug;
       if (/^Digit[123]$/.test(key))
         ui.choose(Number(key.slice(-1)) - 1, game.choiceToken);
     },
     () => {
+      pointer = undefined;
       ui.menuPreview?.clearInput();
       if (!intro.active && game.state === "playing") game.state = "paused";
     },
     () => ink.busy || intro.active || game.state === "playing",
   );
+  const movement = () => {
+    const axis = input.axis();
+    return axis.x || axis.z ? axis : (stick(0) ?? axis);
+  };
   ui.onArenaFocus = () => {
     input.keys.clear();
     canvas.focus({ preventScroll: true });
@@ -100,6 +131,7 @@ try {
   ui.onStart = (id = game.player.characterId) => {
     const fromTitle = game.state === "title";
     input.keys.clear();
+    pointer = undefined;
     game.restart(undefined, id);
     ui.update();
     const focus = () => {
@@ -117,15 +149,22 @@ try {
     last = now;
     const opening = intro.active;
     if (opening && !ink.busy && !document.hidden) intro.update(elapsed);
+    pad = gamepadIndex === undefined ? undefined : (navigator.getGamepads()[gamepadIndex] ?? undefined);
+    const specialPressed = !!pad?.buttons[2]?.pressed;
+    const dashPressed = !!pad?.buttons[0]?.pressed;
     if (game.state === "playing" && !opening && !ink.busy) {
+      if (specialPressed && !padSpecial) game.burst(stick(2));
+      if (dashPressed && !padDash) game.dash(movement());
       const steps = clock.advance(elapsed, () =>
-        game.step(C.step, input.axis()),
+        game.step(C.step, movement()),
       );
       canInterpolate ||= steps > 0;
     } else {
       clock.accumulator = 0;
       canInterpolate = false;
     }
+    padSpecial = specialPressed;
+    padDash = dashPressed;
     const choosing = game.state === "cards" || game.state === "fusion";
     // Keep the last arena frame behind the choices and redraw if its canvas was resized.
     if (!choosing || view.needsRedraw) {

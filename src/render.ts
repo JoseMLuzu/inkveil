@@ -60,6 +60,10 @@ export class View {
   tachadura: TachaduraView;
   narrative = new NarrativeView(this.scene);
   specialAccents = new SpecialAccents(this.scene);
+  private readonly aimRay = new T.Raycaster();
+  private readonly aimScreen = new T.Vector2();
+  private readonly ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  private readonly aimPoint = new T.Vector3();
   player: T.Group;
   ambient = new T.HemisphereLight(archivePalette.sky, archivePalette.earth, 2);
   sunlight = new T.DirectionalLight(archivePalette.moon, 1.72);
@@ -257,6 +261,15 @@ export class View {
     const p = this.ritualPoint.set(this.motion.x, .06, this.motion.z).project(this.camera);
     p.set((p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2, 0);
     return p;
+  }
+
+  groundAt(clientX: number, clientY: number) {
+    const bounds = this.renderer.domElement.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return undefined;
+    this.aimScreen.set((clientX - bounds.left) / bounds.width * 2 - 1,
+      1 - (clientY - bounds.top) / bounds.height * 2);
+    this.aimRay.setFromCamera(this.aimScreen, this.camera);
+    return this.aimRay.ray.intersectPlane(this.ground, this.aimPoint) ?? undefined;
   }
 
   draw(g: Game, alpha = 1, reveal = 1, aura = true, ritualFraming = 0) {
