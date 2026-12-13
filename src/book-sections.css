@@ -97,6 +97,20 @@
 }
 .level-row span, .book-stats dd { color: #842d1c; }
 .codex-detail .book-note-line { font-size: .81em; color: #782a1d; font-style: italic; }
+.story-index { grid-template-columns: 1fr; }
+.codex-index .story-index button { overflow: hidden; padding: 0; border: 2px solid #774729; }
+.story-index img { width: 100%; height: 100%; object-fit: cover; }
+.story-index span {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(transparent,#17090bf5);
+  color: #ffedcb;
+  padding: 1.7em 1em .8em;
+  text-shadow: 0 2px 4px black;
+}
+.story-index strong { display: block; font-size: 1.35em; font-style: italic; margin-top: .15em; }
+.codex-index .story-index button[aria-pressed="true"] { outline: 3px solid #902d1d; outline-offset: 1px; }
+.story-index [aria-pressed="false"] img { filter: saturate(.55) brightness(.8); }
 .book-story-art { min-height: 0; flex: 1; width: 100%; object-fit: cover; mask-image: radial-gradient(ellipse,#000 55%,transparent 83%); }
 .book-controls kbd {
   display: inline-block;

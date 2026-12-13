@@ -72,6 +72,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let page: Page = "cover";
   let archiveWeapon: InkWeaponId = pilgrimStarter;
   let weaponLevel = 1;
+  let storyId: ScenarioId = "archivo_olvidado";
   let archiveTab: ArchiveTab = "enemies";
   let optionsTab: OptionsTab = "sound";
   let enemyIndex = 0;
@@ -107,7 +108,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       weapons: `<div class="book-bestiary" aria-label="Armas">${inkWeaponIds.map(id =>
         `<button type="button" class="book-control" data-weapon="${id}" aria-pressed="${id === archiveWeapon}">${weaponArtwork(id)}<span>${weapons[id].name}</span></button>`
       ).join("")}</div>`,
-      story: '<p>Capítulo I · El Archivo Olvidado</p>',
+      story: `<div class="story-index">${Object.values(chapters).map(item =>
+        `<button class="book-control" data-story="${item.id}" aria-pressed="${item.id === storyId}"><img src="${item.art}" alt=""><span>${item.chapter}<strong>${item.name}</strong></span></button>`
+      ).join("")}</div>`,
       fusions: `<div class="book-recipe-list" aria-label="Recetas de fusión">${fusionIds.map((id) =>
         `<button type="button" class="book-control" data-recipe="${id}" aria-pressed="${recipeId === id}">${fusionPortrait(id)}<span>${fusionRecipes[id].name}</span></button>`,
       ).join("")}</div>`,
@@ -126,8 +129,12 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
           `<span>${weaponArtwork(id, fusionLevel)}<span>${weapons[id].name}<small>Nivel ${fusionLevel}</small></span></span>`,
         ).join("")}</div>
         <p class="book-note-line">Requiere el Manuscrito de fusión que deja un Recorte.</p>`,
-      story: `<h2>El Archivo Olvidado</h2><img class="book-story-art" src="${chapterArt}" alt="">
-        <p>En un archivo que se deshace en tinta, el Peregrino aguanta hasta el amanecer. Los fragmentos de relato permiten mejorar sus armas y las brasas alimentan su reserva de tinta.</p>`,
+      story: `<h2>${chapters[storyId].name}</h2>
+        <img class="book-story-art" src="${storyId === "archivo_olvidado" ? chapterArt : chapters[storyId].art}" alt="">
+        <p>${storyId === "archivo_olvidado"
+          ? "En un archivo que se deshace en tinta, el Peregrino aguanta hasta el amanecer. Los fragmentos de relato permiten mejorar sus armas y las brasas alimentan su reserva de tinta."
+          : "Entre las ramas de tinta se abre un camino hacia el loto de papel. Rodea el estanque para separar a la horda y escapa por los senderos laterales."}</p>
+        <button class="selector-primary" data-read-chapter>Jugar este capítulo →</button>`,
     };
     return spread(`<nav class="book-tabs" aria-label="Secciones del archivo">${tabs(archiveTabs, "archive", tab)}</nav>
       ${lists[tab]}`, entries[tab]);
@@ -282,6 +289,13 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     } else if (b.dataset.level) {
       weaponLevel = Number(b.dataset.level);
       refreshDetail(`[data-level="${weaponLevel}"]`);
+    } else if (b.dataset.story && Object.hasOwn(chapters, b.dataset.story)) {
+      storyId = b.dataset.story as ScenarioId;
+      refreshDetail(`[data-story="${storyId}"]`);
+    } else if (b.hasAttribute("data-read-chapter")) {
+      scenarioId = storyId;
+      if (inspected.status !== "playable") inspected = heroes[0];
+      go("choose-character");
     } else if (b.dataset.enemy !== undefined) {
       enemyIndex = Number(b.dataset.enemy);
       refreshDetail(`[data-enemy="${enemyIndex}"]`);
