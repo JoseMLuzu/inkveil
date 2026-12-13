@@ -64,6 +64,16 @@ try {
   ui.low = view.low;
   view.quality(ui.low);
   ui.onQuality = () => view.quality(ui.low);
+  let nextMenuTick = 0;
+  ui.onMenuCue = (confirm) => {
+    const now = performance.now();
+    if (!sound.enabled || (!confirm && now < nextMenuTick)) return;
+    nextMenuTick = now + 85;
+    if (confirm) {
+      sound.tone(210, .14, .035, "triangle", .43);
+      sound.tone(840, .12, .016, "sine", .81);
+    } else sound.tone(560, .055, .018, "triangle", .67);
+  };
   ui.onSound = () => sound.toggle();
   ui.onRitualSound = (phase) => sound.fusionRitual(phase);
   let pointer: { x: number; y: number } | undefined;

@@ -249,10 +249,20 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     home.style.setProperty("--pan-x", (event.clientX / innerWidth - .5) * 18 + "px");
     home.style.setProperty("--pan-y", (event.clientY / innerHeight - .5) * 10 + "px");
   });
+  content.addEventListener("pointerover", event => {
+    if (changing || !(event.target instanceof Element)) return;
+    const button = event.target.closest("button:enabled");
+    if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) ui.onMenuCue(false);
+  });
+  content.addEventListener("focusin", event => {
+    if (!changing && event.target instanceof HTMLButtonElement && event.target.matches(":focus-visible"))
+      ui.onMenuCue(false);
+  });
   content.addEventListener("click", (event) => {
     if (changing || !(event.target instanceof Element)) return;
     const b = event.target.closest<HTMLButtonElement>("button");
     if (!b) return;
+    if (!b.dataset.setting) ui.onMenuCue(true);
     if (b.dataset.cycle) cycleHero(Number(b.dataset.cycle));
     else if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
     else if (b.dataset.archive && Object.hasOwn(archiveTabs, b.dataset.archive))
@@ -322,6 +332,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       if (page === "cover" && (horizontal || vertical)) {
         event.preventDefault();
         if (horizontal) {
+          ui.onMenuCue(false);
           cycleHero(horizontal);
         } else {
           const actions = Array.from(content.querySelectorAll<HTMLButtonElement>(".title-action"));

@@ -29,6 +29,7 @@ export class UI {
   private loadoutSignature = "";
   private passiveLevels: Game["build"]["passives"] = {};
   private ritual?: FusionRitual;
+  onMenuCue = (_confirm: boolean) => {};
   onSound = () => {};
   onRitualSound = (_phase: RitualSound) => {};
   onArenaFocus = () => {};
