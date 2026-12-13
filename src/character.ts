@@ -1,10 +1,7 @@
 import { AtlasCharacter } from "./atlas-character";
 import type { CharacterId } from "./character-config";
 import * as T from "three";
-import frontUrl from "/assets/player/direcciones/walk-front.png?url";
-import sideUrl from "/assets/player/direcciones/walk-side.png?url";
-import backUrl from "/assets/player/direcciones/walk-back.png?url";
-import idleUrl from "/assets/player/direcciones/idle-poses.png?url";
+import { pilgrimSheets as sheets } from "./pilgrim-sheets";
 import { preloadImage } from "./image-preload";
 import { C, clamp } from "./config";
 import { PeregrinoAura } from "./peregrino-aura";
@@ -27,7 +24,6 @@ import { PLAYER_VISUAL_HEIGHT as SPRITE_HEIGHT } from "./enemy-clips";
 
 const silhouette = { width: 1.03, height: 0.9 };
 
-const sheets = { front: frontUrl, side: sideUrl, back: backUrl, idle: idleUrl };
 type Sheet = keyof typeof sheets;
 
 export class Character {
