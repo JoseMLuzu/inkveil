@@ -7,6 +7,8 @@ import {
   archiveBrush,
   archiveLift,
   archiveSites,
+  archiveSketches,
+  mothPose,
   memoryVisibility,
 } from "../src/archive-stage";
 import {
@@ -75,4 +77,20 @@ test("Relief keeps the center flat and raises the three illustrated landmarks", 
   const edge = 12 * 73 + 9;
   assert.ok(normal.getY(edge) > 0.8 && normal.getY(edge) < 0.999);
   relief.dispose();
+});
+
+test("The hidden sketches are reachable, and their moths only take flight nearby", () => {
+  for (const site of archiveSketches) {
+    assert.ok(clearOfStacks(site.x, site.z, 1));
+    assert.equal(memoryVisibility(0, 0, site), 0);
+    const near = memoryVisibility(site.x, site.z, site);
+    for (let i = 0; i < 3; i++) {
+      const rest = mothPose(4, 0, i);
+      const flight = mothPose(4, near, i);
+      assert.ok(flight.height > rest.height + .8);
+      assert.ok(Math.hypot(flight.x, flight.z) > Math.hypot(rest.x, rest.z));
+      assert.deepEqual(mothPose(4, near, i), flight);
+      assert.equal(mothPose(14, 0, i).height, rest.height);
+    }
+  }
 });

@@ -1,3 +1,4 @@
+import { archiveEngraving } from "./archive-engraving";
 import * as T from "three";
 import { archivePageDepth, archivePageWidth } from "./archive-layout";
 
@@ -55,6 +56,8 @@ export function parchmentMaterial(paper: T.Texture) {
   return new T.ShaderMaterial({
     depthWrite: false,
     uniforms: {
+      engraving: { value: archiveEngraving() },
+      reader: { value: new T.Vector2() },
       inkPaper: { value: paper },
       tint: { value: new T.Color(0xe3ddd8) },
       time: { value: 0 },
@@ -73,6 +76,8 @@ export function parchmentMaterial(paper: T.Texture) {
     `,
     fragmentShader: `
       uniform sampler2D inkPaper;
+      uniform sampler2D engraving;
+      uniform vec2 reader;
       uniform vec3 tint;
       uniform float time;
       uniform float dawn;
@@ -88,6 +93,21 @@ export function parchmentMaterial(paper: T.Texture) {
         float slope = dot(normal, key) - key.y;
         float folds = 1.0 + clamp(slope * 0.42, -0.22, 0.22);
         base *= folds;
+
+        vec4 marks = texture2D(engraving, pageUV);
+        vec2 world = (pageUV - .5) * vec2(${archivePageWidth}, -${archivePageDepth});
+        float proximity = 1. - smoothstep(1.8, 6., length(world - reader));
+        float wear = smoothstep(.19,.54,base.r);
+        base = mix(base, marks.rgb, marks.a * (.55 + proximity * .35) * wear);
+
+        // Raking daylight falls through tall mullions. Keep it on the paper.
+        float breeze = sin(time * .23) * quality;
+        float pane = world.x + world.y * .61 + breeze * .54 + dawn * 4.;
+        float beam = smoothstep(.14,.86,cos(pane * .54 + .38));
+        float bars = smoothstep(.68,1.,cos(pane * 2.17 - 1.34));
+        float clouds = .5 + .5 * sin(world.y * .37 - world.x * .22 + breeze);
+        float skylight = beam * (1. - bars * .66) * (.43 + .57 * clouds);
+        base *= mix(vec3(.84,.86,.92),vec3(1.28,1.22,1.10),skylight + .14 * dawn);
 
         // Animate the sheen within the dark silhouette of the spill.
         vec2 spill = (pageUV - vec2(0.813, 0.151)) / vec2(0.148, 0.115);

@@ -21,6 +21,7 @@ import {
   archiveBrush,
   archiveLift,
   archiveSites,
+  archiveSketches,
   memoryVisibility,
 } from "./archive-stage";
 
@@ -61,6 +62,8 @@ function letters(text: string, width: number, size: number) {
   ctx.fillText(text, width / 2, 48);
   return archiveTexture(ctx);
 }
+
+const memories = [...archiveSites, ...archiveSketches];
 
 const passUV = `
   varying vec2 pageUv;
@@ -154,7 +157,7 @@ export class ArchiveView {
     `,
   });
   private readonly stroke: T.Mesh;
-  private readonly memories = archiveSites.map((site) => {
+  private readonly memories = memories.map((site) => {
     const material = new T.MeshBasicMaterial({
       map: letters(site.text, 640, 42),
       transparent: true,
@@ -164,7 +167,8 @@ export class ArchiveView {
       polygonOffsetFactor: -1,
     });
     const mesh = stagePlane(this.root, material, 6.3, 0.95, 0.06);
-    mesh.position.set(site.x, 0.06, site.z);
+    mesh.renderOrder = -3;
+    mesh.position.set(site.x, 0.06, site.z + ("tilt" in site ? 2.3 : 0));
     return mesh;
   });
   private readonly glyphs: T.Sprite[] = [];
@@ -249,6 +253,7 @@ export class ArchiveView {
     light.tint.value.copy(this.paperNight).lerp(this.paperDawn, dawn);
     light.dawn.value = dawn;
     light.time.value = time;
+    light.reader.value.set(x, z);
     light.quality.value = low ? 0 : 1;
     this.edge.visible = age > 0;
     this.edge.uniforms.age.value = age;
@@ -257,9 +262,9 @@ export class ArchiveView {
     this.stroke.visible = brush.reveal > 0 && brush.opacity > 0;
     this.bossMaterial.uniforms.reveal.value = brush.reveal;
     this.bossMaterial.uniforms.fade.value = brush.opacity;
-    for (const [i, site] of archiveSites.entries()) {
+    for (const [i, site] of memories.entries()) {
       const label = this.memories[i];
-      const blink = 0.72 + 0.19 * Math.sin(time * 1.45 + i * 2.6);
+      const blink = low ? .8 : .79 + .13 * Math.sin(time * 1.45 + i * 2.6);
       label.material.opacity =
         memoryVisibility(x, z, site) * blink * (1 - 0.45 * lift);
       label.visible = label.material.opacity > 0.01;
@@ -312,7 +317,7 @@ export class ArchiveView {
   dispose() {
     const materials = new Set<T.Material>();
     const geometries = new Set<T.BufferGeometry>();
-    const textures = new Set<T.Texture>([this.paper, this.brushTexture]);
+    const textures = new Set<T.Texture>([this.paper, this.brushTexture, this.parchment.uniforms.engraving.value]);
     this.root.traverse((object) => {
       if (object instanceof T.Sprite) materials.add(object.material);
       if (!(object instanceof T.Mesh)) return;
