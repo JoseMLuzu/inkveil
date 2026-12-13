@@ -10,7 +10,7 @@ const rng = () => {
 const g = new Game(rng);
 const character = process.argv.includes("--la-cronista") ? "la_cronista"
   : process.argv.includes("--el-borrado") ? "el_borrado" : "peregrino";
-g.restart(undefined, character);
+g.restart(undefined, character, process.argv.includes("--garden") ? "jardin_de_tinta" : "archivo_olvidado");
 let maxEnemies = 0,
   maxShots = 0,
   maxPickups = 0,
@@ -94,6 +94,7 @@ console.log(
     {
       purpose: "SIMULATION ONLY — forced invulnerability",
       character,
+      scenario: g.scenarioId,
       state: g.state,
       time: g.time,
       kills: g.kills,
