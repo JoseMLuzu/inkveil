@@ -11,7 +11,8 @@ import {
   bossStroke,
   crossedInk,
 } from "./archive-paper";
-import { archivePageWidth } from "./archive-layout";
+import { GardenView } from "./garden-view";
+import { archivePageWidth, type ScenarioId } from "./archive-layout";
 import {
   makeArchiveRelief,
   parchmentMaterial,
@@ -77,9 +78,11 @@ const passUV = `
 export class ArchiveView {
   private readonly stage = new T.Group();
   private readonly root = new T.Group();
+  private readonly garden = new GardenView();
   private readonly paper = new T.Texture();
   private readonly desk = new T.Texture();
-  async prepare() {
+  async prepare(scenario: ScenarioId = "archivo_olvidado") {
+    if (scenario === "jardin_de_tinta") await this.garden.prepare();
     if (this.paper.image) return;
     const [paper, desk] = await Promise.all([preloadImage(illustration), preloadImage(deskArt)]);
     this.desk.image = desk;
@@ -185,7 +188,7 @@ export class ArchiveView {
     const binding = new T.Mesh(new T.PlaneGeometry(), bindingMaterial(this.desk, this.paper));
     binding.frustumCulled = false;
     binding.renderOrder = -11;
-    this.stage.add(binding, this.root);
+    this.stage.add(binding, this.root, this.garden.root);
     const paper = new T.Mesh(this.surface, this.parchment);
     const border = new T.Mesh(this.surface, this.edge);
     const scratches = new T.Mesh(this.surface, this.ink);
@@ -246,6 +249,7 @@ export class ArchiveView {
     { x, z }: { x: number; z: number },
     bossEnteredAt: number | undefined,
     low: boolean,
+    scenario: ScenarioId,
   ) {
     const age = archiveAge(time);
     const lift = archiveLift(time);
@@ -264,6 +268,12 @@ export class ArchiveView {
     this.stroke.visible = brush.reveal > 0 && brush.opacity > 0;
     this.bossMaterial.uniforms.reveal.value = brush.reveal;
     this.bossMaterial.uniforms.fade.value = brush.opacity;
+    this.root.visible = scenario === "archivo_olvidado";
+    this.garden.root.visible = !this.root.visible;
+    if (this.garden.root.visible) {
+      this.garden.draw(time, x, z, low, age, dawn);
+      return;
+    }
     for (const [i, site] of memories.entries()) {
       const label = this.memories[i];
       const blink = low ? .8 : .79 + .13 * Math.sin(time * 1.45 + i * 2.6);
@@ -319,7 +329,7 @@ export class ArchiveView {
   dispose() {
     const materials = new Set<T.Material>();
     const geometries = new Set<T.BufferGeometry>();
-    const textures = new Set<T.Texture>([this.desk, this.paper, this.brushTexture, this.parchment.uniforms.engraving.value]);
+    const textures = new Set<T.Texture>([this.garden.texture, this.desk, this.paper, this.brushTexture, this.parchment.uniforms.engraving.value]);
     this.stage.traverse((object) => {
       if (object instanceof T.Sprite) materials.add(object.material);
       if (!(object instanceof T.Mesh)) return;

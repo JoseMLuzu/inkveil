@@ -276,6 +276,12 @@ export class View {
   draw(g: Game, alpha = 1, reveal = 1, aura = true, ritualFraming = 0) {
     const p = g.player,
       t = g.time;
+    const garden = g.scenarioId === "jardin_de_tinta";
+    const zoom = garden ? .86 : 1;
+    if (this.camera.zoom !== zoom) {
+      this.camera.zoom = zoom;
+      this.camera.updateProjectionMatrix();
+    }
     const blend = sampleRenderMotion(g, alpha, this.motion);
     const { x, z, time } = this.motion;
     const dawnAmount = clamp((t - 440) / 40, 0, 1);
@@ -342,25 +348,30 @@ export class View {
     const offsetZ = Math.cos(time * 67) * shake;
     const limitX = Math.max(
       0,
-      archivePageWidth / 2 + archiveFringe - this.camera.right,
+      archivePageWidth / 2 + archiveFringe - this.camera.right / zoom,
     );
     const limitZ = Math.max(
       0,
       archivePageDepth / 2 +
         archiveFringe -
-        this.camera.top / groundForeshortening,
+        this.camera.top / (groundForeshortening * zoom),
     );
+    // Leave space for the hat below the timer and the feet above the action bar.
+    const halfDepth = this.camera.top / (groundForeshortening * zoom);
+    const shortScreen = clamp((660 - innerHeight) / 210, 0, 1);
+    const north = Math.max(limitZ, C.arena - 1 - halfDepth * (.36 - .21 * shortScreen));
+    const south = Math.max(limitZ, C.arena - 1 - halfDepth * (.49 - .26 * shortScreen));
     const framing = ritualFraming * ritualFraming * (3 - 2 * ritualFraming);
     this.follow.sample(p, this.motion, reducedSpecials);
     const focusX = T.MathUtils.lerp(clamp(this.follow.x, -limitX, limitX), x, framing) + offsetX * (1 - framing);
     const ritualZ = z - this.camera.top * .28 / groundForeshortening;
-    const focusZ = T.MathUtils.lerp(clamp(this.follow.z, -limitZ, limitZ), ritualZ, framing) + offsetZ * (1 - framing);
+    const focusZ = T.MathUtils.lerp(clamp(this.follow.z - (garden ? 2.35 : 0), -north, south), ritualZ, framing) + offsetZ * (1 - framing);
     this.camera.position.set(focusX, cameraHeight, focusZ + cameraDepth);
     this.camera.lookAt(focusX, 0, focusZ);
     this.camera.updateMatrixWorld();
     this.fusions.draw(g, this.camera, this.motion, this.low);
     this.advancedEffects.draw(g, this.motion, this.low, this.fusions.heldPositions);
-    this.archive.draw(time, this.motion, g.bossEnteredAt, reducedSpecials);
+    this.archive.draw(time, this.motion, g.bossEnteredAt, reducedSpecials, g.scenarioId);
     this.enemyView.begin(this.camera);
     const counts = [0, 0, 0, 0, 0];
     let eye = 0,
