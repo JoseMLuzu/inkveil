@@ -1,9 +1,10 @@
 import * as T from "three";
+import type { CutSegment } from "./player-abilities";
 import { clamp } from "./config";
 
-const ink = "#201721";
-const ivory = "#f2dfb5";
-const wine = "#633443";
+const ink = "#1b1514";
+const ivory = "#e1cbb1";
+const wine = "#512b28";
 
 function texture(ctx: CanvasRenderingContext2D) {
   const result = new T.CanvasTexture(ctx.canvas);
@@ -148,6 +149,7 @@ export class UltimateSplash {
   }
 
   constructor(scene: T.Scene) {
+    this.drops.renderOrder = this.paper.renderOrder = .28;
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.renderOrder = -1;
     this.ground.visible = this.crest.visible = false;
@@ -190,7 +192,8 @@ export class UltimateSplash {
     }
   }
 
-  impact(x: number, z: number, age: number, scale: number, reduced: boolean, parchment: boolean) {
+  impact(x: number, z: number, age: number, scale: number, reduced: boolean, cuts?: readonly CutSegment[]) {
+    const parchment = !cuts;
     const progress = clamp(age / .64, 0, 1);
     const bloom = Math.min(1, .37 + age * 9);
     this.ground.visible = progress < 1;
@@ -198,21 +201,26 @@ export class UltimateSplash {
     this.ground.scale.setScalar(scale * bloom);
     this.ground.rotation.z = parchment ? .4 : 0;
     this.ground.material.opacity = (reduced ? .62 : .93) * (1 - progress ** 1.65);
-    if (age < .24) {
+    if (age < .24 && !parchment) {
       const crestAge = age / .24;
       this.crest.visible = true;
       this.crest.position.set(x, .38 + crestAge * 1.18, z);
       this.crest.scale.set(scale * (.31 + crestAge * .29), scale * (.22 + crestAge * .31), 1);
-      this.crest.material.rotation = parchment ? -.2 : .12;
+      this.crest.material.rotation = .12;
       this.crest.material.opacity = (reduced ? .28 : .62) * (1 - crestAge ** 1.6);
     }
     for (let i = 0; i < (reduced ? 8 : 30); i++) {
       const angle = i * 2.39996;
       const throwDistance = scale * (.22 + noise(i + 25) * .49) * (1 - (1 - progress) ** 2);
-      const height = Math.max(.036, Math.sin(Math.PI * progress ** .68) * (.42 + noise(i + 4) * 1.65));
-      const width = (.27 + noise(i + 14) * .47) * (1 - progress * .8);
+      const height = Math.max(.036, Math.sin(Math.PI * progress ** .68) * (.42 + noise(i + 4) * (parchment && !reduced ? 4.1 : 1.65)));
+      const width = (.31 + noise(i + 14) * .56) * (1 - progress * .8);
+      const cut = cuts?.[i % cuts.length];
+      if (cut && cut.distance < .03) continue;
+      const along = noise(i + 27);
+      const fromX = cut ? cut.origin.x + cut.direction.x * cut.distance * along : x;
+      const fromZ = cut ? cut.origin.z + cut.direction.z * cut.distance * along : z;
       this.particle(parchment && i % 3 === 0 ? this.paper : this.drops,
-        x + Math.cos(angle) * throwDistance, height, z + Math.sin(angle) * throwDistance,
+        fromX + Math.cos(angle) * throwDistance, height, fromZ + Math.sin(angle) * throwDistance,
         width, angle + progress * (parchment ? 3.8 : -.9));
     }
   }
@@ -243,4 +251,54 @@ export class UltimateSplash {
     this.drops.dispose();
     this.paper.dispose();
   }
+}
+
+// A worn printer's mark, built once. Each petal is a split pen nib.
+export function imprintArt() {
+  const ctx = canvas(384, 384);
+  ctx.translate(192, 192);
+  const red = "#792f26";
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const radius = [173, 164, 125][i];
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.lineWidth = [5, 10, 4][i];
+    ctx.strokeStyle = red;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.fillStyle = red;
+    ctx.beginPath();
+    ctx.moveTo(0, -156);
+    ctx.lineTo(7, -143);
+    ctx.lineTo(0, -131);
+    ctx.lineTo(-7, -143);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 143, .09, .43);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    if (i % 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(0, -118);
+    ctx.bezierCurveTo(13, -88, 70, -78, 0, -37);
+    ctx.bezierCurveTo(-70, -78, -13, -88, 0, -118);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.moveTo(0, -115);
+    ctx.lineTo(0, -74);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -74, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 4200; i++) {
+    ctx.fillRect(noise(i) * 380 - 190, noise(i + 8723) * 380 - 190, noise(i + 55) * 5, 2);
+  }
+  return texture(ctx);
 }

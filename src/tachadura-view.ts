@@ -50,7 +50,7 @@ export class TachaduraView {
       this.splash.anticipation(x, z, charge);
     } else if (sample.burst >= 0 && sample.fade > 0 && cast.segments.some((segment) => segment.distance > 0)) {
       const turn = cast.segments[1].end;
-      this.splash.impact(turn.x, turn.z, sample.burst, cast.width * 5.3, reduced, false);
+      this.splash.impact(turn.x, turn.z, sample.burst, cast.width * 5.3, reduced, cast.segments);
       if (!reduced) {
         for (const [index, segment] of cast.segments.entries()) {
           if (segment.distance > .03)
