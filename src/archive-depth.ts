@@ -2,8 +2,6 @@ import { archiveEngraving } from "./archive-engraving";
 import * as T from "three";
 import { archivePageDepth, archivePageWidth } from "./archive-layout";
 
-export const archiveVoid = 0x262024;
-
 const relief = [
   // Centers and bounds in illustration coordinates, from the edge toward open ground.
   { u: 0.14, v: 0.165, width: 0.17, depth: 0.16, height: 1.48 },
@@ -54,6 +52,10 @@ export function makeArchiveRelief() {
 
 export function parchmentMaterial(paper: T.Texture) {
   return new T.ShaderMaterial({
+    // Composite the illustrated leaf onto the binding before drawing actors.
+    blending: T.CustomBlending,
+    blendSrc: T.SrcAlphaFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
     depthWrite: false,
     uniforms: {
       engraving: { value: archiveEngraving() },
@@ -63,7 +65,6 @@ export function parchmentMaterial(paper: T.Texture) {
       time: { value: 0 },
       dawn: { value: 0 },
       quality: { value: 1 },
-      voidTint: { value: new T.Color(archiveVoid) },
     },
     vertexShader: `
       varying vec2 pageUV;
@@ -82,12 +83,12 @@ export function parchmentMaterial(paper: T.Texture) {
       uniform float time;
       uniform float dawn;
       uniform float quality;
-      uniform vec3 voidTint;
       varying vec2 pageUV;
       varying vec3 reliefNormal;
 
       void main() {
-        vec3 base = texture2D(inkPaper, pageUV).rgb * tint;
+        vec3 painted = texture2D(inkPaper, pageUV).rgb;
+        vec3 base = painted * tint;
         vec3 normal = normalize(reliefNormal);
         vec3 key = normalize(mix(vec3(-0.62, 0.56, 0.56), vec3(0.48, 0.6, -0.60), dawn));
         float slope = dot(normal, key) - key.y;
@@ -118,12 +119,19 @@ export function parchmentMaterial(paper: T.Texture) {
         float sheen = smoothstep(0.83, 0.99, wave) * mask * quality * broken;
         base += vec3(0.054, 0.034, 0.037) * sheen;
 
-        vec2 border = min(pageUV, 1.0 - pageUV);
-        float along = border.x < border.y ? pageUV.y : pageUV.x;
-        float fray = 0.026 + sin(along * 49.0) * 0.005 + sin(along * 121.0) * 0.003;
-        float paperEdge = smoothstep(0.0, fray, min(border.x, border.y));
-        base = mix(voidTint, base, paperEdge);
-        gl_FragColor = vec4(base, 1.0);
+        // Let the lower leaves show through the torn corners. Keep dark
+        // pigments on the book, seal and bottle intact.
+        vec2 edges = min(pageUV, 1. - pageUV) * vec2(${archivePageWidth}, ${archivePageDepth});
+        float margin = min(edges.x, edges.y);
+        float axis = world.x + world.y;
+        float fray = .27 + .11 * sin(axis * 2.3) + .065 * sin(axis * 11.) + .05 * sin(axis * 32.);
+        if (margin < fray) discard;
+        float corner = 1. - smoothstep(.17,.28, length(pageUV));
+        float exposed = max(corner, 1. - smoothstep(.91, 2.81, margin));
+        float pigment = smoothstep(.009,.079,painted.r);
+        float coverage = 1. - exposed * (1. - pigment) * .89;
+        base *= .53 + .47 * smoothstep(fray,fray + .08,margin);
+        gl_FragColor = vec4(base, coverage);
         #include <colorspace_fragment>
       }
     `,

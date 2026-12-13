@@ -1,6 +1,8 @@
 import * as T from "three";
 import { C, clamp } from "./config";
 import { preloadImage } from "./image-preload";
+import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
+import { bindingMaterial } from "./archive-binding";
 import illustration from "/assets/arena/archivo-olvidado-ilustrado.jpg?url";
 import {
   archiveCanvas,
@@ -11,7 +13,6 @@ import {
 } from "./archive-paper";
 import { archivePageWidth } from "./archive-layout";
 import {
-  archiveVoid,
   makeArchiveRelief,
   parchmentMaterial,
 } from "./archive-depth";
@@ -74,11 +75,16 @@ const passUV = `
 `;
 
 export class ArchiveView {
+  private readonly stage = new T.Group();
   private readonly root = new T.Group();
   private readonly paper = new T.Texture();
+  private readonly desk = new T.Texture();
   async prepare() {
     if (this.paper.image) return;
-    this.paper.image = await preloadImage(illustration);
+    const [paper, desk] = await Promise.all([preloadImage(illustration), preloadImage(deskArt)]);
+    this.desk.image = desk;
+    this.desk.needsUpdate = true;
+    this.paper.image = paper;
     this.paper.needsUpdate = true;
   }
   private readonly parchment = parchmentMaterial(this.paper);
@@ -123,7 +129,7 @@ export class ArchiveView {
         float broken = sin(axis * 73.0) * 0.008 + sin(axis * 213.0) * 0.003;
         float reach = 0.04 + broken + age * (0.045 + 0.028 * sin(axis * 29.0 + 0.7));
         float wash = (1.0 - smoothstep(reach - 0.024, reach + 0.035, distance));
-        float alpha = wash * age * 0.68;
+        float alpha = wash * age * 0.46 * smoothstep(0., .035, distance);
         gl_FragColor = vec4(0.029, 0.019, 0.032, alpha);
         #include <colorspace_fragment>
       }
@@ -176,18 +182,14 @@ export class ArchiveView {
   constructor(scene: T.Scene) {
     this.paper.colorSpace = T.SRGBColorSpace;
     this.paper.anisotropy = 8;
-    const abyss = stagePlane(
-      this.root,
-      new T.MeshBasicMaterial({ color: archiveVoid, fog: false }),
-      145,
-      145,
-      -0.025,
-    );
+    const binding = new T.Mesh(new T.PlaneGeometry(), bindingMaterial(this.desk, this.paper));
+    binding.frustumCulled = false;
+    binding.renderOrder = -11;
+    this.stage.add(binding, this.root);
     const paper = new T.Mesh(this.surface, this.parchment);
     const border = new T.Mesh(this.surface, this.edge);
     const scratches = new T.Mesh(this.surface, this.ink);
     paper.position.y = 0.01;
-    abyss.renderOrder = -11;
     // The relief is part of the illustration. Targets remain visible above it.
     paper.renderOrder = -10;
     border.renderOrder = -4;
@@ -196,7 +198,7 @@ export class ArchiveView {
     scratches.position.y = 0.024;
     this.root.add(paper, border, scratches);
     this.stroke = stagePlane(
-      this.root,
+      this.stage,
       this.bossMaterial,
       archivePageWidth - 1,
       5.6,
@@ -217,7 +219,7 @@ export class ArchiveView {
         this.root.add(sprite);
       }
     }
-    scene.add(this.root);
+    scene.add(this.stage);
   }
 
   private particles(geometry: T.BufferGeometry, color: number) {
@@ -317,8 +319,8 @@ export class ArchiveView {
   dispose() {
     const materials = new Set<T.Material>();
     const geometries = new Set<T.BufferGeometry>();
-    const textures = new Set<T.Texture>([this.paper, this.brushTexture, this.parchment.uniforms.engraving.value]);
-    this.root.traverse((object) => {
+    const textures = new Set<T.Texture>([this.desk, this.paper, this.brushTexture, this.parchment.uniforms.engraving.value]);
+    this.stage.traverse((object) => {
       if (object instanceof T.Sprite) materials.add(object.material);
       if (!(object instanceof T.Mesh)) return;
       geometries.add(object.geometry);
@@ -337,6 +339,6 @@ export class ArchiveView {
       material.dispose();
     }
     for (const texture of textures) texture.dispose();
-    this.root.removeFromParent();
+    this.stage.removeFromParent();
   }
 }
