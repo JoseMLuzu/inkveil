@@ -27,6 +27,8 @@ export function spawnEnemy(g: Game, kind: number) {
   const e = g.enemyPool.pop() ?? ({} as Enemy);
   Object.assign(e, {
     id: ++g.id,
+    previousX: x,
+    previousZ: z,
     x,
     z,
     hp,
@@ -82,6 +84,8 @@ export function updateEnemies(
   const field = narrativeDuring(g.abilities.narrativeField, g.time - dt, dt);
   for (const e of g.enemies) {
     if (e.hp <= 0) continue;
+    e.previousX = e.x;
+    e.previousZ = e.z;
     e.timer -= dt;
     e.contact = Math.max(0, e.contact - dt);
     e.flash = Math.max(0, e.flash - dt);

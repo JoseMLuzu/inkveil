@@ -20,10 +20,14 @@ export interface InkHazard {
   fromZ: number;
   lands: number;
 }
-export interface Enemy {
-  id: number;
+export interface MovingPoint {
   x: number;
   z: number;
+  previousX?: number;
+  previousZ?: number;
+}
+export interface Enemy extends MovingPoint {
+  id: number;
   hp: number;
   maxHp: number;
   speed: number;
@@ -43,9 +47,7 @@ export interface Enemy {
   ultimateKill?: boolean;
   slowImmune?: boolean;
 }
-export interface Shot {
-  x: number;
-  z: number;
+export interface Shot extends MovingPoint {
   vx: number;
   vz: number;
   life: number;
@@ -59,9 +61,7 @@ export interface Shot {
   age?: number;
   style?: "errata" | "ember-chain";
 }
-export interface Pickup {
-  x: number;
-  z: number;
+export interface Pickup extends MovingPoint {
   kind: "xp" | "ember" | "manuscript";
   value: number;
   charge?: number;

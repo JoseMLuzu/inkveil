@@ -82,8 +82,8 @@ export function shoot(
     hits: [],
     bounces: 0,
   };
-  s.x = x;
-  s.z = z;
+  s.previousX = s.x = x;
+  s.previousZ = s.z = z;
   s.vx = dx;
   s.vz = dz;
   s.life =
@@ -259,8 +259,8 @@ export function updateShots(
   const protectedFraction = dt > 0 ? clamp(g.abilities.protectionRemaining(g.time - dt) / dt, 0, 1) : 0;
   const vulnerableFrom = protectedFraction > 0 ? g.player : previousPlayer;
   for (const s of g.shots) {
-    const startX = s.x;
-    const startZ = s.z;
+    const startX = s.previousX = s.x;
+    const startZ = s.previousZ = s.z;
     s.life -= dt;
     s.age = (s.age ?? 0) + dt;
     s.x += s.vx * dt;

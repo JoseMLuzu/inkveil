@@ -449,6 +449,8 @@ export class Game {
     let collectedManuscript = false;
     const pickupRange = 1.5 * (1 + passiveValue(this.build.passives, "magnet"));
     this.pickups = this.pickups.filter((o) => {
+      o.previousX = o.x;
+      o.previousZ = o.z;
       const d = dist(o, p);
       if (d < (o.kind === "manuscript" ? 1.5 : pickupRange) && d > 0.6) {
         const speed = (10 * dt) / d;
