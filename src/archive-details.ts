@@ -1,3 +1,4 @@
+import { ArchiveMoths } from "./archive-moths";
 import * as T from "three";
 import { archiveCanvas, archiveRandom, archiveTexture } from "./archive-paper";
 import { archivePoint } from "./archive-layout";
@@ -11,6 +12,9 @@ const anchors = [
   [0.79, 0.76],
   [0.23, 0.79],
   [0.115, 0.55],
+  [0.336, 0.398],
+  [0.658, 0.654],
+  [0.556, 0.29],
 ] as const;
 
 function loosePaper() {
@@ -150,6 +154,7 @@ class Ribbon {
 }
 
 export class ArchiveDetails {
+  private readonly moths: ArchiveMoths;
   private readonly papers: T.InstancedMesh;
   private readonly shadows: T.InstancedMesh;
   private readonly bubbles: T.InstancedMesh;
@@ -159,7 +164,7 @@ export class ArchiveDetails {
     new Ribbon(0.703, 0.212, 1.72, 2.48),
   ];
   private readonly pool = archivePoint(0.852, 0.815);
-  private readonly fragments = Array.from({ length: 14 }, (_, i) => {
+  private readonly fragments = Array.from({ length: anchors.length * 2 }, (_, i) => {
     const random = archiveRandom(51981 + i * 9743);
     const anchor = anchors[i % anchors.length];
     const { x, z } = archivePoint(anchor[0], anchor[1]);
@@ -192,16 +197,22 @@ export class ArchiveDetails {
         alphaTest: 0.34,
         side: T.DoubleSide,
         roughness: 1,
-        color: 0xc0aca0,
+        color: 0xe6d6c1,
+        emissive: 0x422d1e,
+        transparent: true,
+        depthWrite: false,
         fog: false,
       }),
       this.fragments.length,
     );
+    this.papers.renderOrder = -2;
+    const shadowMap = shadow();
+    this.moths = new ArchiveMoths(root, shadowMap);
     this.shadows = this.instances(
       root,
       new T.PlaneGeometry(1, 1),
       new T.MeshBasicMaterial({
-        map: shadow(),
+        map: shadowMap,
         color: 0x4a302f,
         transparent: true,
         depthWrite: false,
@@ -209,6 +220,7 @@ export class ArchiveDetails {
       }),
       this.fragments.length,
     );
+    this.shadows.renderOrder = -3;
     this.bubbles = this.instances(
       root,
       new T.IcosahedronGeometry(1, 1),
@@ -238,6 +250,7 @@ export class ArchiveDetails {
 
   draw(time: number, playerX: number, playerZ: number, low: boolean) {
     const pose = this.pose;
+    this.moths.draw(time, playerX, playerZ, low);
     const count = low ? 4 : this.fragments.length;
     this.papers.count = this.shadows.count = count;
     for (let i = 0; i < count; i++) {
@@ -257,7 +270,7 @@ export class ArchiveDetails {
       z += dz * wake;
       const floor = archiveSurfaceY(x, z);
       const height = 0.14 + arc * (1.55 + wake);
-      const size = fragment.size * (0.38 + arc * 0.62);
+      const size = fragment.size * (low ? .8 : Math.min(1, arc * 4) * (.62 + arc * .57));
       pose.position.set(x, floor + height, z);
       pose.rotation.set(
         -1.13 + Math.sin(wave * 1.2) * 0.39,
