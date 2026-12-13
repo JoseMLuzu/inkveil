@@ -71,15 +71,11 @@ export function characterSelection(inspected: Character, page: number, forRun: b
   const definition = isCharacterId(inspected.id) ? characters[inspected.id] : undefined;
   const playable = inspected.status === "playable" && definition;
   const portraitArt = `<img src="${inspected.art}" alt="Ilustración de ${inspected.name}" draggable="false">`;
-  const interactiveArt = inspected.id === "la_cronista"
-    ? `<button class="selector-preview-trigger" data-preview-start type="button" aria-label="Ver animación de ${inspected.name}">${portraitArt}</button>`
-    : portraitArt;
-  const heroArt = playable && inspected.id !== "peregrino" ? `<div class="selector-motion" data-atlas-preview="${inspected.id}">
-      ${interactiveArt}
-      <canvas hidden tabindex="0" width="${characterPreviewSize.width}" height="${characterPreviewSize.height}" aria-label="Animación de ${inspected.name}" aria-describedby="preview-controls"></canvas>
+  const heroArt = `<div class="selector-motion" data-atlas-preview="${inspected.id}">
+      ${portraitArt}
+      <canvas hidden tabindex="0" width="${characterPreviewSize.width}" height="${characterPreviewSize.height}" aria-label="Probar movimiento de ${inspected.name}" aria-describedby="preview-controls"></canvas>
     </div>
-    <p id="preview-controls" class="selector-motion-help">Selecciona la vista y usa WASD o las flechas.</p>`
-    : `<img class="selector-hero" src="${inspected.art}" alt="" draggable="false">`;
+    <p id="preview-controls" class="selector-motion-help">Clic para mover · WASD / flechas</p>`;
   const portraits = roster.slice(first, first + rosterPageSize).map((character) => {
     const badge = character.status === "locked" ? "Bloqueado" : character.status === "concept" ? "Concepto" : "";
     return `<button type="button" class="selector-portrait" data-character="${character.id}" data-availability="${character.status}"

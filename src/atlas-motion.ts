@@ -15,7 +15,7 @@ export function atlasRatio(id: AtlasCharacterId) {
 }
 
 export const characterPreviewSize = { width: 360, height: 290, cell: 232 };
-const bounds = { left: 65, right: 295, top: 217, bottom: 272 };
+const bounds = { left: 108, right: 252, top: 224, bottom: 268 };
 const speed = 145;
 
 export class AtlasAnimation {
@@ -48,7 +48,7 @@ export class AtlasAnimation {
   }
 }
 
-export class PreviewMotion extends AtlasAnimation {
+export class PreviewPosition {
   x = characterPreviewSize.width / 2;
   y = 239;
 
@@ -57,8 +57,20 @@ export class PreviewMotion extends AtlasAnimation {
     const length = Math.max(1, Math.hypot(horizontal, vertical));
     const x = clamp(this.x + horizontal * speed * dt / length, bounds.left, bounds.right);
     const y = clamp(this.y + vertical * speed * dt / length, bounds.top, bounds.bottom);
-    this.advance(dt, x - this.x, y - this.y);
+    const change = { dt, dx: x - this.x, dy: y - this.y };
     this.x = x;
     this.y = y;
+    return change;
+  }
+}
+
+export class PreviewMotion extends AtlasAnimation {
+  private readonly position = new PreviewPosition();
+  get x() { return this.position.x; }
+  get y() { return this.position.y; }
+
+  step(delta: number, horizontal: number, vertical: number) {
+    const { dt, dx, dy } = this.position.step(delta, horizontal, vertical);
+    this.advance(dt, dx, dy);
   }
 }

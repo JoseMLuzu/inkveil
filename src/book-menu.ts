@@ -172,7 +172,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     content.innerHTML = html;
     const preview = content.querySelector<HTMLElement>("[data-atlas-preview]");
     const id = preview?.dataset.atlasPreview;
-    ui.menuPreview = preview && (id === "el_borrado" || id === "la_cronista")
+    ui.menuPreview = preview && id && isCharacterId(id)
       ? mountCharacterPreview(preview, id)
       : undefined;
     const aura = content.querySelector<HTMLButtonElement>("[data-aura]");
