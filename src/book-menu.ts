@@ -1,5 +1,6 @@
 import { isCharacterId, specialKey } from "./character-config";
-import { archiveScenario, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
+import type { ScenarioId } from "./archive-layout";
+import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import { mountCharacterPreview } from "./character-preview";
 import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
 import coverArt from "/assets/menu/portada-inkveil.png?url";
@@ -70,7 +71,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let optionsTab: OptionsTab = "sound";
   let enemyIndex = 0;
   let recipeId: FusionId = "split_sentence";
-  let scenarioId: string | undefined;
+  let scenarioId: ScenarioId = ui.g.scenarioId;
   let inspected = roster[0];
   let rosterPage = 0;
   let changing = false;
@@ -157,13 +158,19 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       <nav class="book-navigation" aria-label="Menú principal">${(["chapter", "characters", "archive", "options"] as const).map((key) =>
         `<button type="button" class="book-control" data-page="${key}"${key === next || (key === "chapter" && forRun) ? ' aria-current="page"' : ""}>${pages[key]}</button>`,
       ).join("")}</nav></header>`;
-    const progress = picking ? `<ol class="book-run-steps" aria-label="Preparar partida">
+    const side = picking ? `<ol class="book-run-steps" aria-label="Preparar partida">
       <li${forRun ? "" : ' aria-current="step"'}>Escenario</li>
       <li${forRun ? ' aria-current="step"' : ""}>Personaje</li>
-    </ol>` : "";
-    if (next === "chapter") return selectorBook(nav, progress, scenarioSelection(), "scenario");
+    </ol>` : `<nav class="codex-links" aria-label="Menú principal">${(["chapter", "characters", "archive", "options"] as const)
+      .filter(key => key !== next).map(key => `<button data-page="${key}">${pages[key]}</button>`).join("")}</nav>`;
+    const top = `<header class="stage-header">
+      <button class="selector-back" type="button" data-page="${forRun ? "chapter" : "cover"}">‹ &nbsp;Volver</button>
+      <h1>${next === "chapter" ? "Elige tu escenario" : forRun ? "Elige tu personaje" : pages[next]}</h1>
+      ${side}
+    </header>`;
+    if (next === "chapter") return selectorBook(top, scenarioSelection(scenarioId, inspected), "scenario");
     if (next === "characters" || forRun)
-      return selectorBook(nav, progress, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice), "characters");
+      return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId), "characters");
     const body = next === "archive" ? archive(nextArchive) : options(nextOptions);
     return `${nav}<main class="book-stage book-inside">${body}</main>`;
   }
@@ -200,7 +207,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   }
 
   function go(next: Page, nextArchive = archiveTab, nextOptions = optionsTab, focus?: string) {
-    if (changing || (next === "choose-character" && scenarioId !== archiveScenario.id) ||
+    if (changing ||
       (page === next && archiveTab === nextArchive && optionsTab === nextOptions)) return;
     const html = markup(next, nextArchive, nextOptions);
     const template = document.createElement("template");
@@ -212,7 +219,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       optionsTab = nextOptions;
       commit(html);
     }, { prepare: async () => { await Promise.all([...new Set(images)].map(preloadImage)); } },
-    focus ?? (next === "cover" ? ".book-open-story" : "h1"));
+    focus ?? (next === "cover" ? ".book-open-story" : next === "chapter" ? '[data-chapter][aria-pressed="true"]' : next === "characters" || next === "choose-character" ? '.selector-portrait[aria-pressed="true"]' : "h1"));
   }
 
   function refreshDetail(focus: string) {
@@ -223,6 +230,18 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   }
 
   commit(cover());
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  content.addEventListener("pointermove", event => {
+    if (ui.low || reduced.matches || event.pointerType !== "mouse") return;
+    if (page === "chapter" && event.target instanceof Element) {
+      const card = event.target.closest<HTMLElement>("[data-chapter]");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--dx", String((event.clientX - rect.left) / rect.width - .5));
+      card.style.setProperty("--dy", String((event.clientY - rect.top) / rect.height - .5));
+      return;
+    }
+  });
   content.addEventListener("click", (event) => {
     if (changing || !(event.target instanceof Element)) return;
     const b = event.target.closest<HTMLButtonElement>("button");
@@ -238,8 +257,12 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     } else if (b.dataset.recipe && Object.hasOwn(fusionRecipes, b.dataset.recipe)) {
       recipeId = b.dataset.recipe as FusionId;
       refreshDetail(`[data-recipe="${recipeId}"]`);
-    } else if (b.dataset.action === "choose-scenario" && page === "chapter" && b.dataset.scenario === archiveScenario.id) {
-      scenarioId = archiveScenario.id;
+    } else if (page === "chapter" && b.dataset.chapter && Object.hasOwn(chapters, b.dataset.chapter)) {
+      scenarioId = b.dataset.chapter as ScenarioId;
+      for (const card of Array.from(content.querySelectorAll<HTMLButtonElement>("[data-chapter]")))
+        card.setAttribute("aria-pressed", String(card.dataset.chapter === scenarioId));
+      content.querySelector<HTMLElement>('[data-action="choose-scenario"]')!.dataset.scenario = scenarioId;
+    } else if (b.dataset.action === "choose-scenario" && page === "chapter" && b.dataset.scenario === scenarioId) {
       go("choose-character");
     } else if (b.dataset.character && (page === "characters" || page === "choose-character")) {
       const character = roster.find(({ id }) => id === b.dataset.character);
@@ -252,9 +275,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       rosterPage = nextPage;
       refreshDetail("[data-character]");
     } else if (b.dataset.action === "start" && page === "choose-character" &&
-      scenarioId === archiveScenario.id && inspected.status === "playable" && isCharacterId(inspected.id)) {
+      inspected.status === "playable" && isCharacterId(inspected.id)) {
       const character = inspected.id;
-      void navigate(() => ui.onStart(character), { duration: 1000, prepare: () => ui.prepareArena(character) });
+      void navigate(() => ui.onStart(character, scenarioId), { duration: 1000, prepare: () => ui.prepareArena(character, scenarioId) });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
       else ui.toggleQuality();
@@ -276,14 +299,32 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     content.querySelector(".book-weapon-preview")!.innerHTML = weaponArtwork(id);
   });
   menu.addEventListener("keydown", (event) => {
-    if (changing) return;
+    if (changing || event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLSelectElement) return;
+    const active = event.target;
+    if (active instanceof HTMLButtonElement) {
+      const horizontal = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+      const vertical = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+      if (active.dataset.chapter && (horizontal || vertical)) {
+        event.preventDefault();
+        const other = content.querySelector<HTMLButtonElement>('[data-chapter][aria-pressed="false"]')!;
+        other.focus();
+        other.click();
+        return;
+      }
+      if (event.key === "Enter" && !event.repeat && (active.dataset.chapter ||
+          (page === "choose-character" && active.dataset.character)) && active.getAttribute("aria-pressed") === "true") {
+        event.preventDefault();
+        content.querySelector<HTMLButtonElement>(".selector-primary:enabled")?.click();
+        return;
+      }
+    }
     const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
     const step = offsets[event.key];
     if (step && event.target instanceof HTMLButtonElement && event.target.matches("[data-character]")) {
       const portraits = Array.from(content.querySelectorAll<HTMLButtonElement>("button[data-character]"));
       const index = portraits.indexOf(event.target);
       const target = portraits[Math.min(portraits.length - 1, Math.max(0, index + step))];
-      if (target && target !== event.target) {
+      if (target && target !== active) {
         target.focus();
         target.click();
       }

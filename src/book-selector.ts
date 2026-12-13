@@ -1,4 +1,6 @@
 import book from "/assets/menu/selector/book.jpg?url";
+import garden from "/assets/arena/jardin-de-tinta.png?url";
+import { scenarios, type ScenarioId } from "./archive-layout";
 import archive from "/assets/menu/selector/archive.jpg?url";
 import special from "/assets/menu/selector/special.jpg?url";
 import pilgrim from "/assets/menu/selector/pilgrim.png?url";
@@ -20,13 +22,25 @@ type Character = {
   art?: string;
 };
 
-export const archiveScenario = {
+const archiveScenario = {
   id: "archivo_olvidado",
-  name: "El Archivo Olvidado",
+  name: scenarios.archivo_olvidado.name,
   chapter: "Capítulo I",
   title: "Hasta el amanecer",
   boss: "Devorador del Alba",
   art: archive,
+} as const;
+
+export const chapters = {
+  archivo_olvidado: archiveScenario,
+  jardin_de_tinta: {
+    id: "jardin_de_tinta",
+    name: scenarios.jardin_de_tinta.name,
+    chapter: "Capítulo II",
+    title: "El loto de papel",
+    boss: archiveScenario.boss,
+    art: garden,
+  },
 } as const;
 
 export const roster: readonly Character[] = [
@@ -41,31 +55,37 @@ export const roster: readonly Character[] = [
 export const rosterPageSize = 6;
 export const rosterPageCount = () => Math.ceil(roster.length / rosterPageSize);
 
-export function scenarioSelection() {
-  const scenario = archiveScenario;
+export function scenarioSelection(id: ScenarioId, hero: Character) {
+  const traveler = hero.status === "playable" ? hero : roster[0];
   return [
-    `<section class="selector-page selector-scenario-art" aria-label="${scenario.chapter}">
-      <p class="selector-chapter">${scenario.chapter}</p>
-      <img src="${scenario.art}" alt="Ruinas de El Archivo Olvidado" width="720" height="520" draggable="false">
-      <p class="selector-stamp"><span aria-hidden="true">✓</span> Escenario seleccionado</p>
-    </section>`,
-    `<section class="selector-page selector-scenario">
-      <p class="selector-kicker">${scenario.name}</p>
-      <h1 tabindex="-1">${scenario.title}</h1>
-      <p>Sobrevive a la tinta durante ${C.duration / 60} minutos y derrota al ${scenario.boss}.</p>
-      <dl class="selector-facts">
-        <div><dt><span aria-hidden="true">⌛</span> Duración</dt><dd>${C.duration / 60} minutos</dd></div>
-        <div><dt><span aria-hidden="true">✦</span> Jefe final</dt><dd>${scenario.boss}</dd></div>
-      </dl>
+    `<section class="selector-page stage-choice">
+      <div class="chapter-picker" role="group" aria-label="Escenario">
+        ${Object.values(chapters).map(item => `<button type="button" data-chapter="${item.id}" aria-pressed="${id === item.id}">
+          <span class="stage-scene">
+            <img src="${item.art}" alt="" draggable="false">
+            <span class="stage-wind" aria-hidden="true">${Array.from({length: 9}, (_, i) => `<i style="--i:${i}"></i>`).join("")}</span>
+          </span>
+          <span class="stage-number">${item.chapter}</span>
+          <span class="stage-seal" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 16l7 8L28 7 13 19Z"/></svg></span>
+          <span class="stage-caption"><span class="stage-name">${item.name}</span>
+            <span class="stage-subtitle">${item.title}</span></span>
+          <span class="stage-traveler" aria-hidden="true"><img src="${traveler.art}" alt="" draggable="false"></span>
+        </button>`).join("")}
+      </div>
       <div class="selector-actions">
-        <button class="selector-back" type="button" data-page="cover">← Volver</button>
-        <button class="selector-primary" type="button" data-action="choose-scenario" data-scenario="${scenario.id}">Elegir personaje →</button>
+        <div class="stage-rules">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14M5 22h14M7 2v4c0 3 3 4 5 6-2 2-5 3-5 6v4M17 2v4c0 3-3 4-5 6 2 2 5 3 5 6v4M8 19h8"/></svg>
+            <span><small>Supervivencia</small>${C.duration / 60} minutos</span></span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l6 4h6l6-4-2 10-4 7H9l-4-7ZM7 11l3 2m7-2-3 2M12 16v4"/></svg>
+            <span><small>Jefe final</small>${chapters[id].boss}</span></span>
+        </div>
+        <button class="selector-primary" type="button" data-action="choose-scenario" data-scenario="${id}">Elegir personaje <span aria-hidden="true">➜</span></button>
       </div>
     </section>`,
   ];
 }
 
-export function characterSelection(inspected: Character, page: number, forRun: boolean, practice: boolean) {
+export function characterSelection(inspected: Character, page: number, forRun: boolean, practice: boolean, scenarioId: ScenarioId) {
   const first = page * rosterPageSize;
   const definition = isCharacterId(inspected.id) ? characters[inspected.id] : undefined;
   const playable = inspected.status === "playable" && definition;
@@ -80,6 +100,7 @@ export function characterSelection(inspected: Character, page: number, forRun: b
     return `<button type="button" class="selector-portrait" data-character="${character.id}" data-availability="${character.status}"
       aria-pressed="${character.id === inspected.id}">
       <img src="${character.portrait}" alt="" draggable="false">
+      ${character.id === inspected.id ? '<span class="stage-seal" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 16l7 8L28 7 13 19Z"/></svg></span>' : ""}
       <span class="selector-portrait-name">${character.name}${badge ? `<small>${badge}</small>` : ""}</span>
     </button>`;
   }).join("");
@@ -91,8 +112,8 @@ export function characterSelection(inspected: Character, page: number, forRun: b
     </nav>`;
   return [
     `<section class="selector-page selector-roster">
-      <h1 tabindex="-1">${forRun ? "Elige tu personaje" : "Personajes"}</h1>
-      <div class="selector-portraits" style="--landscape:url('${archiveScenario.art}')" aria-label="Retratos">${portraits}</div>${pagination}
+
+      <div class="selector-portraits" style="--landscape:url('${chapters[scenarioId].art}')" aria-label="Retratos">${portraits}</div>${pagination}
     </section>`,
     `<section class="selector-page selector-character" aria-label="Ficha del personaje">
       <h2>${inspected.name}</h2>
@@ -113,21 +134,21 @@ export function characterSelection(inspected: Character, page: number, forRun: b
       </div>` : `<img class="selector-concept" src="${inspected.portrait}" alt="" draggable="false">
         <p class="selector-kicker">${inspected.status === "concept" ? "Concepto visual" : "Personaje bloqueado"}</p>
         <p>${inspected.status === "concept" ? "Este personaje aún no está disponible para jugar." : "Más historias por descubrir."}</p>`}
-      ${forRun ? `<p class="selector-current-scenario">${archiveScenario.name}${practice ? " · Partida de prueba" : ""}</p>
+      ${forRun ? `<p class="selector-current-scenario">${chapters[scenarioId].name}${practice ? " · Partida de prueba" : ""}</p>
       <div class="selector-actions">
-        <button class="selector-back" type="button" data-page="chapter">← Cambiar escenario</button>
+
         <button class="selector-primary" type="button" data-action="start"${playable ? "" : " disabled"}>Empezar partida →</button>
       </div>` : `<div class="selector-actions">
-        <button class="selector-back" type="button" data-page="cover">← Volver</button>
-        <button class="selector-primary" type="button" data-page="chapter">Elegir escenario →</button>
+
+        <button class="selector-primary" type="button" data-page="chapter"${playable ? "" : " disabled"}>Elegir escenario →</button>
       </div>`}
     </section>`,
   ];
 }
 
-export function selectorBook(navigation: string, progress: string, [left, right]: string[], layout: string) {
+export function selectorBook(navigation: string, [left, right = ""]: string[], layout: string) {
   return `<main class="selector-book" data-selector-layout="${layout}">
     <img class="selector-cover" src="${book}" alt="" width="1671" height="941" draggable="false">
-    ${navigation}${progress}<div class="selector-pages">${left}${right}</div>
+    ${navigation}<div class="selector-pages">${left}${right}</div>
   </main>`;
 }
