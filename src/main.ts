@@ -26,9 +26,9 @@ try {
     clock = new FixedClock();
   const intro = new OpeningIntro(ui.root, () => sound.introImpact());
   const ink = new InkTransition(ui.root);
-  ui.prepareArena = async (id) => {
+  ui.prepareArena = async (id, scenario) => {
     const special = id === "el_borrado" ? view.tachadura : id === "la_cronista" ? view.narrative : undefined;
-    await Promise.all([view.archive.prepare(), view.character.prepare(id), special?.prepare()]);
+    await Promise.all([view.archive.prepare(scenario), view.character.prepare(id), special?.prepare()]);
   };
   void ui.prepareArena().catch(() => {});
   void preloadUpgradeArtwork();
@@ -128,11 +128,11 @@ try {
     input.keys.clear();
     canvas.focus({ preventScroll: true });
   };
-  ui.onStart = (id = game.player.characterId) => {
+  ui.onStart = (id = game.player.characterId, scenario = game.scenarioId) => {
     const fromTitle = game.state === "title";
     input.keys.clear();
     pointer = undefined;
-    game.restart(undefined, id);
+    game.restart(undefined, id, scenario);
     ui.update();
     const focus = () => {
       if (!ink.busy) canvas.focus({ preventScroll: true });
@@ -176,7 +176,7 @@ try {
         ui.ritualFraming,
       );
     }
-    intro.draw(view.camera);
+    intro.draw(view.camera, game.player);
     ui.update();
     if (game.state === "title" && !ink.busy && !document.hidden)
       ui.menuPreview?.update(elapsed);

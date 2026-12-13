@@ -92,7 +92,7 @@ export class OpeningIntro {
     finish?.();
   }
 
-  draw(camera: T.Camera) {
+  draw(camera: T.Camera, origin: { x: number; z: number }) {
     const ctx = this.ctx;
     if (!this.clock || !this.assets || !ctx) return;
     const [quill, atlas] = this.assets;
@@ -106,7 +106,7 @@ export class OpeningIntro {
       this.canvas.height = height;
     }
 
-    this.point.set(0, 0.045, 0).project(camera);
+    this.point.set(origin.x, 0.045, origin.z).project(camera);
     const x = ((1 + this.point.x) * w) / 2;
     const y = ((1 - this.point.y) * h) / 2;
     const unit = Math.min(w / 785, h / 680);

@@ -33,7 +33,7 @@ export class UI {
   onRitualSound = (_phase: RitualSound) => {};
   onArenaFocus = () => {};
   onQuality = () => {};
-  prepareArena = async (_id?: CharacterId) => {};
+  prepareArena = async (_id?: CharacterId, _scenario?: Game["scenarioId"]) => {};
   specialAim: () => Point | undefined = () => undefined;
   private hudCharacter?: CharacterId;
   menuPreview?: ReturnType<typeof mountCharacterPreview>;
@@ -42,7 +42,7 @@ export class UI {
     change();
     return true;
   };
-  onStart = (id = this.g.player.characterId) => this.g.restart(undefined, id);
+  onStart = (id = this.g.player.characterId, scenario = this.g.scenarioId) => this.g.restart(undefined, id, scenario);
   constructor(
     root: HTMLElement,
     public g: Game,
@@ -145,7 +145,7 @@ export class UI {
     const g = this.g,
       p = g.player;
     this.text("clock", clock(g.time));
-    this.text("arena-caption", g.practice ? "Partida de prueba" : "El Archivo Olvidado");
+    this.text("arena-caption", g.practice ? "Partida de prueba" : g.scenario.name);
     this.fill("time-fill", (g.time / C.duration) * 100);
     this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}`);
     this.fill("hp", (p.hp / p.maxHp) * 100);

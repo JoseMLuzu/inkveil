@@ -1,4 +1,5 @@
 import { specialKey } from "./character-config";
+import garden from "/assets/arena/jardin-de-tinta.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudPassives } from "./ink-hud";
@@ -9,13 +10,13 @@ import { weapons } from "./progression";
 export function runPanel(g: Game, elapsed: string) {
   const paused = g.state === "paused";
   const won = g.state === "won";
-  const heading = paused ? "Partida en pausa" : won ? "El Archivo vio el alba" : "La tinta te alcanzó";
-  const chapter = g.practice ? "Partida de prueba" : "El Archivo Olvidado";
+  const heading = paused ? "Partida en pausa" : won ? g.scenario.victory : "La tinta te alcanzó";
+  const chapter = g.practice ? "Partida de prueba" : g.scenario.name;
   const label = paused ? chapter : `${won ? "Victoria" : "Derrota"} · ${chapter}`;
   return `<section class="overlay run-overlay" role="dialog" aria-modal="true" aria-labelledby="run-title">
     <div class="run-panel" data-outcome="${g.state}">
       <header class="run-plate">
-        <img src="${chapterArt}" alt="" width="640" height="288">
+        <img src="${g.scenarioId === "jardin_de_tinta" ? garden : chapterArt}" alt="" width="640" height="288">
         <div class="run-plate-copy">
           <span class="run-caption">${label}</span>
           <h1 id="run-title">${heading}</h1>
