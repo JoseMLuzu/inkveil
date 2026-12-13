@@ -22,7 +22,8 @@ import {
 
 import { PLAYER_VISUAL_HEIGHT as SPRITE_HEIGHT } from "./enemy-clips";
 
-const silhouette = { width: 1.03, height: 0.9 };
+const silhouette = { width: 1.09, height: 0.95 };
+
 
 type Sheet = keyof typeof sheets;
 
@@ -130,7 +131,11 @@ export class Character {
           float tip = smoothstep(0.67, 0.96, 0.5 + (cell.x - 0.5) * scarfSide);
           float scarfBand = smoothstep(0.43, 0.55, cell.y) *
             (1.0 - smoothstep(0.68, 0.73, cell.y));
-          vec2 swayed = vec2(cell.x, clamp(cell.y + scarfMotion * tip * scarfBand, 0.0, 1.0));
+          // A small sway along the hem leaves the center of each boot planted.
+          float hem = smoothstep(.1, .32, cell.y) * (1. - smoothstep(.32, .5, cell.y));
+          float outer = smoothstep(.08, .32, abs(cell.x - .5));
+          vec2 swayed = clamp(cell + vec2(hem * outer * scarfMotion * .31,
+            scarfMotion * tip * scarfBand * (.65 + .35 * sin(cell.x * 16. + scarfMotion * 26.))), 0., 1.);
           diffuseColor *= texture2D(map, peregrinoCell.xy + swayed * peregrinoCell.zw);
 
           if (inkReveal < 0.999) {
@@ -263,15 +268,15 @@ export class Character {
         ? Math.sin(stopAge * 23) * Math.exp(-stopAge * 16)
         : 0;
     const stretch =
-      -gait.plant * pace * 0.023 + breath * 0.011 - settle * 0.095;
+      -gait.plant * pace * 0.034 + breath * 0.011 - settle * 0.095;
     this.material.rotation = animated
-      ? -this.lean * 0.053 + gait.sway * pace * 0.021 + breath * 0.007
+      ? -this.lean * 0.075 + gait.sway * pace * 0.021 + breath * 0.007
       : 0;
     this.scarfMotion.value = animated
       ? Math.sin(this.scarfPhase) * (0.023 + this.movement * 0.042) +
         settle * 0.11
       : 0;
-    this.sprite.position.y = 0.025 + lift * 0.035;
+    this.sprite.position.y = 0.025 + lift * 0.085;
     this.sprite.scale.set(
       this.size * silhouette.width * (1 - stretch * 0.52),
       this.size * silhouette.height * (1 + stretch),

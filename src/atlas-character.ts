@@ -2,7 +2,7 @@ import * as T from "three";
 import { prepareCharacterAtlases } from "./character-atlases";
 import { AtlasAnimation, atlasRatio, type AtlasClip, type AtlasCharacterId } from "./atlas-motion";
 import { dashTuning } from "./character-config";
-import { clamp } from "./config";
+import { C, clamp } from "./config";
 import { PLAYER_VISUAL_HEIGHT } from "./enemy-clips";
 import type { PlayerAbilities, Point } from "./player-abilities";
 import type { Player } from "./player";
@@ -21,6 +21,9 @@ export class AtlasCharacter {
   private animation = new AtlasAnimation("el_borrado");
   private lastPlayer?: Player;
   private lastTime = 0;
+  private lean = 0;
+  private stride = 0;
+  private pace = 0;
   private lastX = 0;
   private lastZ = 0;
   private dashId = -1;
@@ -69,12 +72,19 @@ export class AtlasCharacter {
     const dz = pose.z - this.lastZ;
     if (this.lastPlayer !== p || time < this.lastTime) {
       this.animation = new AtlasAnimation(id);
+      this.lean = this.stride = this.pace = 0;
       this.dashId = -1;
       this.displayedClip = undefined;
     } else if (p.hp <= 0) {
       this.animation.advance(0, 0, 0);
     } else if (time > this.lastTime) {
-      this.animation.advance(time - this.lastTime, dx, dz * this.cameraUpY);
+      const dt = time - this.lastTime;
+      this.animation.advance(dt, dx, dz * this.cameraUpY);
+      const travel = Math.hypot(dx, dz);
+      const response = 1 - Math.exp(-dt * 22);
+      this.lean += (clamp(dx / (C.speed * dt), -1, 1) - this.lean) * response;
+      this.pace += (Math.min(1, travel / (C.speed * dt)) - this.pace) * response;
+      this.stride += Math.min(travel, C.speed * dt * 1.5) * 3.65;
     }
 
     this.lastPlayer = p;
@@ -113,7 +123,11 @@ export class AtlasCharacter {
     const flicker = !low && p.invincible > 0 && Math.floor(time * 16) % 2;
     this.body.material.opacity = reveal * (flicker ? 0.58 : 1);
     this.body.center.set(anchor.x, 1 - anchor.y);
-    this.body.scale.set(bodySize, bodySize, 1);
+    const animate = !low && !casting && p.hp > 0;
+    const spring = animate ? Math.cos(this.stride) * this.pace : 0;
+    this.body.material.rotation = animate ? -.057 * this.lean : 0;
+    this.body.position.y = .025 + (animate ? .041 * (this.pace - spring) : 0);
+    this.body.scale.set(bodySize * (1 + spring * .018), bodySize * (1 - spring * .027), 1);
     this.body.visible = true;
     if (casting && p.hp > 0) this.drawGesture(casting);
 
