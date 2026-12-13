@@ -112,6 +112,34 @@
 .codex-index .story-index button[aria-pressed="true"] { outline: 3px solid #902d1d; outline-offset: 1px; }
 .story-index [aria-pressed="false"] img { filter: saturate(.55) brightness(.8); }
 .book-story-art { min-height: 0; flex: 1; width: 100%; object-fit: cover; mask-image: radial-gradient(ellipse,#000 55%,transparent 83%); }
+.book-options-tabs { display: grid; align-content: center; gap: 1.3cqw; height: 100%; }
+.book-options-tabs button {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  padding: .72em 10%;
+  font: italic 700 clamp(20px,2.35cqw,38px)/1 var(--display);
+}
+.book-options-tabs span { margin-left: auto; }
+.book-options-tabs svg, .option-emblem svg {
+  width: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.option-emblem svg {
+  color: #74281e;
+  position: absolute;
+  height: 72%;
+  width: auto;
+  stroke-width: 1.15;
+  filter: drop-shadow(0 3px 1px #50201036);
+}
+.book-settings { display: grid; gap: .6em; }
+.book-setting { padding: .9em; font: 700 clamp(15px,1.62cqw,25px)/1.1 var(--display); }
+.book-setting::after { transform: scale(1.2); }
 .book-controls kbd {
   display: inline-block;
   padding: .24em .6em;
@@ -163,5 +191,57 @@
   .selector-special { font-size: 14px; }
 }
 
+.option-emblem > :is(img,.weapon-portrait) {
+  position: absolute;
+  height: 95%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.aura-sample {
+  position: absolute;
+  inset: 70% 10% 1%;
+  background: radial-gradient(ellipse,#1f1425a6 8%,#401b2844 32%,transparent 60%);
+  z-index: -1;
+}
+.aura-sample::after, .aura-sample::before {
+  position: absolute;
+  content: "";
+  left: 30%; bottom: 60%;
+  width: .48em; height: .75em;
+  border-radius: 90% 0 70% 65%;
+  background: #281627;
+  box-shadow: -.8em 1.8em #291323, .6em 1.3em #361821;
+}
+.aura-sample::after { left: 71%; bottom: 45%; }
+.codex-detail:has([data-aura][aria-pressed="false"]) .aura-sample { display: none; }
+.codex-detail:has([data-setting="sound"][aria-pressed="false"]) .option-emblem svg { opacity: .55; }
+.codex-detail:has([data-setting="sound"][aria-pressed="false"]) .option-emblem::after {
+  content: "";
+  width: 40%;
+  height: 4px;
+  background: #77261b;
+  transform: rotate(-44deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aura-sample::after,.aura-sample::before { animation: ink-rise 1.8s ease-out infinite; }
+  .aura-sample::after { animation-delay: -.9s; }
+}
+@keyframes ink-rise {
+  from { opacity: 0; transform: translateY(1em) rotate(-45deg); }
+  35% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-3.3em) rotate(-45deg); }
+}
+.book-menu.reduced-effects :is(.book-boss-mark,.aura-sample,.option-emblem svg,.book-weapon-preview > span,.stage-wind i,.title-hero img,.title-hero i,.book-motes),
+.book-menu.reduced-effects .aura-sample::before,
+.book-menu.reduced-effects .aura-sample::after { animation: none; }
+@media (min-width:731px) and (max-width:960px) {
+  .selector-book .selector-page { font-size: 1.53cqw; }
+  .codex-detail p { font-size: 1.5cqw; }
+  .selector-book .selector-primary, .book-setting { padding-block: .42em; }
+  .book-ingredients > span { font-size: 1.32cqw; }
+  .book-ingredients .weapon-portrait { height: 27px; }
+  .book-tabs button { font-size: 1.42cqw; }
+}
 .book-boss-mark svg { width: 90%; filter: drop-shadow(0 3px 2px #38171059); }
 .book-tabs button[aria-pressed="false"]:hover, .book-options-tabs button[aria-pressed="false"]:hover { background: #a4683852; }

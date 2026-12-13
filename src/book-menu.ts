@@ -59,6 +59,17 @@ function spread(left: string, right: string) {
     `<section class="selector-page codex-detail" aria-live="polite">${right}</section>`];
 }
 
+const optionSymbols = {
+  sound: "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18",
+  image: "M2 12Q12 -3 22 12Q12 27 2 12ZM8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
+  controls: "M2 5H22V19H2ZM6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M8 15h8",
+  diagnostics: "M8 2H16M10 2V9L4 19Q3 22 6 22H18Q21 22 20 19L14 9V2M8 14H16",
+};
+
+function optionIcon(id: OptionsTab) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${optionSymbols[id]}"/></svg>`;
+}
+
 export function mountBookMenu(host: HTMLElement, ui: UI) {
   host.innerHTML = `<section class="book-menu" aria-label="Menú de Inkveil">
     <div class="book-room" aria-hidden="true"></div><div class="book-motes" aria-hidden="true"></div>
@@ -140,6 +151,13 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       ${lists[tab]}`, entries[tab]);
   }
 
+  function practicePreview() {
+    const [kind, id] = ui.g.practice.split(":");
+    if (kind === "fusion" && Object.hasOwn(fusionRecipes, id)) return fusionPortrait(id as FusionId);
+    if (kind === "max" && isInkWeapon(id)) return weaponArtwork(id, 5);
+    return optionIcon("diagnostics");
+  }
+
   function options(tab: OptionsTab) {
     const entries: Record<OptionsTab, string> = {
       diagnostics: practicePicker(ui.g.practice),
@@ -155,11 +173,20 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         <div><dt>Elegir mejora</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
       </dl>`,
     };
-    return spread(`
-
-      <nav class="book-tabs book-options-tabs" aria-label="Secciones de opciones">${tabs(optionsTabs, "option", tab)}</nav>
-`, `
-      <h2>${optionsTabs[tab]}</h2><div class="book-settings">${entries[tab]}</div>`);
+    const help = {
+      sound: "Activa los sonidos del menú, el ambiente y los golpes en combate.",
+      image: "Reduce los efectos para aligerar el combate. El aura solo cambia el aspecto del Peregrino.",
+      diagnostics: "Prueba un arma al máximo o una fusión desde el inicio. Elige Partida normal para volver al equipo de tu personaje.",
+      controls: "",
+    };
+    const emblem = tab === "image" ? `<img src="${heroes[0].art}" alt=""><span class="aura-sample" aria-hidden="true"></span>`
+      : tab === "diagnostics" ? practicePreview() : optionIcon(tab);
+    return spread(`<nav class="book-options-tabs" aria-label="Secciones de opciones">${(Object.keys(optionsTabs) as OptionsTab[]).map(key =>
+      `<button type="button" class="book-control" data-option="${key}" aria-pressed="${key === tab}">${optionIcon(key)}${optionsTabs[key]}<span aria-hidden="true">›</span></button>`
+    ).join("")}</nav>`, `
+      <h2>${optionsTabs[tab]}</h2>
+      ${help[tab] ? `<div class="option-emblem" data-emblem="${tab}">${emblem}</div><p>${help[tab]}</p>` : ""}
+      <div class="book-settings">${entries[tab]}</div>`);
   }
 
   function markup(next: Page, nextArchive = archiveTab, nextOptions = optionsTab) {
@@ -336,6 +363,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (changing || !(event.target instanceof HTMLSelectElement)) return;
     if (event.target.matches("[data-practice]")) {
       ui.g.practice = event.target.value;
+      const preview = content.querySelector('[data-emblem="diagnostics"]');
+      if (preview) preview.innerHTML = practicePreview();
       return;
     }
   });
