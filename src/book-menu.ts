@@ -3,7 +3,7 @@ import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import { mountCharacterPreview } from "./character-preview";
 import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
-import coverArt from "/assets/menu/portada-inkveil.png?url";
+import { titleScreen } from "./title-screen";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionPortrait } from "./fusion-art";
 import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
@@ -65,6 +65,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   const content = menu.querySelector<HTMLElement>(".book-content")!;
   const status = menu.querySelector<HTMLElement>(".book-status")!;
   menu.style.setProperty("--book-desk", `url("${deskArt}")`);
+
   let page: Page = "cover";
   let archiveWeapon: InkWeaponId = pilgrimStarter;
   let archiveTab: ArchiveTab = "enemies";
@@ -76,18 +77,18 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let rosterPage = 0;
   let changing = false;
 
-  const cover = () => `<main class="book-stage book-home">
-    <h1 class="book-home-title">Inkveil</h1>
-    <div class="book-cover-art">
-      <img src="${coverArt}" alt="" width="1672" height="941" draggable="false" fetchpriority="high">
-    </div>
-    <button type="button" class="book-cover-button book-open-story" data-page="chapter"><span>Abrir historia</span></button>
-    <nav class="book-cover-links" aria-label="Menú principal">
-      <button type="button" class="book-cover-button" data-page="characters">Personajes</button>
-      <button type="button" class="book-cover-button" data-page="archive">Archivo</button>
-      <button type="button" class="book-cover-button" data-page="options">Opciones</button>
-    </nav>
-  </main>`;
+  const heroes = roster.filter(hero => hero.status === "playable");
+  const cover = () => titleScreen(inspected.status === "playable" ? inspected : heroes[0], ui.soundEnabled);
+
+  function cycleHero(step: number) {
+    const index = Math.max(0, heroes.indexOf(inspected));
+    inspected = heroes[(index + step + heroes.length) % heroes.length];
+    const art = content.querySelector<HTMLImageElement>(".title-hero img")!;
+    art.src = inspected.art!;
+    content.querySelector(".title-cycle strong")!.textContent = inspected.name;
+    if (!ui.low && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      art.animate([{ opacity: .25, translate: "22px 0" }, { opacity: 1, translate: "0 0" }], { duration: 220 });
+  }
 
   function archiveWeaponPicker() {
     return `<label class="book-starter">Consultar arma <select id="book-arsenal">${inkWeaponIds.map((id) =>
@@ -209,6 +210,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   function go(next: Page, nextArchive = archiveTab, nextOptions = optionsTab, focus?: string) {
     if (changing ||
       (page === next && archiveTab === nextArchive && optionsTab === nextOptions)) return;
+    if ((next === "cover" || next === "chapter") && inspected.status !== "playable") inspected = heroes[0];
     const html = markup(next, nextArchive, nextOptions);
     const template = document.createElement("template");
     template.innerHTML = html;
@@ -230,6 +232,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   }
 
   commit(cover());
+  content.querySelector<HTMLButtonElement>(".book-open-story")?.focus({ preventScroll: true });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   content.addEventListener("pointermove", event => {
     if (ui.low || reduced.matches || event.pointerType !== "mouse") return;
@@ -241,12 +244,17 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       card.style.setProperty("--dy", String((event.clientY - rect.top) / rect.height - .5));
       return;
     }
+    if (page !== "cover") return;
+    const home = content.querySelector<HTMLElement>(".book-home")!;
+    home.style.setProperty("--pan-x", (event.clientX / innerWidth - .5) * 18 + "px");
+    home.style.setProperty("--pan-y", (event.clientY / innerHeight - .5) * 10 + "px");
   });
   content.addEventListener("click", (event) => {
     if (changing || !(event.target instanceof Element)) return;
     const b = event.target.closest<HTMLButtonElement>("button");
     if (!b) return;
-    if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
+    if (b.dataset.cycle) cycleHero(Number(b.dataset.cycle));
+    else if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
     else if (b.dataset.archive && Object.hasOwn(archiveTabs, b.dataset.archive))
       go("archive", b.dataset.archive as ArchiveTab, optionsTab, `[data-archive="${b.dataset.archive}"]`);
     else if (b.dataset.option && Object.hasOwn(optionsTabs, b.dataset.option))
@@ -281,7 +289,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") ui.toggleSound();
       else ui.toggleQuality();
+      const scroll = menu.scrollTop;
       commit(markup(page));
+      menu.scrollTop = scroll;
       content.querySelector<HTMLElement>(`[data-setting="${b.dataset.setting}"]`)?.focus({ preventScroll: true });
     }
   });
@@ -304,6 +314,22 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (active instanceof HTMLButtonElement) {
       const horizontal = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
       const vertical = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+      if (page === "cover" && event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) active.click();
+        return;
+      }
+      if (page === "cover" && (horizontal || vertical)) {
+        event.preventDefault();
+        if (horizontal) {
+          cycleHero(horizontal);
+        } else {
+          const actions = Array.from(content.querySelectorAll<HTMLButtonElement>(".title-action"));
+          const index = actions.indexOf(active);
+          actions[index < 0 ? 0 : (index + vertical + actions.length) % actions.length].focus();
+        }
+        return;
+      }
       if (active.dataset.chapter && (horizontal || vertical)) {
         event.preventDefault();
         const other = content.querySelector<HTMLButtonElement>('[data-chapter][aria-pressed="false"]')!;
