@@ -30,7 +30,7 @@ const js = await readFile("dist/file-preview.js", "utf8"),
   css = await readFile("dist/file-preview.css", "utf8");
 await writeFile(
   "dist/jugar.html",
-  `<!doctype html><html lang="es"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Última Luz · Vista local</title><style>${css}</style><body><canvas id="game" aria-label="Arena El Archivo Olvidado"></canvas><div id="ui"></div><script>${js.replaceAll("</script", "<\\/script")}</script></body></html>`,
+  `<!doctype html><html lang="es"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INKVEIL · Vista local</title><style>${css}</style><body><canvas id="game" aria-label="Arena de Inkveil"></canvas><div id="ui"></div><script>${js.replaceAll("</script", "<\\/script")}</script></body></html>`,
 );
 
 await Promise.all([
