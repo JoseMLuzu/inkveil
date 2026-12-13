@@ -22,6 +22,9 @@ export class Sound {
   enabled = false;
   lastShot = 0;
   private lastCue = 0;
+  private lastPickup = -Infinity;
+  private note = 0;
+  private readonly notes = [523, 659, 784, 880, 1047, 1175];
   private nextCueAt = 0;
   private pendingImpact?: CombatCue;
   private ambience: ArchiveAudio | undefined;
@@ -41,6 +44,7 @@ export class Sound {
     duration: number,
     volume: number,
     type: OscillatorType = "sine",
+    endRatio = .4,
   ) {
     if (!this.enabled || !this.context) return;
     const ctx = this.context,
@@ -49,7 +53,7 @@ export class Sound {
       t = ctx.currentTime;
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.4, t + duration);
+    osc.frequency.exponentialRampToValueAtTime(freq * endRatio, t + duration);
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gain);
@@ -62,6 +66,7 @@ export class Sound {
     };
   }
   update(g: Game) {
+    if (g.time < this.lastPickup) this.lastPickup = -Infinity;
     const audible = this.enabled && g.state === "playing";
     this.ambience?.update(g.time, audible);
     this.specials?.update(g.feedback.specials, g.time, audible);
@@ -136,7 +141,10 @@ export class Sound {
         this.tone(735, 0.08, 0.021);
         break;
       case "pickup":
-        this.tone(cue.amount ? 920 : 1130, 0.075, 0.025);
+        this.note = cue.at > this.lastPickup && cue.at - this.lastPickup < .44
+          ? Math.min(this.note + 1, this.notes.length - 1) : 0;
+        this.lastPickup = cue.at;
+        this.tone(this.notes[this.note] * (cue.amount ? .75 : 1), .125, .031, "sine", 1.05);
         break;
       case "heal":
         this.tone(750, 0.12, 0.03, "triangle");
