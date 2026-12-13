@@ -277,12 +277,16 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   });
   menu.addEventListener("keydown", (event) => {
     if (changing) return;
-    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
     const step = offsets[event.key];
     if (step && event.target instanceof HTMLButtonElement && event.target.matches("[data-character]")) {
-      const portraits = Array.from(content.querySelectorAll<HTMLButtonElement>("[data-character]"));
+      const portraits = Array.from(content.querySelectorAll<HTMLButtonElement>("button[data-character]"));
       const index = portraits.indexOf(event.target);
-      portraits[Math.min(portraits.length - 1, Math.max(0, index + step))]?.focus();
+      const target = portraits[Math.min(portraits.length - 1, Math.max(0, index + step))];
+      if (target && target !== event.target) {
+        target.focus();
+        target.click();
+      }
       event.preventDefault();
       return;
     }

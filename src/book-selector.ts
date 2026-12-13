@@ -2,7 +2,6 @@ import book from "/assets/menu/selector/book.jpg?url";
 import archive from "/assets/menu/selector/archive.jpg?url";
 import special from "/assets/menu/selector/special.jpg?url";
 import pilgrim from "/assets/menu/selector/pilgrim.png?url";
-import pilgrimPortrait from "/assets/menu/selector/peregrino.png?url";
 import chroniclerArt from "/assets/player/la-cronista/portrait.png?url";
 import erasedArt from "/assets/player/el-borrado/portrait.png?url";
 import lockedOne from "/assets/menu/selector/bloqueado_1.png?url";
@@ -31,7 +30,7 @@ export const archiveScenario = {
 } as const;
 
 export const roster: readonly Character[] = [
-  { id: "peregrino", name: characters.peregrino.name, portrait: pilgrimPortrait, art: pilgrim, status: "playable" },
+  { id: "peregrino", name: characters.peregrino.name, portrait: pilgrim, art: pilgrim, status: "playable" },
   { id: "el_borrado", name: characters.el_borrado.name, portrait: erasedArt, art: erasedArt, status: "playable" },
   { id: "la_cronista", name: characters.la_cronista.name, portrait: chroniclerArt, art: chroniclerArt, status: "playable" },
   { id: "bloqueado_1", name: "Por descubrir", portrait: lockedOne, status: "locked" },
@@ -77,7 +76,7 @@ export function characterSelection(inspected: Character, page: number, forRun: b
     </div>
     <p id="preview-controls" class="selector-motion-help">Clic para mover · WASD / flechas</p>`;
   const portraits = roster.slice(first, first + rosterPageSize).map((character) => {
-    const badge = character.status === "locked" ? "Bloqueado" : character.status === "concept" ? "Concepto" : "";
+    const badge = character.status === "concept" ? "Concepto" : "";
     return `<button type="button" class="selector-portrait" data-character="${character.id}" data-availability="${character.status}"
       aria-pressed="${character.id === inspected.id}">
       <img src="${character.portrait}" alt="" draggable="false">
@@ -93,7 +92,7 @@ export function characterSelection(inspected: Character, page: number, forRun: b
   return [
     `<section class="selector-page selector-roster">
       <h1 tabindex="-1">${forRun ? "Elige tu personaje" : "Personajes"}</h1>
-      <div class="selector-portraits" aria-label="Retratos">${portraits}</div>${pagination}
+      <div class="selector-portraits" style="--landscape:url('${archiveScenario.art}')" aria-label="Retratos">${portraits}</div>${pagination}
     </section>`,
     `<section class="selector-page selector-character" aria-label="Ficha del personaje">
       <h2>${inspected.name}</h2>
