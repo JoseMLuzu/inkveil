@@ -1,3 +1,4 @@
+import { renderX, renderZ } from "./render-motion";
 import * as T from "three";
 import { C } from "./config";
 import {
@@ -236,7 +237,7 @@ export class EnemyView {
     atlas.setXYZW(index, frame, Number(flip), flash, opacity);
   }
 
-  body(e: Enemy, camera: T.Camera, low: boolean) {
+  body(e: Enemy, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
     const spec = art[e.kind];
     if (!spec) return false;
     const walk = this.batch(spec.walk);
@@ -256,14 +257,18 @@ export class EnemyView {
       e.kind === Kind.errata
         ? 0.3 + (low ? 0 : Math.sin(e.walk * 5) * 0.065)
         : 0.035;
+    // Compress around the planted feet. The rebound never moves the collider.
+    const flash = e.flash > 0 ? Math.min(1, (e.flash + lag) / .16) : 0;
+    const kick = low ? 0 : flash * Math.cos((1 - flash) * 5) * (animatingAttack ? .06 : .13);
+    const height = size * (1 - kick);
     this.object.position
-      .set(e.x, levitation, e.z)
-      .addScaledVector(this.up, (0.5 - feet) * size);
+      .set(x, levitation, z)
+      .addScaledVector(this.up, (0.5 - feet) * height);
     this.object.quaternion.copy(camera.quaternion);
-    this.object.scale.set(size, size, 1);
+    this.object.scale.set(size * (1 + kick * .68), height, 1);
     const flip =
       animatingAttack && spec.attackFacesRight ? e.facing < 0 : e.facing > 0;
-    this.sprite(batch, frame, flip, Math.min(0.6, e.flash * 4));
+    this.sprite(batch, frame, flip, flash * .6);
     return true;
   }
 
@@ -285,7 +290,7 @@ export class EnemyView {
     mesh.setColorAt(index, this.tint.setHex(color));
   }
 
-  hazards(g: Game, camera: T.Camera) {
+  hazards(g: Game, camera: T.Camera, blend: number) {
     for (const e of g.enemies) {
       const a = e.attack;
       if (!a || a.fired) continue;
@@ -377,7 +382,7 @@ export class EnemyView {
         this.front,
         Math.atan2(this.direction.y, this.direction.x),
       );
-      this.object.position.set(shot.x, 0.72, shot.z);
+      this.object.position.set(renderX(shot, blend), 0.72, renderZ(shot, blend));
       this.object.quaternion.copy(camera.quaternion).multiply(this.roll);
       this.object.scale.set(1.68, 1.42, 1);
       this.sprite(batch, Math.floor((shot.age ?? 0) * 10) % 6, false);

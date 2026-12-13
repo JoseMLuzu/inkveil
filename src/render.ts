@@ -19,7 +19,7 @@ import { AdvancedWeaponEffects } from "./advanced-weapon-effects";
 import { FusionView } from "./fusion-view";
 import { BlankPageView } from "./blank-page-view";
 import { PickupView } from "./pickup-view";
-import { sampleRenderMotion } from "./render-motion";
+import { CameraFollow, renderX, renderZ, sampleRenderMotion } from "./render-motion";
 const night = new T.Color(archivePalette.night),
   dawn = new T.Color(archivePalette.dawn);
 const cameraHeight = 28;
@@ -43,6 +43,7 @@ function shadowTexture() {
 }
 export class View {
   private readonly ritualPoint = new T.Vector3();
+  private readonly follow = new CameraFollow();
   private readonly motion = { x: 0, z: 0, time: 0, sickleAngle: 0 };
   renderer: T.WebGLRenderer;
   scene = new T.Scene();
@@ -275,7 +276,7 @@ export class View {
   draw(g: Game, alpha = 1, reveal = 1, aura = true, ritualFraming = 0) {
     const p = g.player,
       t = g.time;
-    sampleRenderMotion(g, alpha, this.motion);
+    const blend = sampleRenderMotion(g, alpha, this.motion);
     const { x, z, time } = this.motion;
     const dawnAmount = clamp((t - 440) / 40, 0, 1);
     this.renderer.setClearColor(
@@ -287,15 +288,15 @@ export class View {
       .lerp(this.color.setHex(archivePalette.morning), dawnAmount);
     this.ambient.intensity = 1.7 + dawnAmount;
     (this.scene.fog as T.FogExp2).density = 0.012 + (1 - p.flame / 100) * 0.009;
-    this.character.update(p, time, this.low, this.motion, reveal);
-    const casting = this.blankPage.draw(g.blankPage, time, this.low);
     const reducedSpecials = this.low || this.reducedMotion.matches;
+    this.character.update(p, time, reducedSpecials, this.motion, reveal);
+    const casting = this.blankPage.draw(g.blankPage, time, reducedSpecials);
     const tachadura = this.tachadura.draw(g.abilities.tachadura, time, reducedSpecials);
     const narrative = this.narrative.draw(g.abilities.narrativeField, this.motion, time, reducedSpecials);
     this.specialAccents.draw(g, this.motion, reducedSpecials);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
-      p, this.motion, time, g.abilities, g.state !== "title", this.low, tachadura ?? narrative, reveal,
+      p, this.motion, time, g.abilities, g.state !== "title", reducedSpecials, tachadura ?? narrative, reveal,
     );
 
     this.character.updateAura(
@@ -337,8 +338,8 @@ export class View {
       if (dropAge >= 0)
         shake = Math.max(shake, narrativeTuning.shake * clamp(1 - dropAge / .22, 0, 1) ** 2);
     }
-    const offsetX = Math.sin(t * 76) * shake;
-    const offsetZ = Math.cos(t * 67) * shake;
+    const offsetX = Math.sin(time * 76) * shake;
+    const offsetZ = Math.cos(time * 67) * shake;
     const limitX = Math.max(
       0,
       archivePageWidth / 2 + archiveFringe - this.camera.right,
@@ -350,15 +351,16 @@ export class View {
         this.camera.top / groundForeshortening,
     );
     const framing = ritualFraming * ritualFraming * (3 - 2 * ritualFraming);
-    const focusX = T.MathUtils.lerp(clamp(x, -limitX, limitX), x, framing) + offsetX * (1 - framing);
+    this.follow.sample(p, this.motion, reducedSpecials);
+    const focusX = T.MathUtils.lerp(clamp(this.follow.x, -limitX, limitX), x, framing) + offsetX * (1 - framing);
     const ritualZ = z - this.camera.top * .28 / groundForeshortening;
-    const focusZ = T.MathUtils.lerp(clamp(z, -limitZ, limitZ), ritualZ, framing) + offsetZ * (1 - framing);
+    const focusZ = T.MathUtils.lerp(clamp(this.follow.z, -limitZ, limitZ), ritualZ, framing) + offsetZ * (1 - framing);
     this.camera.position.set(focusX, cameraHeight, focusZ + cameraDepth);
     this.camera.lookAt(focusX, 0, focusZ);
     this.camera.updateMatrixWorld();
     this.fusions.draw(g, this.camera, this.motion, this.low);
     this.advancedEffects.draw(g, this.motion, this.low, this.fusions.heldPositions);
-    this.archive.draw(t, this.motion, g.bossEnteredAt, this.low);
+    this.archive.draw(time, this.motion, g.bossEnteredAt, reducedSpecials);
     this.enemyView.begin(this.camera);
     const counts = [0, 0, 0, 0, 0];
     let eye = 0,
@@ -366,20 +368,21 @@ export class View {
       shadow = 0;
     const colors = [0x524d72, 0x745586, 0x65519c, 0x4d7274, 0x51406e];
     for (const e of g.enemies) {
+      const ex = renderX(e, blend), ez = renderZ(e, blend);
       const visualScale = enemyVisualScale[e.kind];
       this.matrix(
         this.shadows,
         shadow++,
-        e.x,
+        ex,
         0.035,
-        e.z,
+        ez,
         e.kind === Kind.boss ? 2.5 : (0.58 + e.radius * 0.65) * visualScale,
         e.kind === Kind.boss ? 2.2 : (0.64 + e.radius * 0.2) * visualScale,
         1,
         0,
         true,
       );
-      if (this.enemyView.body(e, this.camera, this.low)) continue;
+      if (this.enemyView.body(e, this.camera, reducedSpecials, ex, ez, t - time)) continue;
       const kind = e.kind === Kind.recorte ? Kind.borron : e.kind;
       const i = counts[kind]++;
       const mesh = this.bodies[kind];
@@ -389,8 +392,8 @@ export class View {
       const wide = 1 + recoil * 0.14 - pulse * 0.025;
       const bob = pulse * 0.045;
       const face = Math.atan2(p.x - e.x, p.z - e.z);
-      const visualX = e.x - Math.sin(face) * recoil * 0.17;
-      const visualZ = e.z - Math.cos(face) * recoil * 0.17;
+      const visualX = ex - Math.sin(face) * recoil * 0.17;
+      const visualZ = ez - Math.cos(face) * recoil * 0.17;
       this.matrix(
         mesh,
         i,
@@ -453,7 +456,7 @@ export class View {
       if (s.ink || s.style === "ember-chain" || (s.style === "errata" && this.enemyView.projectileReady()))
         return;
       const i = plainShots++;
-      this.matrix(this.shots, i, s.x, 0.7, s.z, s.hostile ? 1.5 : 1);
+      this.matrix(this.shots, i, renderX(s, blend), 0.7, renderZ(s, blend), s.hostile ? 1.5 : 1);
       this.paint(this.shots, i, s.hostile ? 0xf5a6f1 : 0xffd886);
     });
     this.commit(this.shots, plainShots);
@@ -461,11 +464,11 @@ export class View {
     this.pickupView.begin();
     for (const o of g.pickups) {
       if (o.kind === "manuscript") continue;
-      if (this.pickupView.draw(o, this.camera, t, this.low))
+      if (this.pickupView.draw(o, this.camera, time, this.low, blend))
         continue;
       const i = plainPickups++;
       const hover = this.low ? 0 : Math.sin(t * 3 + o.x + o.z) * 0.06;
-      this.matrix(this.pickups, i, o.x, 0.28 + hover, o.z, 1, 1.3, 1, t * 0.5);
+      this.matrix(this.pickups, i, renderX(o, blend), 0.28 + hover, renderZ(o, blend), 1, 1.3, 1, t * 0.5);
       this.paint(this.pickups, i, archivePalette.xp);
     }
     this.commit(this.pickups, plainPickups);
@@ -528,17 +531,17 @@ export class View {
       );
     }
     this.commit(this.orbit, sun ? 0 : n);
-    this.enemyView.hazards(g, this.camera);
+    this.enemyView.hazards(g, this.camera, blend);
     this.enemyView.commit();
-    this.ink.draw(g, this.camera, this.low, this.motion);
+    this.ink.draw(g, this.camera, this.low, this.motion, blend);
     this.rangedInk.draw(
       g,
       this.camera,
       this.low,
       this.motion,
-      g.state === "playing" ? clamp(alpha, 0, 1) : 1,
+      blend,
     );
-    this.feedback.draw(g, this.camera, this.low);
+    this.feedback.draw(g, this.camera, this.low, blend, time);
     this.renderer.render(this.scene, this.camera);
     this.needsRedraw = false;
   }

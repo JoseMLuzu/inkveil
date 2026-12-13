@@ -1,3 +1,4 @@
+import { renderX, renderZ } from "./render-motion";
 import * as T from "three";
 import type { Game } from "./model";
 import { archiveCanvas, archiveRandom, archiveTexture } from "./archive-paper";
@@ -13,9 +14,9 @@ const palette = {
   hit: 0xffc875,
   "ink-hit": 0xf6eee1,
   impact: 0xffe5bd,
-  death: 0xb39ac7,
+  death: 0x3c2930,
   boss: 0xffdeb1,
-  pickup: 0x9fdef0,
+  pickup: 0xead6ae,
   heal: 0xbddda6,
   hurt: 0xf68cb2,
   burst: 0xffb568,
@@ -146,8 +147,8 @@ export class FeedbackView {
   }
 
   private number(index: number, cue: CombatCue, age: number, camera: T.Camera) {
-    const drift = Math.sin(cue.seed * 2.4) * age * 0.85;
-    this.screen.set(cue.x + drift, 0.97 + age * 2.45, cue.z).project(camera);
+    const drift = Math.sin(cue.seed * 2.4) * age * 1.12;
+    this.screen.set(cue.x + drift, 1.03 + (1 - Math.exp(-age * 5)) * 1.43, cue.z).project(camera);
     if (Math.abs(this.screen.x) > 1 || Math.abs(this.screen.y) > 1)
       return false;
     const x = (this.screen.x + 1) * innerWidth * 0.5;
@@ -180,14 +181,12 @@ export class FeedbackView {
     label.classList.toggle("ink-damage", cue.kind === "ink-hit");
     label.classList.toggle("healing-number", cue.kind === "heal");
     label.classList.toggle("heavy-damage", heavy);
-    label.style.left = `${x}px`;
-    label.style.top = `${y}px`;
     label.style.opacity = String(Math.min(1, (0.58 - age) * 5.5));
-    label.style.transform = `translate(-50%, -50%) scale(${1 + (heavy ? 0.14 : 0) + Math.max(0, 0.1 - age) * (heavy ? 4.8 : 3)})`;
+    label.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${1 + (heavy ? 0.14 : 0) + Math.max(0, 0.1 - age) * (heavy ? 4.8 : 3)})`;
     return true;
   }
 
-  draw(g: Game, camera: T.Camera, low: boolean) {
+  draw(g: Game, camera: T.Camera, low: boolean, blend: number, time: number) {
     let sparks = 0,
       rings = 0,
       marks = 0,
@@ -196,7 +195,7 @@ export class FeedbackView {
     // Prioritize recent hits when several impacts overlap.
     for (let i = g.feedback.cues.length - 1; i >= 0; i--) {
       const cue = g.feedback.cues[i];
-      const age = g.time - cue.at;
+      const age = Math.max(0, time - cue.at);
       const hit =
         cue.amount > 0 && (cue.kind === "hit" || cue.kind === "ink-hit" || cue.kind === "heal");
       if (
@@ -271,7 +270,7 @@ export class FeedbackView {
           size * (impact ? 2.3 : 1.4),
           size,
           size,
-          (cue.kind === "ink-hit" || impact) && j % 3 === 0 ? 0x473951 : color,
+          death && j % 4 === 0 ? 0xeed9b4 : (cue.kind === "ink-hit" || impact) && j % 3 === 0 ? 0x473951 : color,
           -seed,
         );
       }
@@ -289,9 +288,9 @@ export class FeedbackView {
         this.put(
           this.trails,
           trails++,
-          shot.x - (shot.vx / speed) * distance,
+          renderX(shot, blend) - (shot.vx / speed) * distance,
           0.68,
-          shot.z - (shot.vz / speed) * distance,
+          renderZ(shot, blend) - (shot.vz / speed) * distance,
           0.065,
           0.065,
           length,

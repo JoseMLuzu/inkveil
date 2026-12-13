@@ -1,3 +1,4 @@
+import { renderX, renderZ } from "./render-motion";
 import * as T from "three";
 import trazo from "/assets/pickups/exp-trazo.png?url";
 import palabra from "/assets/pickups/exp-palabra.png?url";
@@ -90,8 +91,8 @@ export class PickupView {
     for (const { mesh } of this.batches) mesh.count = 0;
   }
 
-  draw(pickup: Pickup, camera: T.Camera, time: number, low: boolean) {
-    const { x, z } = pickup;
+  draw(pickup: Pickup, camera: T.Camera, time: number, low: boolean, blend: number) {
+    const x = renderX(pickup, blend), z = renderZ(pickup, blend);
     const phase = low ? 0 : time * 2.1 + x * 0.43 + z * 0.27;
     const hover = Math.sin(phase) * 0.065;
     const isInk = pickup.kind === "ember";

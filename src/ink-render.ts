@@ -16,7 +16,7 @@ import {
   sickleBladeOut,
   sickleBladeSide,
 } from "./kusarigama";
-import type { RenderMotion } from "./render-motion";
+import { renderX, renderZ, type RenderMotion } from "./render-motion";
 import {
   angleDifference,
   idlePistolAim,
@@ -301,7 +301,7 @@ export class InkView {
     mesh.setColorAt(i, this.statusColor.setHex(color));
   }
 
-  private indicators(g: Game, low: boolean) {
+  private indicators(g: Game, low: boolean, blend: number) {
     this.marks.count = this.drops.count = 0;
     const seal = g.inkCasts.seal;
     if (seal && seal.targetId >= 0 && seal.event < seal.events.length) {
@@ -322,9 +322,9 @@ export class InkView {
       if ((state.condemnedUntil ?? 0) > g.time)
         this.statusInstance(
           this.marks,
-          enemy.x,
+          renderX(enemy, blend),
           0.16,
-          enemy.z,
+          renderZ(enemy, blend),
           enemy.radius + 0.24,
           0xe9aa55,
           true,
@@ -336,9 +336,9 @@ export class InkView {
           const drift = Math.sin(enemy.id + i * 4) * enemy.radius * 0.72;
           this.statusInstance(
             this.drops,
-            enemy.x + drift,
+            renderX(enemy, blend) + drift,
             0.23 + phase * 0.8,
-            enemy.z + 0.12,
+            renderZ(enemy, blend) + 0.12,
             0.073,
             0xc27d87,
             false,
@@ -351,9 +351,9 @@ export class InkView {
           const offset = enemy.radius * 0.72;
           this.statusInstance(
             this.drops,
-            enemy.x + Math.cos(angle) * offset,
+            renderX(enemy, blend) + Math.cos(angle) * offset,
             0.72 + Math.sin(angle * 1.2) * 0.24,
-            enemy.z + Math.sin(angle) * offset,
+            renderZ(enemy, blend) + Math.sin(angle) * offset,
             0.1,
             0xc3d291,
             false,
@@ -706,6 +706,7 @@ export class InkView {
     camera: T.OrthographicCamera,
     low: boolean,
     motion: RenderMotion,
+    blend: number,
   ) {
     this.used = 0;
     this.inverseCamera.copy(camera.quaternion).invert();
@@ -829,7 +830,7 @@ export class InkView {
     for (const strip of g.paint) this.drawPaint(strip, g.time, low);
     for (const impact of g.inkImpacts)
       this.ground(impact, g.time, low, camera, time);
-    this.indicators(g, low);
+    this.indicators(g, low, blend);
     this.drawRangedImpacts(g, camera, low);
     for (const shot of g.shots) {
       if (!shot.ink) continue;
@@ -840,7 +841,7 @@ export class InkView {
       const stretch = low
         ? 1
         : 0.87 + 0.24 * T.MathUtils.smoothstep(age, 0, 0.09);
-      mesh.position.set(shot.x, PISTOL_HEIGHT, shot.z);
+      mesh.position.set(renderX(shot, blend), PISTOL_HEIGHT, renderZ(shot, blend));
       mesh.scale.set(1.55 * stretch, 0.775 / stretch * ((shot.width ?? 0.22) / 0.22), 1);
       this.velocity
         .set(shot.vx, 0, shot.vz)
