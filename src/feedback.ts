@@ -26,6 +26,7 @@ export interface CombatCue {
   z: number;
   at: number;
   amount: number;
+  defeated?: { kind: number; facing: number; walk: number };
   seed: number;
 }
 
@@ -43,7 +44,7 @@ export class CombatFeedback {
   private sequence = 0;
   private lastImpact?: CombatCue;
 
-  emit(kind: CueKind, x: number, z: number, at: number, amount = 0) {
+  emit(kind: CueKind, x: number, z: number, at: number, amount = 0): CombatCue {
     if (this.cues.length >= 64) {
       const preserve = this.cues[0] === this.lastImpact &&
         at - this.cues[0].at < weaponFeedback.markDuration;

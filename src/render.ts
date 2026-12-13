@@ -531,6 +531,7 @@ export class View {
       );
     }
     this.commit(this.orbit, sun ? 0 : n);
+    if (!reducedSpecials) this.enemyView.defeats(g, this.camera, time);
     this.enemyView.hazards(g, this.camera, blend);
     this.enemyView.commit();
     this.ink.draw(g, this.camera, this.low, this.motion, blend);

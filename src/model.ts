@@ -415,12 +415,14 @@ export class Game {
       if (this.build.passives.vitalInk && this.vitalInk.onKill(p))
         this.feedback.emit("heal", p.x, p.z, this.time, 1);
       queueSpread(this, e, false);
-      this.feedback.emit(
+      const death = this.feedback.emit(
         e.kind === Kind.boss ? "boss" : "death",
         e.x,
         e.z,
         this.time,
       );
+      // Keep only pose data: the enemy itself can return to the pool immediately.
+      if (e.kind !== Kind.boss) death.defeated = { kind: e.kind, facing: e.facing, walk: e.walk };
       if (e.kind === Kind.boss) {
         this.bossDead = true;
         p.flame = 100;

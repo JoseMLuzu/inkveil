@@ -272,6 +272,30 @@ export class EnemyView {
     return true;
   }
 
+  defeats(g: Game, camera: T.Camera, time: number) {
+    let remaining = 16;
+    for (let i = g.feedback.cues.length - 1; i >= 0 && remaining; i--) {
+      const cue = g.feedback.cues[i];
+      const dead = cue.defeated;
+      if (!dead) continue;
+      const progress = Math.max(0, (time - cue.at) / .155);
+      if (progress >= 1) continue;
+      const spec = art[dead.kind];
+      if (!spec) continue;
+      const batch = this.batch(spec.walk);
+      if (!batch.ready || batch.mesh.count >= batch.atlas.count) continue;
+      const scale = spec.size * enemyVisualScale[dead.kind];
+      const height = scale * (1 - progress ** 1.65);
+      this.object.position.set(cue.x, .04, cue.z).addScaledVector(this.up, (.5 - spec.feet) * height);
+      this.object.quaternion.copy(camera.quaternion);
+      this.object.rotateZ(dead.facing * progress * .24);
+      this.object.scale.set(scale * (1 + .21 * Math.sin(progress * Math.PI)), height, 1);
+      this.sprite(batch, Math.floor(dead.walk * walkFps[dead.kind]) % 6,
+        dead.facing > 0, .84 * (1 - progress) ** 3, .86 * (1 - progress));
+      remaining--;
+    }
+  }
+
   private groundMark(
     mesh: T.InstancedMesh,
     x: number,
