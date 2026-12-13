@@ -340,7 +340,7 @@ export class EnemyView {
           0xf6a378,
         );
       } else if (e.kind === Kind.tachon) {
-        const distance = dashTravel(a);
+        const distance = dashTravel(a, g.scenario.obstacles);
         this.groundMark(
           this.dash,
           a.x + (a.dx * distance) / 2,

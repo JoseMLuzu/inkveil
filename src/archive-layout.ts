@@ -15,8 +15,22 @@ export const archiveStacks = [
   { ...archivePoint(0.634, 0.872), radius: 1.33 },
 ] as const;
 
-export function clearOfStacks(x: number, z: number, radius: number) {
-  return archiveStacks.every(
+export type Obstacles = readonly { x: number; z: number; radius: number }[];
+export const gardenBasin = { ...archivePoint(.46, .43), radius: 6.38 };
+export const scenarios = {
+  archivo_olvidado: {
+    name: "El Archivo Olvidado", spawn: { x: 0, z: 0 }, obstacles: archiveStacks,
+    victory: "El Archivo vio el alba",
+  },
+  jardin_de_tinta: {
+    name: "El Jardín de Tinta", spawn: archivePoint(.48, .63), obstacles: [gardenBasin],
+    victory: "El jardín floreció al alba",
+  },
+} as const;
+export type ScenarioId = keyof typeof scenarios;
+
+export function clearOfStacks(x: number, z: number, radius: number, obstacles: Obstacles = archiveStacks) {
+  return obstacles.every(
     (stack) => Math.hypot(x - stack.x, z - stack.z) >= stack.radius + radius,
   );
 }
@@ -28,10 +42,11 @@ export function moveAroundStacks(
   radius: number,
   wall: number,
   steer = false,
+  obstacles: Obstacles = archiveStacks,
 ) {
   let x = clamp(body.x + dx, -wall, wall);
   let z = clamp(body.z + dz, -wall, wall);
-  for (const stack of archiveStacks) {
+  for (const stack of obstacles) {
     const reach = stack.radius + radius;
     const offsetX = x - stack.x;
     const offsetZ = z - stack.z;
@@ -60,9 +75,10 @@ export function stackRayDistance(
   dx: number,
   dz: number,
   radius: number,
+  obstacles: Obstacles = archiveStacks,
 ) {
   let distance = Infinity;
-  for (const stack of archiveStacks) {
+  for (const stack of obstacles) {
     const offsetX = stack.x - x,
       offsetZ = stack.z - z;
     const projected = offsetX * dx + offsetZ * dz;

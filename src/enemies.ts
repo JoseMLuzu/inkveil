@@ -18,7 +18,7 @@ export function spawnEnemy(g: Game, kind: number) {
     z = clamp(g.player.z + Math.sin(a) * r, -22, 22);
     if (
       Math.hypot(x - g.player.x, z - g.player.z) >= AI.spawnMinDistance &&
-      clearOfStacks(x, z, spec.radius)
+      clearOfStacks(x, z, spec.radius, g.scenario.obstacles)
     )
       break;
     if (attempt === 31) return;
@@ -168,7 +168,7 @@ export function updateEnemies(
     const dx = (tx - e.x) / targetD;
     const dz = (tz - e.z) / targetD;
     const step = speed * enemyTravelTime(field, e, dx * speed, dz * speed, dt, g.time - dt);
-    moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true);
+    moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true, g.scenario.obstacles);
     const facingX = e.kind === Kind.errata ? p.x - e.x : dx * move;
     if (Math.abs(facingX) > 0.08) e.facing = Math.sign(facingX);
     if (move || e.kind === Kind.errata) e.walk += dt;

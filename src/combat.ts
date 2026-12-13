@@ -179,6 +179,7 @@ export function updateWeapons(g: Game, dt: number, moving: boolean) {
           (p.z - e.z) * force,
           e.radius,
           C.arena - 0.5,
+          false, g.scenario.obstacles,
         );
       }
     });

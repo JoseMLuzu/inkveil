@@ -51,7 +51,7 @@ function normalized(direction?: Point) {
     : undefined;
 }
 
-function travelDistance(origin: Point, direction: Point, max: number) {
+function travelDistance(g: Game, origin: Point, direction: Point, max: number) {
   const edge = (position: number, velocity: number) => velocity === 0
     ? Infinity
     : (Math.sign(velocity) * playerWall - position) / velocity;
@@ -59,7 +59,7 @@ function travelDistance(origin: Point, direction: Point, max: number) {
     max,
     edge(origin.x, direction.x),
     edge(origin.z, direction.z),
-    stackRayDistance(origin.x, origin.z, direction.x, direction.z, playerRadius),
+    stackRayDistance(origin.x, origin.z, direction.x, direction.z, playerRadius, g.scenario.obstacles),
   ));
 }
 
@@ -109,7 +109,7 @@ export class PlayerAbilities {
 
     const origin = { x: g.player.x, z: g.player.z };
     const direction = normalized(axis) ?? this.facing;
-    const distance = travelDistance(origin, direction, dashTuning.distance);
+    const distance = travelDistance(g, origin, direction, dashTuning.distance);
     if (distance <= epsilon) return false;
     this.dash = { id: ++this.serial, started: g.time, origin, direction, distance };
     this.dashReady = g.time + dashTuning.cooldown;
@@ -126,7 +126,7 @@ export class PlayerAbilities {
     const base = Math.atan2(heading.z, heading.x);
     const segments = cutTuning.angles.map((offset) => {
       const direction = { x: Math.cos(base + offset), z: Math.sin(base + offset) };
-      const distance = travelDistance(origin, direction, dashTuning.distance * cutTuning.distanceScale);
+      const distance = travelDistance(g, origin, direction, dashTuning.distance * cutTuning.distanceScale);
       const path = { origin, direction, distance };
       const end = along(path, 1);
       origin = end;
@@ -264,7 +264,7 @@ export class PlayerAbilities {
       const length = Math.hypot(x, z);
       if (length > epsilon)
         moveAroundStacks(enemy, x / length * narrativeTuning.push, z / length * narrativeTuning.push,
-          enemy.radius, C.arena - 0.5);
+          enemy.radius, C.arena - 0.5, false, g.scenario.obstacles);
     }
   }
 }

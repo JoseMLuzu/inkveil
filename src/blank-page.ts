@@ -66,7 +66,7 @@ export function updateBlankPage(g: Game, dt: number) {
     const push = C.burstPush * (page.pushScale ?? 1) * (e.kind === Kind.recorte ? C.burstElitePushRatio : 1);
     const nx = distance > 0 ? dx / distance : 1;
     const nz = distance > 0 ? dz / distance : 0;
-    moveAroundStacks(e, nx * push, nz * push, e.radius, C.arena - 0.5);
+    moveAroundStacks(e, nx * push, nz * push, e.radius, C.arena - 0.5, false, g.scenario.obstacles);
   }
   return radius;
 }

@@ -1,3 +1,4 @@
+import { scenarios, type ScenarioId } from "./archive-layout";
 import { attackIntervalScale, passiveValue } from "./passive-config";
 import {
   updatePaint,
@@ -39,6 +40,9 @@ import { updateWeapons, updateShots } from "./combat";
 import { updateHordes, updateEnemies } from "./enemies";
 import type { State, Enemy, Shot, Pickup, Effect, InkHazard } from "./types";
 export class Game {
+  scenarioId: ScenarioId = "archivo_olvidado";
+  get scenario() { return scenarios[this.scenarioId]; }
+
   build = newBuild();
   manuscript = false;
   fusionReveal?: FusionId;
@@ -102,7 +106,8 @@ export class Game {
   hitSerial = 0;
   blankPage?: BlankPage;
   constructor(public rng = Math.random) {}
-  restart(starter?: WeaponId, characterId: CharacterId = this.player.characterId) {
+  restart(starter?: WeaponId, characterId: CharacterId = this.player.characterId, scenarioId = this.scenarioId) {
+    this.scenarioId = scenarioId;
     const defaultStarter = characters[characterId].starter;
     this.build = startingBuild(starter && isInkWeapon(starter) ? starter : defaultStarter, this.practice);
     this.manuscript = false;
@@ -121,7 +126,8 @@ export class Game {
     this.kills = 0;
     this.player = makePlayer(characterId);
     this.ultimateCharge = this.character.special.type === "ultimate" ? ultimateCharge.initial : 0;
-    this.previousPlayer.x = this.previousPlayer.z = 0;
+    this.previousPlayer.x = this.player.x = this.scenario.spawn.x;
+    this.previousPlayer.z = this.player.z = this.scenario.spawn.z;
     this.enemyPool.push(...this.enemies);
     this.shotPool.push(...this.shots);
     this.enemies = [];
@@ -388,7 +394,7 @@ export class Game {
     this.previousPlayer.z = p.z;
     const movementLocked = this.abilities.advanceMovement(this, dt);
     const speed = this.character.movement * (1 + passiveValue(this.build.passives, "movement"));
-    updatePlayer(p, dt, axis, speed, movementLocked);
+    updatePlayer(p, dt, axis, speed, movementLocked, this.scenario.obstacles);
     if (!movementLocked) this.abilities.remember(p.x - this.previousPlayer.x, p.z - this.previousPlayer.z);
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
     this.effects = this.effects.filter((e) => {

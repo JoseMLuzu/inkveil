@@ -120,7 +120,7 @@ export function advanceAttack(
       const moveTime = g.time - dt + (begin - old);
       const field = narrativeDuring(g.abilities.narrativeField, moveTime, end - begin);
       const travel = Math.min(
-        dashTravel(a),
+        dashTravel(a, g.scenario.obstacles),
         Math.hypot(e.x - a.x, e.z - a.z) +
           tuning.speed * enemyTravelTime(field, e, a.dx * tuning.speed, a.dz * tuning.speed, end - begin, moveTime),
       );

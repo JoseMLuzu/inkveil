@@ -1,5 +1,5 @@
 import { C, clamp } from "./config";
-import { stackRayDistance } from "./archive-layout";
+import { stackRayDistance, type Obstacles } from "./archive-layout";
 import locomotion from "./assets/enemy-animations.json";
 import attacks from "./assets/attack-animations.json";
 import balance from "./assets/enemy-stats.json";
@@ -165,7 +165,7 @@ export function dashTravel(attack: {
   z: number;
   dx: number;
   dz: number;
-}) {
+}, obstacles?: Obstacles) {
   const wall = C.arena - 0.5;
   const xEdge =
     attack.dx === 0
@@ -182,6 +182,7 @@ export function dashTravel(attack: {
     attack.dx,
     attack.dz,
     enemySpecs[Kind.tachon].radius,
+    obstacles,
   );
   return Math.max(0, Math.min(xEdge, zEdge, max, stack));
 }
