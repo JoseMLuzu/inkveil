@@ -8,6 +8,108 @@
   text-shadow: 1px 2px 3px #150b0c;
 }
 .codex-links button:is(:hover,:focus-visible) { color: #ffbf74; text-decoration: underline; text-underline-offset: .3em; }
+.codex-index, .codex-detail { min-height: 0; }
+.codex-detail { gap: 1cqw; }
+.codex-detail h2 { font-size: clamp(24px,2.85cqw,44px); }
+.codex-detail p { font-size: clamp(14px,1.38cqw,22px); }
+.book-tabs, .level-picker { display: flex; gap: .3em; }
+.book-tabs button, .level-picker button {
+  flex: 1;
+  padding: .55em .25em;
+  font-size: clamp(12px,1.3cqw,22px);
+  min-height: 34px;
+}
+.book-tabs button, .book-options-tabs button {
+  background: #9b532124;
+  border: 0;
+  box-shadow: none;
+  clip-path: var(--brush-edge);
+}
+.book-tabs button[aria-pressed="true"], .book-options-tabs button[aria-pressed="true"],
+.selector-character .selector-primary:enabled::before {
+  background: linear-gradient(110deg,#661719,#a33824,#65161b),var(--book-desk) center/cover;
+  background-blend-mode: hard-light;
+  color: #ffebbe;
+}
+.book-tabs button:focus-visible, .book-options-tabs button:focus-visible { box-shadow: inset 0 0 0 4px #d69949; }
+.book-bestiary, .book-recipe-list, .story-index {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: minmax(0,1fr);
+  gap: .7cqw;
+  margin-top: .5em;
+}
+.codex-index > div button {
+  display: flex;
+  align-items: center;
+  position: relative;
+  text-align: left;
+  min-width: 0;
+  padding: .25em .4em;
+  gap: .35em;
+  font: 700 clamp(12px,1.35cqw,21px)/1.08 var(--display);
+  background: linear-gradient(120deg,#ffebc8a3,#c796604d);
+  border: 1px solid #885e3b88;
+  box-shadow: inset 0 0 0 3px #efd2a49e, 0 2px 3px #461b132c;
+}
+.codex-index > div button[aria-pressed="true"] {
+  color: #ffebc5;
+  background: radial-gradient(ellipse at 12% 60%,#b75436,#74211f 74%);
+  box-shadow: inset 0 0 0 2px #732315,inset 0 0 0 3px #ebb474,0 3px 5px #35140f77;
+}
+.codex-index :is(.weapon-portrait,.book-atlas,.book-boss-mark) {
+  width: 39%;
+  height: auto;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 3em;
+  aspect-ratio: 1;
+}
+.book-enemy-art, .book-weapon-preview, .option-emblem {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse closest-side,#fff0ce9c,#b1845740 72%,transparent 100%);
+}
+:is(.book-enemy-art,.book-weapon-preview) > span {
+  position: absolute;
+  height: 97%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.book-enemy-art .book-boss-mark { display: grid; place-items: center; font-size: 10cqw; color: #74231b; }
+.book-stats, .book-controls { display: grid; gap: .4em; }
+.book-stats div, .book-controls div, .level-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5em;
+  font-weight: 650;
+  border-bottom: 1px solid #80583c55;
+  padding: .36em 0;
+}
+.level-row span, .book-stats dd { color: #842d1c; }
+.codex-detail .book-note-line { font-size: .81em; color: #782a1d; font-style: italic; }
+.book-story-art { min-height: 0; flex: 1; width: 100%; object-fit: cover; mask-image: radial-gradient(ellipse,#000 55%,transparent 83%); }
+.book-controls kbd {
+  display: inline-block;
+  padding: .24em .6em;
+  background: #40211d;
+  color: #ffeac3;
+  border: 1px solid #a97547;
+  border-radius: 5px;
+  box-shadow: 0 3px #230e0c;
+  font: 650 .87em/1.1 var(--display);
+}
+.book-settings .practice-picker { margin: .4em 0; font: 700 1em/1.2 var(--display); }
+.book-settings select { width: 100%; padding: .7em; font: inherit; }
 .selector-portrait .stage-seal { width: 27%; top: 5%; right: 7%; }
 .selector-portrait[aria-pressed=true] .selector-portrait-name { background: linear-gradient(100deg,#651a17,#a53624,#6d2019); }
 .selector-character .selector-primary { width: 100%; }
@@ -17,6 +119,35 @@
   background: radial-gradient(ellipse closest-side,#ffefc3aa,#a6683533 70%,transparent);
 }
 .selector-special { padding: .65em .5em; border-block: 1px solid #95532f70; background: linear-gradient(90deg,transparent,#bd77331f,transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .codex-detail h2, .selector-character h2 { animation: reveal-entry .2s ease-out; }
+  .book-weapon-preview > span, .option-emblem svg, .book-enemy-art .book-boss-mark { animation: reveal-entry .23s ease-out, exhibit-float 3s ease-in-out infinite alternate; }
+  .book-enemy-art .book-atlas img { animation: enemy-preview var(--cycle) steps(1) infinite; }
+  .book-options-tabs button:hover { transform: translateX(2%); }
+}
+@keyframes reveal-entry { from { opacity: 0; translate: 0 .4em; } }
+@keyframes exhibit-float { from { transform: rotate(-3deg) translateY(-2%); } to { transform: rotate(2deg) translateY(2%); } }
+@keyframes enemy-preview {
+  0% { transform: translate(0,0); }
+  16.67% { transform: translate(-33.333%,0); }
+  33.33% { transform: translate(-66.667%,0); }
+  50% { transform: translate(0,-50%); }
+  66.67% { transform: translate(-33.333%,-50%); }
+  83.33% { transform: translate(-66.667%,-50%); }
+}
 @media (max-width: 730px) {
   .codex-links { grid-area: 2 / 1 / 3 / -1; justify-self: center; gap: 1em; }
+  .book-options-tabs { grid-template-columns: 1fr 1fr; gap: 5px; }
+  .book-options-tabs button { padding: .7em; font-size: 15px; gap: .3em; }
+  .book-tabs { display: grid; grid-template-columns: repeat(2,1fr); }
+  .book-bestiary,.book-recipe-list,.story-index { grid-auto-rows: auto; gap: 6px; }
+  .codex-index > div button { min-height: 58px; font-size: 12px; }
+  .story-index button { height: 105px; }
+  .codex-detail { gap: 10px; }
+  .option-emblem { min-height: 86px; }
+  .book-story-art, .book-enemy-art, .book-weapon-preview { min-height: 140px; max-height: 170px; }
+  .selector-special { font-size: 14px; }
 }
+
+.book-boss-mark svg { width: 90%; filter: drop-shadow(0 3px 2px #38171059); }
+.book-tabs button[aria-pressed="false"]:hover, .book-options-tabs button[aria-pressed="false"]:hover { background: #a4683852; }
