@@ -42,14 +42,6 @@
   from { opacity: .25; transform: translateY(10px); }
   to { opacity: .66; transform: translate(11px, -11px); }
 }
-.book-stage { width: min(100%, 1120px); margin: auto; }
-.book-navigation, .book-tabs, .book-leaf-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.book-navigation { justify-content: center; }
 .book-control {
   min-height: 42px;
   padding: 6px clamp(9px, 1.4vw, 18px);
@@ -71,142 +63,8 @@
 .book-control:disabled { opacity: .52; cursor: default; }
 .book-primary { padding-inline: clamp(14px, 2.6vw, 33px); }
 .book-primary span { margin-left: .45em; }
-.book-leaf h1::after, .book-leaf h2::after {
-  display: block;
-  content: "";
-  height: 4px;
-  margin-top: 7px;
-  background: #873b2e;
-  clip-path: var(--brush-edge);
-}
-
-.book-header {
-  position: relative;
-  width: min(calc(100% - 26px), 1047px);
-  margin: clamp(9px, 2.6vh, 25px) auto 0;
-  padding: 8px clamp(10px, 2.3vw, 24px) 12px;
-  border: 1px solid #b5875b88;
-  border-bottom: 0;
-  border-radius: 10px 12px 0 0;
-  background: var(--dark-leather);
-  box-shadow: inset 0 0 0 3px #181017c9, 0 7px 27px #180d10a1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-.book-brand {
-  padding: 3px 8px 6px;
-  border: 0;
-  background: transparent;
-  color: #f7dbab;
-  font: italic 760 clamp(25px, 3.7vw, 43px) / 1 var(--display);
-  text-shadow: 0 2px 4px #0d0709;
-  text-transform: uppercase;
-}
-.book-navigation .book-control { min-height: 36px; }
-.book-navigation [aria-current="page"] { border-color: #d9a472; }
-.book-inside { padding: 0 clamp(12px, 3vw, 35px) 32px; }
-.book-spread {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 6px solid #50362b;
-  border-radius: 14px 12px 12px 11px;
-  color: #33231e;
-  background: #9c7852;
-  box-shadow: 0 3px #c5a173, 0 5px #9f794f, 0 7px #dfb989, 0 10px #442d27, 0 20px 48px #100b0bd1;
-}
- .book-binding {
-  position: absolute;
-  z-index: 1;
-  inset: 0 auto 0 50%;
-  width: var(--gutter);
-  transform: translateX(-50%);
-  background:
-    radial-gradient(ellipse 3px 4px at 47% 21%, #cf9b69 35%, #28181d 79%, transparent 88%),
-    radial-gradient(ellipse 3px 4px at 56% 50%, #bd845a 32%, #28181d 79%, transparent 88%),
-    radial-gradient(ellipse 3px 4px at 45% 79%, #cf9b69 35%, #28181d 79%, transparent 88%),
-    repeating-linear-gradient(0deg, transparent 0 46px, #3d232661 47px 50px, transparent 51px 94px),
-    linear-gradient(90deg, #c29259a8, #79503ada 39%, #452623 49%, #90643e 68%, transparent);
-  border-radius: 37% 33% 29% 32% / 1% 2% 1% 2%;
-  pointer-events: none;
-}
-.book-leaf {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-width: 0;
-  min-height: min(68vh, 575px);
-  padding: clamp(22px, 3vw, 44px);
-  background: var(--paper-grain), var(--paper-edges),
-    linear-gradient(90deg, #c6a077 0, #f0d8af 6%, #f7e6c5 43%, #f2d7ad 94%, #b4865d 100%);
-  border-radius: 8px 3px 3px 8px;
-}
-.book-leaf:last-child {
-  background: var(--paper-grain), var(--paper-edges),
-    linear-gradient(90deg, #bc8b60, #edd3aa 7%, #f7e4c1 40%, #efd4a9 95%, #c39a72);
-  border-radius: 3px 8px 8px 3px;
-}
-.book-leaf::before, .book-leaf::after {
-  position: absolute;
-  pointer-events: none;
-  content: "";
-}
-.book-leaf::before {
-  z-index: -1;
-  inset: 8px;
-  border: 3px double #80583c98;
-  border-radius: 7px 3px 3px 7px;
-}
-.book-leaf:last-child::before { border-radius: 3px 7px 7px 3px; }
-.book-leaf::after {
-  z-index: -1;
-  inset: 4px;
-  background:
-    radial-gradient(circle at 14px 13px, #2a151a8c 1px 2px, transparent 3px),
-    radial-gradient(circle at 21px 13px, #2a151a7d 0 2px, transparent 3px),
-    radial-gradient(circle at 10px 23px, #441c26a1 0 1px, transparent 2px),
-    radial-gradient(ellipse at right 2px bottom 3px, #783d4b5c 0 13px, transparent 31px);
-}
-.book-leaf :is(h1, h2) { margin: 0 0 14px; font: italic 750 clamp(26px, 3.75vw, 47px) / 1.03 var(--display); text-wrap: balance; }
-.book-leaf h1:focus { outline: none; }
-.book-leaf :is(h1, h2)::after { width: min(86%, 250px); }
-.book-leaf h3 { margin: 3px 0 0; font: 720 clamp(19px, 2vw, 25px) / 1 var(--display); }
-.book-leaf p { margin: 0 0 12px; font: 540 clamp(16px, 1.6vw, 20px) / 1.28 var(--display); }
-.book-leaf .book-kicker { margin-bottom: 6px; color: var(--book-claret); font: 700 12px / 1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-.book-leaf :is(button, select):focus-visible { outline-color: #641f22; outline-offset: 3px; }
-.book-leaf-actions { margin-top: auto; padding-top: 13px; }
-.book-tabs { margin: 0 0 14px; }
-.book-tabs:not(.book-options-tabs) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.book-tabs:not(.book-options-tabs) .book-control { padding-inline: 3px; }
-.book-options-tabs { align-items: stretch; flex-direction: column; max-width: 285px; }
-.book-options-tabs button { text-align: left; padding-left: 16px; }
-.book-story-art { display: block; width: 100%; height: auto; border-radius: 2px; }
 .book-atlas { position: relative; display: block; aspect-ratio: 1; overflow: hidden; filter: drop-shadow(0 3px 2px #42291b5d); }
 .book-atlas img { position: absolute; width: 300%; height: 200%; top: 0; left: 0; }
-.book-enemy-art, .book-weapon-preview {
-  background: radial-gradient(ellipse at 50% 62%, #36202c26, #8a4c3220 31%, transparent 68%);
-}
-
-.book-bestiary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.book-enemy-entry { display: grid; justify-items: center; align-items: center; grid-template-rows: 66px auto; padding: 4px; text-wrap: balance; }
-.book-enemy-entry .book-atlas { width: min(100%, 72px); }
-.book-enemy-art { display: grid; place-items: center; min-height: 150px; margin-bottom: 8px; }
-.book-enemy-art .book-atlas { width: min(100%, 235px); }
-.book-boss-mark { color: #75523b; font: 740 clamp(40px, 8vw, 94px) / 1 var(--display); }
-.book-enemy-entry .book-boss-mark { font-size: 47px; }
-.book-stats, .book-controls { display: grid; gap: 7px; margin: 0; }
-.book-stats div, .book-controls div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid #80583c55; }
-.book-stats dt, .book-controls dt { font-weight: 650; }
-.book-stats dd, .book-controls dd { margin: 0; }
-.book-weapon-preview { height: clamp(132px, 25vh, 225px); display: grid; place-items: center; }
-.book-starter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 630; }
-.book-starter select { max-width: 100%; min-height: 40px; padding: 5px; border: 1px solid var(--book-rule); border-radius: 3px; background: #f6e6c6; color: #30211b; color-scheme: light; }
-.book-settings { display: grid; gap: 8px; }
 .book-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
 .book-setting::after {
   flex: 0 0 auto;
@@ -218,14 +76,10 @@
   content: "";
 }
 .book-setting[aria-pressed="true"]::after { background: radial-gradient(circle at 21px center, #fff0c8 0 4px, transparent 5px), #452224; border-color: #dda779; }
-.book-recipe-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.book-recipe-list .book-control { padding: 8px 7px; text-wrap: balance; }
-.book-fusion-preview { height: clamp(110px, 21vh, 177px); margin-bottom: 6px; }
 .book-ingredients { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .book-ingredients > span { display: flex; align-items: center; gap: 4px; padding: 4px; background: #9f6a4517; border: 1px solid #82583d64; border-radius: 4px; font: 650 clamp(12px, 1.4vw, 15px) / 1.08 var(--display); }
 .book-ingredients .weapon-portrait { flex: 0 0 auto; height: 39px; }
 .book-ingredients small { display: block; margin-top: 3px; color: #734436; font: 650 10px system-ui, sans-serif; }
-.book-leaf .book-note-line { margin-top: 10px; font-size: 14px; }
 .book-status {
   position: fixed;
   z-index: 1;
@@ -240,49 +94,6 @@
 }
 .book-status:empty { display: none; }
 
-@media (max-width: 640px) {
-  .book-header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding-block: 6px 9px;
-  }
-  .book-navigation { gap: 4px; }
-  .book-control { min-height: 37px; }
-  .book-spread {
-    position: relative;
-    grid-template-columns: 1fr;
-    width: min(100%, 465px);
-    margin: auto;
-    background: var(--paper-grain), linear-gradient(90deg, #c9a278, #f1dbb5 9%, #f4dfbb 89%, #c59c73);
-  }
-  .book-spread::before {
-    position: absolute;
-    inset: 5px;
-    border: 1px solid #80583c98;
-    border-radius: 6px;
-    content: "";
-    pointer-events: none;
-  }
-  .book-binding { display: none; }
-  .book-leaf, .book-leaf:last-child { min-height: auto; padding: 18px 16px; background: none; }
-  .book-leaf:last-child { padding-top: 5px; }
-  .book-leaf::before, .book-leaf::after { display: none; }
-  .book-leaf h1, .book-leaf h2 { margin-bottom: 9px; }
-  .book-options-tabs { flex-direction: row; flex-wrap: wrap; max-width: none; }
-  .book-options-tabs button { padding-inline: 10px; }
-  .book-leaf-actions { padding-top: 7px; }
-  .book-enemy-entry { grid-template-rows: 46px auto; }
-  .book-enemy-entry .book-atlas { width: 53px; }
-  .book-enemy-art { min-height: 105px; }
-  .book-enemy-art .book-atlas { width: min(100%, 143px); }
-}
-@media (max-width: 340px) {
-  .book-tabs:not(.book-options-tabs) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (prefers-reduced-motion: reduce) { .book-motes { animation: none; } }
 
 .book-run-steps {
