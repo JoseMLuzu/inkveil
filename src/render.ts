@@ -296,7 +296,7 @@ export class View {
       .setHex(archivePalette.moon)
       .lerp(this.color.setHex(archivePalette.morning), dawnAmount);
     this.ambient.intensity = 1.7 + dawnAmount;
-    (this.scene.fog as T.FogExp2).density = 0.012 + (1 - p.flame / 100) * 0.009;
+    (this.scene.fog as T.FogExp2).density = 0.01425;
     const reducedSpecials = this.low || this.reducedMotion.matches;
     this.character.update(p, time, reducedSpecials, this.motion, reveal);
     const casting = this.blankPage.draw(g.blankPage, time, reducedSpecials);

@@ -95,7 +95,7 @@ export class PickupView {
     const x = renderX(pickup, blend), z = renderZ(pickup, blend);
     const phase = low ? 0 : time * 2.1 + x * 0.43 + z * 0.27;
     const hover = Math.sin(phase) * 0.065;
-    const isInk = pickup.kind === "ember";
+    const isInk = pickup.kind === "coin";
     const index = xpFragmentIndex(pickup.value);
     const { mesh, ready } = this.batches[index];
     if (!isInk && !ready) return false;

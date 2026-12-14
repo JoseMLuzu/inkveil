@@ -9,6 +9,18 @@ export function inkPickupTexture() {
   liquid.addColorStop(.46, "#4e3159");
   liquid.addColorStop(.79, "#241629");
   liquid.addColorStop(1, "#120e17");
+  const rim = ctx.createLinearGradient(0, 0, 40, 90);
+  rim.addColorStop(0, "#fff0b8");
+  rim.addColorStop(.48, "#efad48");
+  rim.addColorStop(1, "#984e22");
+  for (const [radius, fill] of [[47, "#34191a"], [42, rim], [35, "#6a301e"], [32, "#ffcd70"]] as const) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(48, 48, radius, 0, tau);
+    ctx.fill();
+  }
+  ctx.translate(16, 16);
+  ctx.scale(.66, .66);
   ctx.beginPath();
   ctx.moveTo(54, 6);
   ctx.bezierCurveTo(50, 30, 76, 37, 78, 59);

@@ -156,10 +156,8 @@ export class UI {
     this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}`);
     this.fill("hp", (p.hp / p.maxHp) * 100);
     this.root.querySelector(".resources")!.classList.toggle("critical", p.hp > 0 && p.hp <= p.maxHp * .27);
-    this.text("flame-text", `${Math.round(p.flame)} / 100`);
-    this.fill("flame", p.flame);
+    this.text("coins", g.practice ? "Prueba" : String(Math.floor(g.coins)));
     this.syncMeter("hp", p.hp, p.maxHp);
-    this.syncMeter("flame", p.flame, 100);
     this.text(
       "ailment",
       g.bleedTicks
@@ -182,9 +180,9 @@ export class UI {
       this.hudCharacter = p.characterId;
       this.text("burst-name", special.name);
       burstButton.setAttribute("aria-label", `${special.name} (${specialKey.label})`);
-      burstButton.title = special.type === "ink"
-        ? `${special.name} · ${special.cost} de tinta · ${special.cooldown} s`
-        : `${special.name} · Recoge gotas de tinta para cargar la definitiva`;
+      burstButton.title = special.type === "cooldown"
+        ? `${special.name} · ${special.cooldown} s`
+        : `${special.name} · Derrota enemigos para cargar la definitiva`;
       this.root.querySelector<HTMLElement>("#ultimate-meter")!.hidden = special.type !== "ultimate";
       const image = this.root.querySelector<HTMLImageElement>("#hud-character-image")!;
       image.src = hudPortraits[p.characterId];
@@ -194,20 +192,19 @@ export class UI {
     if (special.type === "ultimate") {
       const charge = g.ultimateCharge;
       const displayedCharge = Math.floor(charge);
-      const casting = g.abilities.tachadura || g.abilities.narrativeField;
+      const casting = g.abilities.tachadura || g.abilities.narrativeField || g.route.cast;
       const status = ready ? "ready" : casting ? "casting" : "ink";
       if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
       this.fill("ultimate", charge / ultimateCharge.max * 100);
       this.syncMeter("ultimate", charge, ultimateCharge.max);
       this.text("burst", ready ? `Lista · ${displayedCharge} / ${ultimateCharge.max}` :
-        casting ? "En curso" : `Carga · ${displayedCharge} / ${ultimateCharge.max}`);
+        casting ? "En curso" : charge >= ultimateCharge.max && p.characterId === "el_cartografo" && !g.abilities.dashActive(g.time) ? "Sin objetivo" : `Carga · ${displayedCharge} / ${ultimateCharge.max}`);
     } else {
-      const status = cooldown > 1e-7 ? "cooldown" : p.flame < special.cost ? "ink" : ready ? "ready" : "blocked";
+      const status = cooldown > 1e-7 ? "cooldown" : ready ? "ready" : "blocked";
       if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
       this.text("burst",
         status === "cooldown" ? `Recarga · ${cooldown.toFixed(1)} s` :
-        status === "ink" ? `Tinta insuficiente · ${special.cost} tinta` :
-        status === "ready" ? `Lista · ${special.cost} tinta` : "No disponible",
+        status === "ready" ? "Lista" : "No disponible",
       );
     }
 

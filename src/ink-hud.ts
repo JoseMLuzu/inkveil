@@ -1,4 +1,6 @@
 import { passiveArtwork } from "./passive-art";
+
+import cartographer from "/assets/player/el-cartografo/front.png?url";
 import cronistaPortrait from "/assets/player/la-cronista/portrait.png?url";
 import borradoPortrait from "/assets/player/el-borrado/portrait.png?url";
 import { specialKey, type CharacterId } from "./character-config";
@@ -12,22 +14,21 @@ import type { Game } from "./model";
 
 const marks: Record<string, string> = {
   bounce: "↪", magnet: "∩", duration: "◷", haste: "»", range: "↗",
-  vitality: "♥", vitalInk: "✚", heal: "✚", fuel: "♦", growth: "♧", growth2: "♧",
+  vitality: "♥", vitalInk: "✚", heal: "✚", growth: "♧", growth2: "♧",
 };
 const mark = (id: string) => marks[id] ?? "✦";
 const paper = "hud-paper";
 
-export const hudPortraits: Record<CharacterId, string> = { peregrino: portrait, el_borrado: borradoPortrait, la_cronista: cronistaPortrait };
+export const hudPortraits: Record<CharacterId, string> = { peregrino: portrait, el_borrado: borradoPortrait, la_cronista: cronistaPortrait, el_cartografo: cartographer };
 
 export const inkHud = `
 <header class="hud-top">
   <section class="resources" aria-label="Recursos">
     <span class="hud-portrait" aria-hidden="true"><img id="hud-character-image" src="${portrait}" alt=""></span>
     <div class="hud-vitals">
-      <div class="vital-label"><span><i aria-hidden="true">♥</i> Vida</span><span id="hp-text"></span></div>
+      <div class="vital-label"><span><i aria-hidden="true">♥</i> Vida</span><span id="hp-text" title="◈ Escudo de papel"></span></div>
       <div class="bar health" id="hp-meter" role="meter" aria-label="Vida" aria-valuemin="0"><i id="hp"></i></div>
-      <div class="vital-label"><span><i class="ink-drop" aria-hidden="true"></i> Tinta</span><span id="flame-text"></span></div>
-      <div class="bar flame" id="flame-meter" role="meter" aria-label="Tinta" aria-valuemin="0" aria-valuemax="100"><i id="flame"></i></div>
+      <div class="vital-label seal-counter"><span><i class="seal-coin" aria-hidden="true"></i> Sellos</span><span id="coins"></span></div>
       <small id="ailment" role="status"></small>
     </div>
   </section>
