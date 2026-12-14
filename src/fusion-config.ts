@@ -11,7 +11,8 @@ type FusionRecipe = {
 };
 
 export const fusionLevel = 5;
-export const fusionRequirements = `Equipa las dos armas de una receta al nivel ${fusionLevel} y recoge el Manuscrito de fusión que deja un Recorte. Consulta las recetas en el Archivo.`;
+export const manuscriptSource = "El Recorte deja el Manuscrito de fusión en el Archivo y el Espantapájaros en el Jardín.";
+export const fusionRequirements = `Equipa las dos armas de una receta al nivel ${fusionLevel} y recoge un manuscrito. ${manuscriptSource}`;
 export const fusionImpactAt = 0.55;
 export const fusionAnimationDuration = 1.3;
 

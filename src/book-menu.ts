@@ -1,3 +1,5 @@
+import { animateGardenPreview, gardenPreview, gardenArt } from "./garden-art";
+import { garden, gardenEntry, firstGardenKind } from "./garden-config";
 import { relicFusionLabel, recipes, relics } from "./relics";
 import { relicArt } from "./relic-art";
 import { bosses, flowerMatte } from "./boss-motion";
@@ -9,10 +11,10 @@ import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
 import { titleScreen } from "./title-screen";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionPortrait } from "./fusion-art";
-import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
+import { manuscriptSource, fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
 import { C } from "./config";
 import { enemySpecs, Kind, walkFps } from "./enemy-clips";
-import { enemyWalkArt } from "./enemy-view";
+import { bossArt, enemyWalkArt } from "./enemy-view";
 import { practicePicker } from "./practice";
 import { preloadImage } from "./image-preload";
 import { inkWeapons, inkWeaponIds, isInkWeapon, type InkWeaponId } from "./ink-config";
@@ -29,26 +31,29 @@ const archiveTabs = { weapons: "Armas", relics: "Relicario", enemies: "Enemigos"
 type ArchiveTab = keyof typeof archiveTabs;
 const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles", diagnostics: "Diagnóstico" };
 type OptionsTab = keyof typeof optionsTabs;
-const bestiary = [
+const bestiary: {name:string;kind:number;threat:string;scenario?:ScenarioId}[] = [
   { name: "Borrón", kind: Kind.borron, threat: "Se acerca en grupo y golpea cuerpo a cuerpo." },
   { name: "Tachón", kind: Kind.tachon, threat: "Anuncia una embestida que provoca sangrado." },
   { name: "Recorte", kind: Kind.recorte, threat: "Golpea el suelo y daña a quienes quedan dentro del aviso." },
   { name: "Errata", kind: Kind.errata, threat: "Mantiene la distancia y dispara tinta." },
-  { name: "Devorador de brasas", kind: Kind.devorador, threat: "Consume brasas y deja charcos corrosivos." },
-  { name: "Devorador del Alba", kind: Kind.boss, threat: "Alterna un anillo y un abanico de proyectiles." },
+  { name: "Devorador de brasas", kind: Kind.devorador, threat: "Consume sellos de tinta y deja charcos corrosivos." },
+  ...Object.values(chapters).map(chapter => ({
+    name: chapter.boss, kind: Kind.boss, scenario: chapter.id,
+    threat: chapter.id === "archivo_olvidado"
+      ? "Esquiva la puntada, busca el pasillo entre las páginas y elimina las hojas que cobran vida."
+      : "Cruza los huecos del vals, aléjate de las flores y evita las espinas.",
+  })),
+  ...garden.map(entry=>({name:entry.nombre,kind:entry.id+firstGardenKind,threat:entry.descripcion})),
 ];
 
-function enemyPortrait(kind: number) {
-  const art = enemyWalkArt(kind);
-  if (art) return `<span class="book-atlas" style="--cycle:${6 / walkFps[kind]}s" aria-hidden="true">
+function enemyPortrait(entry: typeof bestiary[number]) {
+  const plant=gardenEntry(entry.kind);
+  if(plant)return `<span class="book-atlas garden-tile" aria-hidden="true"><img src="${gardenArt[plant.id]}" alt=""></span>`;
+  const id = "scenario" in entry ? entry.scenario : undefined;
+  const art = id ? bossArt[id] : enemyWalkArt(entry.kind);
+  const duration = id ? bosses[id].clip.durationMs / 1000 : 6 / walkFps[entry.kind];
+  return `<span class="book-atlas" style="--cycle:${duration}s" aria-hidden="true" data-boss="${id ?? ""}">
     <img src="${art}" alt="" draggable="false"></span>`;
-  // The boss uses a procedural mesh in combat. Give it a matching ink crest in the archive.
-  return `<span class="book-boss-mark" aria-hidden="true"><svg viewBox="0 0 100 100">
-    <path fill="#78271b" d="M49 3l4 10 10-6-3 12 12-5-6 15H34l-6-15 12 5-3-12 10 6Z"/>
-    <path fill="#291820" d="M8 12l28 12 14-4 14 4 28-12-8 33 5-6-10 26-5-7-5 18-13 14-3-18-3 25-5-21-2 13-14-16-4-17-7 10-7-27 6 5Z"/>
-    <path fill="#59343a" d="M14 20l28 18-13-4 4 9-13-8zm72 0L58 38l13-4-4 9 13-8zM39 63l11-18 11 18-11-4Z"/>
-    <path fill="#ffdf9b" d="M21 41l22 9-6 6-10-5zm58 0L57 50l6 6 10-5z"/>
-  </svg></span>`;
 }
 
 function tabs<T extends string>(labels: Record<T, string>, id: string, selected: T) {
@@ -75,6 +80,11 @@ function optionIcon(id: OptionsTab) {
 
 export function mountBookMenu(host: HTMLElement, ui: UI) {
   host.innerHTML = `<section class="book-menu" aria-label="Menú de Inkveil">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="flower-matte"><feComponentTransfer>
+        <feFuncA type="linear" slope="${flowerMatte.slope}" intercept="${flowerMatte.intercept}"/>
+      </feComponentTransfer></filter>
+    </svg>
     <div class="book-room" aria-hidden="true"></div><div class="book-motes" aria-hidden="true"></div>
     <div class="book-content"></div><p class="book-status" role="status" aria-live="polite"></p>
   </section>`;
@@ -113,6 +123,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   function archive(tab: ArchiveTab) {
     const enemy = bestiary[enemyIndex];
     const stats = enemySpecs[enemy.kind];
+    const plant=gardenEntry(enemy.kind);
+    const chapterTwo=!!plant||enemy.scenario==="jardin_de_tinta";
     const recipe = fusionRecipes[recipeId];
     const levels = inkWeapons[archiveWeapon].levels;
     const speed = new Intl.NumberFormat("es", { maximumFractionDigits: 1 }).format(stats.speed);
@@ -149,7 +161,10 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         <div class="relic-recipe">${(relic.receta??result!.receta!).map(i=>
           `<button class="book-control" data-relic="${i}" title="${relics[i].nombre} ${relicFusionLabel}"><img alt="${relics[i].nombre}" src="${relicArt[relics[i].icono]}">${relicFusionLabel}</button>`).join("+")}
           → <button class="book-control" data-relic="${result?.id??relicIndex}">${result?.nombre??relic.nombre}</button></div>`,
-      enemies: `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy.kind)}</div>
+      enemies: plant ? `<h2>${enemy.name}</h2>${gardenPreview(plant.id)}
+        <div class="level-row"><strong>${plant.ataque}</strong><span>Desde ${Math.floor(plant.desde/60)}:${String(plant.desde%60).padStart(2,"0")}</span></div>
+        <p>${enemy.threat}${plant.id===5?" Puede dejar un manuscrito de fusión.":""}</p>
+        <dl class="book-stats"><div><dt>Vida</dt><dd>${plant.vida}</dd></div><div><dt>Daño</dt><dd>${plant.danio}</dd></div></dl>` : `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy)}</div>
         <p>${enemy.threat}</p><dl class="book-stats"><div><dt>Vida base</dt><dd>${stats.hp}</dd></div><div><dt>Velocidad base</dt><dd>${speed} m/s</dd></div></dl>`,
       weapons: `<h2>${weapons[archiveWeapon].name}</h2><div class="book-weapon-preview">${weaponArtwork(archiveWeapon, weaponLevel)}</div>
         <p>${levels[weaponLevel - 1].text}</p>
@@ -161,11 +176,11 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         <div class="book-ingredients" aria-label="Armas necesarias">${recipe.pair.map((id) =>
           `<span>${weaponArtwork(id, fusionLevel)}<span>${weapons[id].name}<small>Nivel ${fusionLevel}</small></span></span>`,
         ).join("")}</div>
-        <p class="book-note-line">Requiere el Manuscrito de fusión que deja un Recorte.</p>`,
+        <p class="book-note-line">${manuscriptSource}</p>`,
       story: `<h2>${chapters[storyId].name}</h2>
         <img class="book-story-art" src="${storyId === "archivo_olvidado" ? chapterArt : chapters[storyId].art}" alt="">
         <p>${storyId === "archivo_olvidado"
-          ? "En un archivo que se deshace en tinta, el Peregrino aguanta hasta el amanecer. Los fragmentos de relato permiten mejorar sus armas y las brasas alimentan su reserva de tinta."
+          ? "En un archivo que se deshace en tinta, el Peregrino aguanta hasta el amanecer. Los fragmentos de relato permiten mejorar sus armas y con los sellos de tinta puedes comprar mejoras permanentes."
           : "Entre las ramas de tinta se abre un camino hacia el loto de papel. Rodea el estanque para separar a la horda y escapa por los senderos laterales."}</p>
         <button class="selector-primary" data-read-chapter>Jugar este capítulo →</button>`,
     };
@@ -234,6 +249,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   function commit(html: string) {
     menu.classList.toggle("reduced-effects", ui.low);
     content.innerHTML = html;
+    animateGardenPreview(content, ui.low || matchMedia("(prefers-reduced-motion: reduce)").matches);
     const preview = content.querySelector<HTMLElement>("[data-atlas-preview]");
     const id = preview?.dataset.atlasPreview;
     ui.menuPreview = preview && id && isCharacterId(id)
@@ -353,6 +369,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       scenarioId = storyId;
       if (inspected.status !== "playable") inspected = heroes[0];
       go("choose-character");
+    } else if (b.dataset.enemyChapter !== undefined) {
+      enemyIndex=Number(b.dataset.enemyChapter);
+      refreshDetail(`[data-enemy-chapter="${enemyIndex}"]`);
     } else if (b.dataset.enemy !== undefined) {
       enemyIndex = Number(b.dataset.enemy);
       refreshDetail(`[data-enemy="${enemyIndex}"]`);
