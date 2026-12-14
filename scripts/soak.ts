@@ -8,7 +8,8 @@ const rng = () => {
   return (seed >>> 0) / 4294967296;
 };
 const g = new Game(rng);
-const character = process.argv.includes("--la-cronista") ? "la_cronista"
+const character = process.argv.includes("--el-cartografo") ? "el_cartografo"
+  : process.argv.includes("--la-cronista") ? "la_cronista"
   : process.argv.includes("--el-borrado") ? "el_borrado" : "peregrino";
 g.restart(undefined, character, process.argv.includes("--garden") ? "jardin_de_tinta" : "archivo_olvidado");
 let maxEnemies = 0,
@@ -27,13 +28,12 @@ while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
       g.character.starter,
       "katana",
       "pistols",
-      "magnet",
+      "relic:2",
+      "relic:3",
       "bow",
-      "haste",
-      "range",
-      "vitality",
+      "relic:4",
+      "relic:5",
       "heal",
-      "fuel",
       "growth",
       "growth2",
     ];
@@ -75,7 +75,7 @@ while (steps < 60000 && g.state !== "won" && g.state !== "lost") {
     z = Math.sin(g.time * 0.3);
   }
   const ultimate = g.character.special.type === "ultimate";
-  if ((ultimate || p.flame > 70) && g.canBurst()) {
+  if (g.canBurst()) {
     const enemy = g.enemies.find((e) => dist(e, p) < (ultimate ? 3 : 4));
     if (enemy && g.burst({ x: enemy.x - p.x, z: enemy.z - p.z }) && ultimate)
       ultimates.push(Math.round(g.time));
@@ -98,6 +98,7 @@ console.log(
       state: g.state,
       time: g.time,
       kills: g.kills,
+      seals: g.legacy.balance,
       level: g.level,
       choices,
       ultimates,
@@ -105,6 +106,7 @@ console.log(
       bossSpawned: g.bossSpawned,
       bossDead: g.bossDead,
       fusions: g.build.fusions ?? [],
+      relics: g.build.relics ?? {},
       peaks: { enemies: maxEnemies, shots: maxShots, pickups: maxPickups },
       simulationStepMs: {
         median: samples[Math.floor(samples.length * 0.5)],
