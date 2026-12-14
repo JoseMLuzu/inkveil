@@ -46,6 +46,7 @@ try {
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) {
       ink.dispose();
+      view.relicView.dispose();
       view.character.dispose();
       view.blankPage.dispose();
       view.tachadura.dispose();

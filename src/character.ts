@@ -38,7 +38,7 @@ export class Character {
     depthTest: true,
     depthWrite: false,
   });
-  private readonly sprite = new T.Sprite(this.material);
+  readonly sprite = new T.Sprite(this.material);
   private readonly inkReveal = { value: 1 };
   private readonly cellUV = { value: new T.Vector4() };
   private readonly scarfMotion = { value: 0 };

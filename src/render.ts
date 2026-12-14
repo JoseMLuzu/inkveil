@@ -1,3 +1,4 @@
+import { RelicView } from "./relic-view";
 import { narrativeTuning, tachaduraTuning, tachaduraImpact } from "./character-config";
 import { SpecialAccents } from "./special-accents";
 import { NarrativeView } from "./narrative-view";
@@ -49,6 +50,7 @@ export class View {
   private readonly motion = { x: 0, z: 0, time: 0, sickleAngle: 0 };
   renderer: T.WebGLRenderer;
   scene = new T.Scene();
+  readonly relicView = new RelicView(this.scene);
   ink = new InkView(this.scene);
   fusions = new FusionView(this.scene);
   advancedEffects = new AdvancedWeaponEffects(this.scene);
@@ -569,6 +571,7 @@ export class View {
       this.motion,
       blend,
     );
+    this.relicView.draw(g,this.character,this.camera,reducedSpecials);
     this.feedback.draw(g, this.camera, this.low, blend, time);
     this.renderer.render(this.scene, this.camera);
     this.needsRedraw = false;
