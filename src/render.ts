@@ -5,6 +5,7 @@ import { TachaduraView } from "./tachadura-view";
 import { ArchiveView, archivePalette } from "./archive-view";
 import { archivePageDepth, archivePageWidth } from "./archive-layout";
 import { archiveCanvas, archiveTexture } from "./archive-paper";
+import { BossAttackView } from "./boss-attack-view";
 import { EnemyView, enemyVisualScale } from "./enemy-view";
 import { Kind } from "./enemy-clips";
 import { weaponFeedback } from "./feedback";
@@ -52,6 +53,7 @@ export class View {
   advancedEffects = new AdvancedWeaponEffects(this.scene);
   rangedInk = new RangedInkView(this.scene);
   archive: ArchiveView;
+  bossView = new BossAttackView(this.scene);
   enemyView = new EnemyView(this.scene);
   feedback = new FeedbackView(this.scene);
   camera = new T.OrthographicCamera();
@@ -464,12 +466,14 @@ export class View {
     this.commit(this.warnings, warning);
     let plainShots = 0;
     g.shots.forEach((s) => {
+      if (this.bossView.projectile(s, this.camera, blend)) return;
       if (s.ink || s.style === "ember-chain" || (s.style === "errata" && this.enemyView.projectileReady()))
         return;
       const i = plainShots++;
       this.matrix(this.shots, i, renderX(s, blend), 0.7, renderZ(s, blend), s.hostile ? 1.5 : 1);
       this.paint(this.shots, i, s.hostile ? 0xf5a6f1 : 0xffd886);
     });
+    this.bossView.drops.commit();
     this.commit(this.shots, plainShots);
     let plainPickups = 0;
     this.pickupView.begin();

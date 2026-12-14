@@ -53,6 +53,7 @@ try {
       view.advancedEffects.dispose();
       view.ink.dispose();
       view.rangedInk.dispose();
+      view.bossView.dispose();
       view.enemyView.dispose();
       view.feedback.dispose();
       view.archive.dispose();
