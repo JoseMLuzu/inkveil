@@ -7,20 +7,20 @@ import special from "/assets/menu/selector/special.jpg?url";
 import pilgrim from "/assets/menu/selector/pilgrim.png?url";
 import chroniclerArt from "/assets/player/la-cronista/portrait.png?url";
 import erasedArt from "/assets/player/el-borrado/portrait.png?url";
-import lockedOne from "/assets/menu/selector/bloqueado_1.png?url";
+import cartographer from "/assets/player/el-cartografo/front.png?url";
 import lockedTwo from "/assets/menu/selector/bloqueado_2.png?url";
 import lockedThree from "/assets/menu/selector/bloqueado_3.png?url";
 import { C } from "./config";
 import { characterPreviewSize } from "./atlas-motion";
-import { characters, isCharacterId, specialKey, ultimateCharge } from "./character-config";
+import { routeTuning, characters, isCharacterId, specialKey, ultimateCharge } from "./character-config";
 import { weapons } from "./progression";
 
 type Character = {
   id: string;
   name: string;
   portrait: string;
-  status: "playable" | "concept" | "locked";
   art?: string;
+  status: "playable" | "locked";
 };
 
 const archiveScenario = {
@@ -48,7 +48,7 @@ export const roster: readonly Character[] = [
   { id: "peregrino", name: characters.peregrino.name, portrait: pilgrim, art: pilgrim, status: "playable" },
   { id: "el_borrado", name: characters.el_borrado.name, portrait: erasedArt, art: erasedArt, status: "playable" },
   { id: "la_cronista", name: characters.la_cronista.name, portrait: chroniclerArt, art: chroniclerArt, status: "playable" },
-  { id: "bloqueado_1", name: "Por descubrir", portrait: lockedOne, status: "locked" },
+  { id: "el_cartografo", name: characters.el_cartografo.name, portrait: cartographer, art: cartographer, status: "playable" },
   { id: "bloqueado_2", name: "Por descubrir", portrait: lockedTwo, status: "locked" },
   { id: "bloqueado_3", name: "Por descubrir", portrait: lockedThree, status: "locked" },
 ];
@@ -102,7 +102,7 @@ export function characterSelection(inspected: Character, page: number, forRun: b
       aria-pressed="${character.id === inspected.id}">
       <img src="${character.portrait}" alt="" draggable="false">
       ${character.id === inspected.id ? '<span class="stage-seal" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 16l7 8L28 7 13 19Z"/></svg></span>' : ""}
-      <span class="selector-portrait-name">${character.name}${badge ? `<small>${badge}</small>` : ""}</span>
+      <span class="selector-portrait-name">${character.name}</span>
     </button>`;
   }).join("");
   const pages = rosterPageCount();

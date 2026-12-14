@@ -123,7 +123,7 @@ try {
       if (key === specialKey.code) game.burst(ui.specialAim());
       if (key === "ShiftLeft" || key === "ShiftRight") game.dash(movement());
       if (key === "F3") ui.debug = !ui.debug;
-      if (/^Digit[123]$/.test(key))
+      if (/^Digit[1234]$/.test(key))
         ui.choose(Number(key.slice(-1)) - 1, game.choiceToken);
     },
     () => {

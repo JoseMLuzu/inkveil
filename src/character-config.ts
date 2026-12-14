@@ -46,6 +46,11 @@ export const narrativeTuning = {
   bossSpeedFloor: 0.8,
   shake: 0.14,
 };
+export const routeTuning = {
+  horizon: .35, horizonDistance: 12,
+  marks: 6, spacing: 1.45, memory: 5, reach: 16,
+  draw: .48, interval: .105, flight: .44, fade: .48, damage: 44, width: .35,
+};
 export const specialKey = { code: "Space", label: "Espacio" };
 
 interface CharacterDefinition {
@@ -74,6 +79,14 @@ export const characters = {
     special: {
       type: "ultimate", name: "Tachadura absoluta",
       description: "Cruza la horda en tres pasadas. Las cicatrices estallan a la vez y dejan sangrado.",
+    },
+  },
+  el_cartografo: {
+    name: "El Cartógrafo", health: 80, movement: 1.05, weaponDamage: 1, attackSpeed: 1,
+    starter: "bow",
+    special: {
+      type: "ultimate", name: "Ruta de regreso",
+      description: "Deja hasta seis marcas al moverte. Cada marca lanza una flecha perforante al enemigo con más vida.",
     },
   },
   la_cronista: {

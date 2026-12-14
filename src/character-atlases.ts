@@ -1,3 +1,6 @@
+import front from "/assets/player/el-cartografo/frente.png?url";
+import profile from "/assets/player/el-cartografo/derecha.png?url";
+import back from "/assets/player/el-cartografo/espalda.png?url";
 import idleFront from "/assets/player/el-borrado/idle_front.png?url";
 import idleBack from "/assets/player/el-borrado/idle_back.png?url";
 import idleLeft from "/assets/player/el-borrado/idle_left.png?url";
@@ -18,6 +21,10 @@ import type { AtlasCharacterId, AtlasClip } from "./atlas-motion";
 import { preloadImage } from "./image-preload";
 
 const urls: Record<AtlasCharacterId, Record<AtlasClip, string>> = {
+  el_cartografo: {
+    idle_front: front, idle_back: back, idle_left: profile, idle_right: profile,
+    walk_front: front, walk_back: back, walk_left: profile, walk_right: profile,
+  },
   el_borrado: {
     idle_front: idleFront,
     idle_back: idleBack,

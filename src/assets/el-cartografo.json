@@ -1,0 +1,10 @@
+{
+  "cell": [512,512], "columns": 3, "rows": 2,
+  "order": [0,1,2,3,4,5], "frameMs": 130,
+  "directions": {
+    "down": {"file":"frente/atlas.png","pivotPx":[282,498],"scale":0.953125},
+    "right": {"file":"derecha/atlas.png","pivotPx":[264,480],"scale":1},
+    "left": {"file":"derecha/atlas.png","pivotPx":[264,480],"scale":1,"flipX":true},
+    "up": {"file":"espalda/atlas.png","pivotPx":[248,483],"scale":0.9875}
+  }
+}

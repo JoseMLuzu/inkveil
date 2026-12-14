@@ -1,4 +1,4 @@
-import { PreviewMotion, PreviewPosition, atlasRatio, characterPreviewSize } from "./atlas-motion";
+import { PreviewMotion, PreviewPosition, atlasProportions, atlasRatio, characterPreviewSize } from "./atlas-motion";
 import { prepareCharacterAtlases } from "./character-atlases";
 import type { CharacterId } from "./character-config";
 import { preloadImage } from "./image-preload";
@@ -18,7 +18,7 @@ async function preparePose(id: CharacterId) {
       const frame = motion.frame(reduced);
       const { x, y, width, height } = frame.sourceRect;
       return { x: motion.x, y: motion.y, image: images.get(motion.clip)!, sx: x * ratio, sy: y * ratio,
-        sw: width * ratio, sh: height * ratio, anchor: frame.anchor, flip: false, stretch: 1 };
+        sw: width * ratio, sh: height * ratio, anchor: frame.anchor, flip: motion.flip, scale: motion.scale, stretch: 1 };
     };
   }
   const images = Object.fromEntries(await Promise.all(Object.entries(pilgrimSheets)
@@ -41,7 +41,7 @@ async function preparePose(id: CharacterId) {
       image: images[moving ? view.sheet : "idle"],
       sx: (moving ? frame % walk.columns : view.idleColumn) * size,
       sy: moving ? Math.floor(frame / walk.columns) * size : 0,
-      sw: size, sh: size, flip: view.flipX,
+      sw: size, sh: size, flip: view.flipX, scale: 1,
       anchor: { x: walk.anchorX, y: (moving ? view.soles[frame] : idle.sole) / size },
       stretch: moving || reduced ? 1 : 1 + Math.sin(elapsed * 3.4) * .014,
     };
@@ -49,10 +49,12 @@ async function preparePose(id: CharacterId) {
 }
 
 export function mountCharacterPreview(stage: HTMLElement, id: CharacterId) {
+  const proportions = id === "peregrino" ? { width: 1.12, height: 1 } : atlasProportions[id];
   const canvas = stage.querySelector("canvas")!;
   const portrait = stage.querySelector("img")!;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  if (id === "la_cronista") ctx.imageSmoothingQuality = "high";
   let pose: Awaited<ReturnType<typeof preparePose>> | undefined;
   void preparePose(id).then((ready) => { pose = ready; }).catch(() => {
     const help = stage.parentElement?.querySelector("#preview-controls");
@@ -80,7 +82,7 @@ export function mountCharacterPreview(stage: HTMLElement, id: CharacterId) {
       Number(keys.has("ArrowLeft") || keys.has("KeyA"));
     const vertical = Number(keys.has("ArrowDown") || keys.has("KeyS")) -
       Number(keys.has("ArrowUp") || keys.has("KeyW"));
-    const { x, y, image, sx, sy, sw, sh, anchor, flip, stretch } = pose(delta, horizontal, vertical, reduced.matches);
+    const { x, y, image, sx, sy, sw, sh, anchor, flip, scale, stretch } = pose(delta, horizontal, vertical, reduced.matches);
     const key = [sx, sy, x, y, flip, stretch.toFixed(3)].join("/");
     if (key === last && image === lastImage) return;
     last = key;
@@ -94,7 +96,7 @@ export function mountCharacterPreview(stage: HTMLElement, id: CharacterId) {
     ctx.restore();
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale((flip ? -1 : 1) * (id === "peregrino" ? 1.12 : 1), stretch);
+    ctx.scale((flip ? -1 : 1) * proportions.width * scale, proportions.height * stretch * scale);
     ctx.drawImage(image, sx, sy, sw, sh, -anchor.x * cell, -anchor.y * cell, cell, cell);
     ctx.restore();
     canvas.hidden = false;

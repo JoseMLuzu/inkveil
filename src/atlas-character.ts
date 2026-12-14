@@ -1,10 +1,12 @@
 import * as T from "three";
 import { prepareCharacterAtlases } from "./character-atlases";
-import { AtlasAnimation, atlasRatio, type AtlasClip, type AtlasCharacterId } from "./atlas-motion";
+import { AtlasAnimation, atlasProportions, atlasRatio, type AtlasClip, type AtlasCharacterId } from "./atlas-motion";
 import { dashTuning } from "./character-config";
 import { C, clamp } from "./config";
 import { PLAYER_VISUAL_HEIGHT } from "./enemy-clips";
 import type { PlayerAbilities, Point } from "./player-abilities";
+import type { RangedInk } from "./ranged-ink";
+import { rangedInkWeapons } from "./ranged-ink-config";
 import type { Player } from "./player";
 import type { SpecialGesture } from "./special-atlas";
 
@@ -14,7 +16,7 @@ const material = (color: number) => new T.SpriteMaterial({
 });
 
 export class AtlasCharacter {
-  private readonly body = new T.Sprite(material(0xffffff));
+  readonly body = new T.Sprite(material(0xffffff));
   private readonly gesture = new T.Sprite(material(0xffffff));
   private readonly echo = new T.Sprite(material(0x211923));
   private readonly atlases = new Map<AtlasCharacterId, Map<AtlasClip, { body: T.Texture; echo?: T.Texture }>>();
@@ -27,6 +29,7 @@ export class AtlasCharacter {
   private lastX = 0;
   private lastZ = 0;
   private dashId = -1;
+  private readonly echoSize = new T.Vector3();
   private displayedClip?: AtlasClip;
 
   constructor(root: T.Group, private readonly cameraUpY: number) {
@@ -40,14 +43,22 @@ export class AtlasCharacter {
     const images = await prepareCharacterAtlases(id);
     if (this.atlases.has(id)) return;
     const sheets = new Map<AtlasClip, { body: T.Texture; echo?: T.Texture }>();
+    const shared = new Map<HTMLImageElement, { body: T.Texture; echo?: T.Texture }>();
     for (const [clip, image] of images) {
+      const cached = shared.get(image);
+      if (cached) {
+        sheets.set(clip, cached);
+        continue;
+      }
       const texture = new T.Texture(image);
       texture.colorSpace = T.SRGBColorSpace;
       texture.magFilter = texture.minFilter = T.LinearFilter;
       texture.generateMipmaps = false;
       texture.needsUpdate = true;
-      const echo = id === "el_borrado" ? texture.clone() : undefined;
-      sheets.set(clip, { body: texture, echo });
+      const echo = id === "el_borrado" || id === "el_cartografo" ? texture.clone() : undefined;
+      const sheet = { body: texture, echo };
+      shared.set(image, sheet);
+      sheets.set(clip, sheet);
     }
     this.atlases.set(id, sheets);
   }
@@ -61,6 +72,7 @@ export class AtlasCharacter {
     low: boolean,
     casting: SpecialGesture | undefined,
     reveal: number,
+    ranged: RangedInk,
   ) {
     const id = p.characterId;
     this.gesture.visible = false;
@@ -91,6 +103,8 @@ export class AtlasCharacter {
     this.lastTime = time;
     this.lastX = pose.x;
     this.lastZ = pose.z;
+    const archer = id === "el_cartografo";
+    if (archer && ranged.bow && p.hp > 0) this.animation.aimAtRest(ranged.bowAngle);
     const clip = this.animation.clip;
     const sheets = this.atlases.get(id);
     const atlas = sheets?.get(clip);
@@ -105,29 +119,40 @@ export class AtlasCharacter {
     const v = 1 - ((sourceRect.y + sourceRect.height) * ratio - 0.5) / image.height;
     const width = (sourceRect.width * ratio - 1) / image.width;
     const height = (sourceRect.height * ratio - 1) / image.height;
-    const dash = id === "el_borrado" ? abilities.dash : undefined;
+    const dash = id === "el_borrado" || (archer && !low) ? abilities.dash : undefined;
     if (dash && this.dashId !== dash.id) {
       const previous = this.body.material.map;
       const stored = sheets?.get(this.displayedClip ?? clip) ?? atlas;
       const echo = stored.echo!;
       echo.offset.copy(previous?.offset ?? stored.body.offset);
       echo.repeat.copy(previous?.repeat ?? stored.body.repeat);
+      this.echo.material.color.setHex(archer ? 0x9b3226 : 0x211923);
       this.echo.material.map = echo;
       this.echo.center.copy(this.body.center);
+      this.echoSize.copy(this.body.scale);
       this.dashId = dash.id;
     }
     this.displayedClip = clip;
-    atlas.body.offset.set(u, v);
-    atlas.body.repeat.set(width, height);
+    const flip = this.animation.flip;
+    atlas.body.offset.set(flip ? u + width : u, v);
+    atlas.body.repeat.set(flip ? -width : width, height);
     this.body.material.map = atlas.body;
     const flicker = !low && p.invincible > 0 && Math.floor(time * 16) % 2;
     this.body.material.opacity = reveal * (flicker ? 0.58 : 1);
-    this.body.center.set(anchor.x, 1 - anchor.y);
+    this.body.center.set(flip ? 1 - anchor.x : anchor.x, 1 - anchor.y);
     const animate = !low && !casting && p.hp > 0;
     const spring = animate ? Math.cos(this.stride) * this.pace : 0;
-    this.body.material.rotation = animate ? -.057 * this.lean : 0;
+    const kick = archer && animate ? clamp(1 - (time - ranged.lastArrowAt) / rangedInkWeapons.bow.recoil, 0, 1) ** 2 : 0;
+    this.body.material.rotation = animate ? -.057 * this.lean + kick * Math.cos(ranged.bowAngle) * .11 : 0;
     this.body.position.y = .025 + (animate ? .041 * (this.pace - spring) : 0);
-    this.body.scale.set(bodySize * (1 + spring * .018), bodySize * (1 - spring * .027), 1);
+    const size = bodySize * this.animation.scale;
+    const proportions = atlasProportions[id];
+    const breath = animate && id === "el_cartografo" ? Math.sin(time * 3.4) * .018 * (1 - this.pace) : 0;
+    this.body.scale.set(
+      size * proportions.width * (1 + spring * .018 - breath * .4),
+      size * proportions.height * (1 - spring * .027 + breath),
+      1,
+    );
     this.body.visible = true;
     if (casting && p.hp > 0) this.drawGesture(casting);
 
@@ -135,7 +160,7 @@ export class AtlasCharacter {
     this.echo.visible = !!dash && p.hp > 0 && fade > 0;
     if (dash && this.echo.visible) {
       this.echo.position.set(dash.origin.x - pose.x, 0.023, dash.origin.z - pose.z);
-      this.echo.scale.set(bodySize * (0.82 + 0.18 * fade), bodySize * (0.72 + 0.28 * fade), 1);
+      this.echo.scale.set(this.echoSize.x * (0.82 + 0.18 * fade), this.echoSize.y * (0.72 + 0.28 * fade), 1);
       this.echo.material.opacity = fade * fade * 0.62;
     }
   }
@@ -171,7 +196,7 @@ export class AtlasCharacter {
 
   dispose() {
     for (const sheets of this.atlases.values()) {
-      for (const atlas of sheets.values()) {
+      for (const atlas of new Set(sheets.values())) {
         atlas.body.dispose();
         atlas.echo?.dispose();
       }

@@ -525,6 +525,7 @@
   from { background-color: #74455a; }
 }
 
+.hud-portrait[data-character="el_cartografo"] img { width: 225%; left: -73%; top: -6%; }
 .hud-portrait:is([data-character="el_borrado"], [data-character="la_cronista"]) img { width: 127%; left: -14%; top: -3%; }
 
 .burst-control[data-status="ink"] #burst { color: #ffc58d; }
