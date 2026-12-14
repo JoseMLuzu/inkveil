@@ -120,28 +120,31 @@ export function updateEnemies(
     if (e.hp <= 0) continue;
     e.previousX = e.x;
     e.previousZ = e.z;
+    const pace = g.relic.speed(g,e);
+    if (!pace) continue;
     e.timer -= dt;
     e.contact = Math.max(0, e.contact - dt);
     e.flash = Math.max(0, e.flash - dt);
+    const aim = e.kind === Kind.boss ? p : g.relic.decoy ?? p;
     if (e.attack) {
       advanceAttack(g, e, dt, previousPlayer);
       continue;
     }
-    const d = dist(e, p);
+    const d = dist(e, aim);
     if (canBeginAttack(e, d)) {
-      const side = p.x - e.x;
+      const side = aim.x - e.x;
       if (Math.abs(side) > 0.08) e.facing = Math.sign(side);
-      beginAttack(e, p);
+      beginAttack(e, aim);
       continue;
     }
-    let tx = p.x,
-      tz = p.z,
+    let tx = aim.x,
+      tz = aim.z,
       move = 1;
     if (e.kind === Kind.errata) {
       const keepAway = enemyTuning.errata.keepAway;
       move = d < keepAway - 1 ? -1 : d > keepAway + 1 ? 1 : 0;
     }
-    if (e.kind === Kind.devorador) {
+    if (e.kind === Kind.devorador && aim===p) {
       let best = AI.eaterRange;
       let target = -1;
       for (let i = 0; i < g.pickups.length; i++) {
@@ -170,17 +173,17 @@ export function updateEnemies(
       move = stride.pace;
     }
     const targetD = Math.hypot(tx - e.x, tz - e.z) || 1;
-    const speed = e.speed * move;
+    const speed = e.speed * move * pace;
     const dx = (tx - e.x) / targetD;
     const dz = (tz - e.z) / targetD;
     const step = speed * enemyTravelTime(field, e, dx * speed, dz * speed, dt, g.time - dt);
     moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true, g.scenario.obstacles);
-    const facingX = e.kind === Kind.errata || e.kind === Kind.boss ? p.x - e.x : dx * move;
+    const facingX = e.kind === Kind.errata || e.kind === Kind.boss ? aim.x - e.x : dx * move;
     if (Math.abs(facingX) > 0.08) e.facing = Math.sign(facingX);
     if (e.kind === Kind.boss) advanceBossWalk(e, dt);
     else if (move || e.kind === Kind.errata) e.walk += dt;
     const bodyDamage = enemySpecs[e.kind].contact;
     if (e.kind === Kind.boss && g.bossEnteredAt !== undefined && g.time - g.bossEnteredAt < AI.bossContactGrace) continue;
-    if (bodyDamage && dist(e, p) < e.radius + 0.45) g.takeDamage(bodyDamage);
+    if (bodyDamage && dist(e, p) < e.radius + 0.45) g.takeDamage(bodyDamage,false,e);
   }
 }

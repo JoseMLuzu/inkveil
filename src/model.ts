@@ -96,6 +96,7 @@ export class Game {
   pistolFlashes: [PistolFlash?, PistolFlash?] = [];
   inkHazards: InkHazard[] = [];
   puddleContact = 0;
+  bleedSource?: number;
   bleedTicks = 0;
   bleedAt = 0;
   readonly previousPlayer = { x: 0, z: 0 };
@@ -461,6 +462,7 @@ export class Game {
     updateEnemyHazards(this, dt);
     const waveRadius = updateBlankPage(this, dt);
     this.grid.rebuild(this.enemies);
+    this.relic.release(this);
     updateWeapons(this, dt, axis.x !== 0 || axis.z !== 0);
     updateInkWeapons(this, dt);
     updateKusarigama(this, dt, this.previousPlayer);

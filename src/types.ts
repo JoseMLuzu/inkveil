@@ -14,6 +14,7 @@ export interface EnemyAttack {
   slowImmune?: boolean;
 }
 export interface InkHazard {
+  ownerId?: number;
   x: number;
   z: number;
   fromX: number;

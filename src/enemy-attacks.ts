@@ -77,11 +77,12 @@ export function advanceAttack(
         break;
       case Kind.recorte:
         if (dist(a, p) <= enemyTuning.recorte.radius)
-          g.takeDamage(enemyTuning.recorte.damage);
+          g.takeDamage(enemyTuning.recorte.damage,false,e);
         g.effect("paper-wave", a.x, a.z, enemyTuning.recorte.radius, 0.34);
         break;
       case Kind.errata: {
-        const angle = Math.atan2(p.z - e.z, p.x - e.x);
+        const aim = g.relic.decoy ?? p;
+        const angle = Math.atan2(aim.z - e.z, aim.x - e.x);
         const tuning = enemyTuning.errata;
         shoot(
           g,
@@ -93,13 +94,14 @@ export function advanceAttack(
           true,
           0,
           undefined,
-          "errata",
+          "errata", .22, 0, e.id,
         );
         break;
       }
       case Kind.devorador:
         if (g.inkHazards.length < enemyTuning.devorador.cap) {
           g.inkHazards.push({
+            ownerId:e.id,
             x: a.targetX,
             z: a.targetZ,
             fromX: e.x,
@@ -123,7 +125,7 @@ export function advanceAttack(
       const travel = Math.min(
         dashTravel(a, g.scenario.obstacles),
         Math.hypot(e.x - a.x, e.z - a.z) +
-          tuning.speed * enemyTravelTime(field, e, a.dx * tuning.speed, a.dz * tuning.speed, end - begin, moveTime),
+          tuning.speed * g.relic.speed(g,e) * enemyTravelTime(field, e, a.dx * tuning.speed, a.dz * tuning.speed, end - begin, moveTime),
       );
       e.x = a.x + a.dx * travel;
       e.z = a.z + a.dz * travel;
@@ -143,7 +145,8 @@ export function advanceAttack(
         (e.radius + 0.45) ** 2;
       if (!a.hit && hit) {
         a.hit = true;
-        if (g.takeDamage(tuning.damage)) {
+        if (g.takeDamage(tuning.damage,false,e)) {
+          g.bleedSource=e.id;
           g.bleedTicks = tuning.bleedCount;
           g.bleedAt = g.time + tuning.bleedEvery;
         }
@@ -156,6 +159,7 @@ export function advanceAttack(
 export function updateEnemyHazards(g: Game, dt: number) {
   const { puddleLife, damage, every } = enemyTuning.devorador;
   let inPuddle = false;
+  let ownerId: number | undefined;
   for (let i = g.inkHazards.length - 1; i >= 0; i--) {
     const hazard = g.inkHazards[i];
     const age = g.time - hazard.lands;
@@ -163,17 +167,18 @@ export function updateEnemyHazards(g: Game, dt: number) {
       g.inkHazards.splice(i, 1);
     } else if (age > 0 && dist(g.player, hazard) <= puddleRadius(age)) {
       inPuddle = true;
+      ownerId=hazard.ownerId;
     }
   }
   g.puddleContact = inPuddle ? g.puddleContact + dt : 0;
   if (g.puddleContact + 1e-8 >= every) {
     g.puddleContact = Math.max(0, g.puddleContact - every);
-    g.takeDamage(damage, true);
+    g.takeDamage(damage, true, g.enemies.find(e=>e.id===ownerId));
   }
   const bleed = enemyTuning.tachon;
   while (g.bleedTicks && g.time + 1e-8 >= g.bleedAt) {
     g.bleedTicks--;
     g.bleedAt += bleed.bleedEvery;
-    g.takeDamage(bleed.bleedDamage, true);
+    g.takeDamage(bleed.bleedDamage, true, g.enemies.find(e=>e.id===g.bleedSource));
   }
 }

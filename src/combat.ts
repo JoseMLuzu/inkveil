@@ -1,3 +1,5 @@
+import { Relic as R, rank, value } from "./relics";
+import { tuning } from "./relic-combat";
 import { criticalMultiplier } from "./passive-config";
 import { inkStatus, inkWeapons } from "./ink-config";
 import { PISTOL_SPEED } from "./pistol-pose";
@@ -27,13 +29,16 @@ export const nearest = (
   });
   return best;
 };
+// A zero chance is still a primary hit. Periodic damage omits the chance,
+// while copies carry this sentinel through the same projectile pools.
+export const secondaryHit = -1;
 export function hurt(
   g: Game,
   e: Enemy,
   damage: number,
   style: "hit" | "ink-hit" | "quiet" = "hit",
   playerWeapon = true,
-  criticalChance = 0,
+  criticalChance?: number,
   ultimate = false,
 ) {
   if (e.hp <= 0 || damage <= 0) return 0;
@@ -41,9 +46,14 @@ export function hurt(
     playerWeapon && (e.ink?.condemnedUntil ?? 0) > g.time
       ? inkStatus.condemn.multiplier
       : 1;
-  const critical = criticalChance > 0 && g.rng() < criticalChance;
+  const direct = playerWeapon && !ultimate && criticalChance !== undefined && criticalChance >= 0;
+  const chance = direct && !criticalChance && (rank(g.build,R.Quill)||rank(g.build,R.Pact)) ? tuning.critical : criticalChance ?? 0;
+  const critical = chance > 0 && g.rng() < chance;
+  if (e.hp < e.maxHp*tuning.weakened) damage *= 1 + value(g.build,R.Eye)/100;
   const dealt = Math.min(e.hp, damage * multiplier * (critical ? criticalMultiplier : 1));
   e.hp -= dealt;
+  if (direct) g.relic.direct(g,e,dealt,critical);
+  if (rank(g.build,R.Price)) g.relic.execute(g,e);
   if (e.hp <= 0 && ultimate) e.ultimateKill = true;
   if (style !== "quiet") {
     const heavy = playerWeapon && damage >= weaponFeedback.heavyDamage;
