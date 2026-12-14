@@ -8,7 +8,7 @@ export const C = {
   pickupCap: 320,
   effectsCap: 160,
   duration: 480,
-  bossAt: 420,
+  bossAt: 60, // Temporary boss playtest. Restore 420 for normal runs.
   sparkDamage: 18,
   sparkInterval: 0.65,
   sparkRange: 12,

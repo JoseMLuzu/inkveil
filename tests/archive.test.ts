@@ -22,7 +22,7 @@ import { archiveElevation, makeArchiveRelief } from "../src/archive-depth";
 test("The Archive progresses in stages and the brushstroke follows the actual boss arrival", () => {
   assert.equal(archiveAge(0), 0);
   assert.ok(archiveAge(C.duration / 2 + 12) > 0);
-  assert.equal(archiveLift(C.duration / 2), 0);
+  assert.equal(archiveLift(C.bossAt - 48), 0);
   assert.equal(archiveLift(C.bossAt - 3), 1);
   assert.deepEqual(archiveBrush(C.bossAt, undefined), {
     reveal: 0,

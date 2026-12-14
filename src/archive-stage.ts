@@ -18,7 +18,7 @@ export function archiveBrush(time: number, enteredAt: number | undefined) {
   const age = enteredAt === undefined ? -1 : time - enteredAt;
   return {
     reveal: ramp(age, 0, 1.45),
-    opacity: age < 0 ? 0 : 1 - ramp(age, 2.4, 6.2),
+    opacity: age < 0 ? 0 : 1 - ramp(age, 1.55, 3),
   };
 }
 
