@@ -51,7 +51,7 @@ test("The three characters start with independent stats, normal dash and starter
   }
 });
 
-test("Charge comes from ordinary ink drops, caps at one cast and never regenerates with time", () => {
+test("Charge comes from ordinary kills, caps at one cast and never regenerates with time", () => {
   const g = game();
   assert.equal(g.burst(right), false);
   assert.equal(g.ultimateCharge, 30);
@@ -60,18 +60,22 @@ test("Charge comes from ordinary ink drops, caps at one cast and never regenerat
   g.drop(0, 0, "xp", 1);
   g.step(C.step, still);
   near(g.ultimateCharge, 30);
-  g.drop(0, 0, "ember", 13, 40);
+  g.drop(0, 0, "coin", 13);
   g.step(C.step, still);
-  near(g.ultimateCharge, 70);
-  g.drop(0, 0, "ember", 13, 40);
+  near(g.ultimateCharge, 30);
+  target(g, 6).hp = 0;
+  g.step(C.step, still);
+  assert.ok(g.ultimateCharge > 30);
+  g.ultimateCharge = 99.99;
+  target(g, 6).hp = 0;
   g.step(C.step, still);
   near(g.ultimateCharge, 100);
   g.state = "paused";
   assert.equal(g.burst(right), false);
   g.state = "playing";
-  const ink = g.player.flame;
+  const coins = g.coins;
   assert.ok(g.burst(right));
-  assert.equal(g.player.flame, ink);
+  assert.equal(g.coins, coins);
   assert.equal(g.ultimateCharge, 0);
   assert.equal(g.burst(right), false);
   assert.equal(g.dash(right), false);
@@ -184,7 +188,7 @@ test("Only the travel phases protect El Borrado and a paused or dead caster cann
   assert.equal(e.hp, 500);
 });
 
-test("Tachadura kills and ultimate bleed yield ink without charging another ultimate", () => {
+test("Tachadura kills and ultimate bleed yield coins without charging another ultimate", () => {
   const g = game();
   g.ultimateCharge = 100;
   g.burst(right);
@@ -192,6 +196,6 @@ test("Tachadura kills and ultimate bleed yield ink without charging another ulti
   const delayed = target(g, 2.4, 0, tuning.referenceDamage * 4 + 1);
   advance(g, tachaduraImpact + .65);
   assert.ok(killed.ultimateKill && delayed.ultimateKill);
-  assert.ok(g.pickups.some((drop) => drop.kind === "ember" && drop.charge === 0));
+  assert.ok(g.pickups.some((drop) => drop.kind === "coin"));
   assert.equal(g.ultimateCharge, 0);
 });

@@ -5,7 +5,7 @@ import { C, dist } from "../src/config";
 import { FixedClock } from "../src/loop";
 import { spawnEnemy, updateEnemies } from "../src/enemies";
 import { updateWeapons, updateShots } from "../src/combat";
-import { updatePlayer, makePlayer, power } from "../src/player";
+import { updatePlayer, makePlayer } from "../src/player";
 const axis = { x: 0, z: 0 };
 const fresh = () => {
   const g = new Game(() => 0.4);
@@ -38,7 +38,7 @@ test("Diagonal movement is normalized and matches at 30, 60, and 144 FPS", () =>
     6,
   );
 });
-test("Health and flame are independent, and contact damage grants temporary invulnerability", () => {
+test("Health and coins are independent, and contact damage grants temporary invulnerability", () => {
   const g = fresh();
   enemy(g, 3, 0, 0).timer = 99;
   g.step(C.step, axis);
@@ -46,7 +46,7 @@ test("Health and flame are independent, and contact damage grants temporary invu
   assert.equal(hp, 90);
   for (let i = 0; i < 20; i++) g.step(C.step, axis);
   assert.equal(g.player.hp, hp);
-  assert.ok(power(0) > 0);
+  assert.equal(g.coins, 0);
   g.player.hp = 1;
   g.player.invincible = 0;
   g.step(C.step, axis);
@@ -97,11 +97,11 @@ test("The cone hits in front and the evolved trail expires", () => {
   const trail = g.effects.find((e) => e.kind === "trail")!;
   assert.equal(trail.life, 3);
 });
-test("Devorador consumes embers and leaves experience", () => {
+test("Devorador consumes coins and leaves experience", () => {
   const g = fresh(),
     e = enemy(g, 3, 5, 0);
   g.pickups = [
-    { x: 5, z: 0, kind: "ember", value: 13 },
+    { x: 5, z: 0, kind: "coin", value: 13 },
     { x: 5, z: 0, kind: "xp", value: 5 },
   ];
   updateEnemies(g, C.step);
@@ -109,13 +109,18 @@ test("Devorador consumes embers and leaves experience", () => {
   assert.equal(g.pickups[0].kind, "xp");
   assert.ok(e.hp <= e.maxHp);
 });
-test("The boss alternates ring and fan attacks, and victory requires eight minutes and the boss kill", () => {
+test("The second phase interleaves ring and fan attacks with chapter techniques, and victory requires eight minutes and the boss kill", () => {
   const g = fresh(),
     boss = enemy(g, 4, 10, 0);
   g.bossSpawned = true;
+  boss.hp = boss.maxHp / 2;
   boss.timer = 0;
   updateEnemies(g, C.step);
   assert.equal(g.shots.length, 16);
+  boss.timer = 0;
+  updateEnemies(g, C.step);
+  assert.equal(g.bossAttacks.cast?.id, 0);
+  while (g.bossAttacks.cast) updateEnemies(g, C.step);
   boss.timer = 0;
   updateEnemies(g, C.step);
   assert.equal(g.shots.length, 21);

@@ -33,9 +33,9 @@ test("Página en blanco keeps its origin and hits once as the wave arrives", () 
   const near = target(g, 3);
   const far = target(g, 6.5);
   const outside = target(g, -9);
-  const flame = g.player.flame;
+  const coins = g.coins;
   assert.ok(g.burst());
-  assert.equal(g.player.flame, flame - C.burstCost);
+  assert.equal(g.coins, coins);
   assert.equal(g.burst(), false);
   advance(g, 0.25, { x: -1, z: 0 });
   assert.equal(near.hp, 1000);

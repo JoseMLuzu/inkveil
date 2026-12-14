@@ -97,7 +97,7 @@ export function updateHordes(g: Game, dt: number, view?: GroundView) {
   g.spawn -= dt;
   if (g.spawn <= 0) {
     const attraction =
-      (0.65 + g.player.flame / 100) *
+      C.hordeAttraction *
       (g.build.evolved.includes("orbit") ? W.orbit.hordeMultiplier : 1);
     g.spawn = Math.max(0.14, 1 / (1 + g.time / 90)) / attraction;
     let kind = 0;
@@ -145,14 +145,14 @@ export function updateEnemies(
       let best = AI.eaterRange;
       let target = -1;
       for (let i = 0; i < g.pickups.length; i++) {
-        const ember = g.pickups[i];
-        if (ember.kind !== "ember") continue;
-        const distance = dist(e, ember);
+        const coin = g.pickups[i];
+        if (coin.kind !== "coin") continue;
+        const distance = dist(e, coin);
         if (distance < best) {
           best = distance;
           target = i;
-          tx = ember.x;
-          tz = ember.z;
+          tx = coin.x;
+          tz = coin.z;
         }
       }
       if (target >= 0 && best < e.radius + 0.25) {

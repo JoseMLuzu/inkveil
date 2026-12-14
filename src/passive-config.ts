@@ -2,7 +2,7 @@ const stat = (name: string, values: readonly number[], summary: string, percent 
   ({ name, values, summary, percent });
 
 export const activePassives = {
-  magnet: stat("Atracción", [.20, .40, .60], "Amplía el radio de recogida de experiencia y tinta."),
+  magnet: stat("Atracción", [.20, .40, .60], "Amplía el radio de recogida de experiencia y sellos de tinta."),
   haste: stat("Velocidad de ataque", [.08, .16, .24], "Reduce el intervalo entre ataques. Hace girar más rápido la kusarigama."),
   range: stat("Trazo amplio", [.10, .20, .30], "Amplía las zonas compatibles de armas y definitivas."),
   vitality: stat("Vitalidad", [20, 40, 60], "Aumenta la vida máxima y recupera la vida añadida.", false),

@@ -58,10 +58,10 @@ test("Cronista starts with an independent 90 health and the shared level-one bru
 
 test("Persistence follows timed weapons without changing the fixed ultimate timeline", () => {
   const build = newBuild("disc");
-  const offers = availableCards(build, 90, 90, 75, "la_cronista");
+  const offers = availableCards(build, 90, 90, "la_cronista");
   assert.ok(!offers.some((card) => card.id === "persistence"));
   assert.ok(!offers.some((card) => card.id === "knockback"));
-  assert.ok(!availableCards(build, 100, 100, 75).some((card) => card.id === "persistence"));
+  assert.ok(!availableCards(build, 100, 100).some((card) => card.id === "persistence"));
   assert.equal(applyUpgrade(build, "persistence", "la_cronista"), false);
   build.weapons.brush = 1;
   assert.ok(applyUpgrade(build, "persistence", "la_cronista"));
@@ -100,11 +100,11 @@ test("The Last Word locks movement until writing begins and fires one pulse per 
   g.build.passives = { range: 3, damage: 3 };
   assert.equal(g.burst(), false);
   g.ultimateCharge = 100;
-  const flame = g.player.flame;
+  const coins = g.coins;
   g.player.x = 1;
   assert.ok(g.burst());
   assert.equal(g.ultimateCharge, 0);
-  assert.equal(g.player.flame, flame);
+  assert.equal(g.coins, coins);
   assert.equal(g.burst(), false);
   assert.equal(g.dash(right), false);
   assert.equal(g.abilities.invulnerable(g.time), false);

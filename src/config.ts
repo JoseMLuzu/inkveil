@@ -12,14 +12,14 @@ export const C = {
   sparkDamage: 18,
   sparkInterval: 0.65,
   sparkRange: 12,
-  burstCost: 28,
   burstCooldown: 7,
   burstDamage: 65,
   burstRadius: 7,
   burstPush: 1.2,
   burstElitePushRatio: 0.35,
-  flameDrain: 1.05,
-  emberGain: 13,
+  // Preserve opening combat values independently of permanent currency.
+  basePower: 1.2125,
+  hordeAttraction: 1.4,
 };
 export const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));

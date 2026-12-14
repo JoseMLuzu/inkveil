@@ -1,6 +1,6 @@
-import { Cartography, routeTarget } from "./cartography";
 import { BossAttacks } from "./boss-attacks";
-import type { GroundView, InkSource } from "./boss-motion";
+import { bossRules } from "./boss-config";
+import { Cartography, routeTarget } from "./cartography";
 import { scenarios, type ScenarioId } from "./archive-layout";
 import { attackIntervalScale, passiveValue } from "./passive-config";
 import {
@@ -17,10 +17,12 @@ import { VitalInk } from "./vital-ink";
 import { Kind, playerHitProtection } from "./enemy-clips";
 import { updateEnemyHazards } from "./enemy-attacks";
 import { CombatFeedback } from "./feedback";
-import { C, clamp, dist } from "./config";
+import { Legacy, economy, type Upgrade } from "./legacy";
+import { C, dist } from "./config";
 import { updateBlankPage, type BlankPage } from "./blank-page";
 import { startingBuild } from "./practice";
-import { characters, ultimateCharge, ultimateDropCharge, type CharacterId } from "./character-config";
+import { characters, ultimateCharge, ultimateKillCharge, type CharacterId } from "./character-config";
+import type { GroundView, InkSource } from "./boss-motion";
 import { PlayerAbilities, type Point } from "./player-abilities";
 import { makePlayer, updatePlayer } from "./player";
 import {
@@ -66,8 +68,11 @@ export class Game {
   get character() {
     return characters[this.player.characterId];
   }
+  stat(id: "range"|"knockback"|"persistence"|"critical") {
+    return passiveValue(this.build.passives,id) + this.legacy.bonus(id)/100;
+  }
   get weaponIntervalScale() {
-    return attackIntervalScale(this.build.passives) / this.character.attackSpeed;
+    return attackIntervalScale(this.build.passives) * (1 - this.legacy.bonus("haste") / 100) / this.character.attackSpeed;
   }
   enemies: Enemy[] = [];
   shots: Shot[] = [];
@@ -111,7 +116,21 @@ export class Game {
   bossAttacks = new BossAttacks();
   hitSerial = 0;
   blankPage?: BlankPage;
-  constructor(public rng = Math.random) {}
+  coins = 0;
+  constructor(public rng = Math.random, readonly legacy = new Legacy()) {}
+
+  buyUpgrade(id: Upgrade) {
+    return (this.state === "title" || this.state === "lost" || this.state === "won") && this.legacy.buy(id);
+  }
+
+  private finish(outcome: "won" | "lost") {
+    this.state = outcome;
+    if (this.practice) return;
+    if (outcome === "won") this.coins += economy.victory;
+    this.coins = Math.round(this.coins);
+    this.legacy.credit(this.coins);
+  }
+
   restart(starter?: WeaponId, characterId: CharacterId = this.player.characterId, scenarioId = this.scenarioId) {
     this.scenarioId = scenarioId;
     const defaultStarter = characters[characterId].starter;
@@ -130,7 +149,13 @@ export class Game {
     this.choiceToken++;
     this.time = 0;
     this.kills = 0;
+    this.coins = 0;
     this.player = makePlayer(characterId);
+    this.player.maxHp += this.legacy.bonus("vitality");
+    this.player.hp = this.player.maxHp;
+    this.player.damageBonus += this.legacy.bonus("damage") / 100;
+    this.player.movementBonus += this.legacy.bonus("movement") / 100;
+    this.player.magnetBonus += this.legacy.bonus("magnet") / 100;
     this.ultimateCharge = this.character.special.type === "ultimate" ? ultimateCharge.initial : 0;
     this.previousPlayer.x = this.player.x = this.scenario.spawn.x;
     this.previousPlayer.z = this.player.z = this.scenario.spawn.z;
@@ -214,7 +239,7 @@ export class Game {
     if (special.type === "ultimate")
       return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && !this.abilities.narrativeField
         && !this.route.cast && (this.player.characterId !== "el_cartografo" || !!routeTarget(this));
-    return this.burstCooldown <= 1e-7 && this.player.flame >= special.cost;
+    return this.burstCooldown <= 1e-7;
   }
   dash(axis?: Point) {
     if (this.blankPage || !this.abilities.activateDash(this, axis)) return false;
@@ -238,14 +263,15 @@ export class Game {
   }
   private clearEnemyHazards() {
     this.inkHazards = [];
+    this.bleedSource = undefined;
     this.puddleContact = this.bleedTicks = this.bleedAt = 0;
   }
-  takeDamage(amount: number, periodic = false) {
+  takeDamage(amount: number, periodic = false, source?: Enemy) {
     if (this.player.hp <= 0 || this.abilities.invulnerable(this.time) || (!periodic && this.player.invincible > 0))
       return false;
-    this.player.hp = Math.max(0, this.player.hp - amount);
+    this.player.hp -= Math.min(this.player.hp, amount);
     if (this.player.hp === 0) this.abilities.narrativeField = undefined;
-    if (!periodic) this.player.invincible = playerHitProtection;
+    if (!periodic) this.player.invincible = this.bossSpawned && !this.bossDead ? bossRules.protection : playerHitProtection;
     this.hitSerial++;
     this.feedback.emit("hurt", this.player.x, this.player.z, this.time);
     this.effect("hit", this.player.x, this.player.z, 1, 0.3);
@@ -256,7 +282,7 @@ export class Game {
     const special = this.character.special;
     if (special.type === "ultimate") {
       this.ultimateCharge = 0;
-      const range = 1 + passiveValue(this.build.passives, "range");
+      const range = 1 + this.stat("range");
       const damage = 1 + passiveValue(this.build.passives, "damage");
       if (this.player.characterId === "el_cartografo") {
         this.route.activate(this, routeTarget(this)!, range, damage);
@@ -269,7 +295,6 @@ export class Game {
       }
       return true;
     }
-    this.player.flame -= special.cost;
     this.burstCooldown = special.cooldown;
     this.feedback.special("page-gather", this.time);
     this.blankPage = {
@@ -279,7 +304,7 @@ export class Game {
       started: this.time,
       hits: new Set(),
       announced: false,
-      pushScale: 1 + passiveValue(this.build.passives, "knockback"),
+      pushScale: 1 + this.stat("knockback"),
     };
     this.player.invincible = Math.max(this.player.invincible, 0.6);
     return true;
@@ -298,7 +323,6 @@ export class Game {
       this.build,
       this.player.hp,
       this.player.maxHp,
-      this.player.flame,
       this.rng,
       this.player.characterId,
     );
@@ -376,8 +400,6 @@ export class Game {
       if (this.player.hp >= this.player.maxHp) this.player.maxHp += 5;
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 35);
     }
-    if (c.id === "fuel")
-      this.player.flame = Math.min(100, this.player.flame + 40);
     if (c.id === "growth2") {
       this.player.maxHp += 8;
       this.player.hp += 8;
@@ -389,12 +411,12 @@ export class Game {
     this.pending--;
     this.cards = [];
     this.fusionPrompt ||= this.manuscript && this.build.weapons[c.id as WeaponId] === fusionLevel;
-    if (this.pending > 0) this.offer();
-    else {
-      this.state = "playing";
-      if (this.fusionPrompt) this.openFusion();
+    this.state = "playing";
+    if (this.fusionPrompt && !this.pending) {
       this.fusionPrompt = false;
+      if (this.openFusion()) return true;
     }
+    if (this.pending > 0) this.offer();
     return true;
   }
   step(dt: number, axis: Point, view?: GroundView) {
@@ -406,7 +428,7 @@ export class Game {
     this.previousPlayer.x = p.x;
     this.previousPlayer.z = p.z;
     const movementLocked = this.abilities.advanceMovement(this, dt);
-    const speed = this.character.movement * (1 + passiveValue(this.build.passives, "movement"));
+    const speed = this.character.movement * p.movementBonus * (1 + passiveValue(this.build.passives, "movement"));
     updatePlayer(p, dt, axis, speed, movementLocked, this.scenario.obstacles);
     if (!movementLocked) this.abilities.remember(p.x - this.previousPlayer.x, p.z - this.previousPlayer.z);
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
@@ -432,8 +454,9 @@ export class Game {
     this.enemies = this.enemies.filter((e) => {
       if (e.hp > 0) return true;
       this.kills++;
-      if (this.build.passives.vitalInk && this.vitalInk.onKill(p))
-        this.feedback.emit("heal", p.x, p.z, this.time, 1);
+      const vitality = this.legacy.bonus("vitalInk") || this.build.passives.vitalInk;
+      const healed = vitality && this.vitalInk.onKill(p,vitality);
+      if (healed) this.feedback.emit("heal", p.x, p.z, this.time, healed);
       queueSpread(this, e, false);
       const death = this.feedback.emit(
         e.kind === Kind.boss ? "boss" : "death",
@@ -448,7 +471,7 @@ export class Game {
         this.bossAttacks = new BossAttacks();
         this.shots = this.shots.filter(s => s.style !== "ivory" && s.style !== "crimson");
       }
-      const elite=e.kind===Kind.recorte || e.kind===GardenKind.scarecrow;
+      const elite=e.kind===Kind.recorte;
       if (elite && !this.manuscript && !this.pickups.some((o) => o.kind === "manuscript"))
         this.drop(e.x - 0.4, e.z, "manuscript", 1);
       this.drop(
@@ -457,21 +480,23 @@ export class Game {
         "xp",
         e.kind === Kind.boss
           ? 150
-          : e.kind === Kind.recorte
+          : elite
             ? 22
             : e.kind === Kind.devorador
               ? 12
               : 5,
       );
-      if (e.kind === Kind.boss || this.rng() < 0.55)
-        this.drop(e.x + 0.4, e.z, "ember", C.emberGain, e.ultimateKill ? 0 : ultimateDropCharge(this.time));
+      if (this.character.special.type === "ultimate" && !e.ultimateKill)
+        this.ultimateCharge = Math.min(ultimateCharge.max, this.ultimateCharge + ultimateKillCharge(this.time));
+      if (e.kind === Kind.boss || this.rng() < economy.chance)
+        this.drop(e.x + 0.4, e.z, "coin", e.kind === Kind.boss ? economy.bossCoin : economy.coin);
       this.enemyPool.push(e);
       return false;
     });
     let gained = 0;
-    let collectedEmber = false;
+    let collectedCoin = false;
     let collectedManuscript = false;
-    const pickupRange = 1.5 * (1 + passiveValue(this.build.passives, "magnet"));
+    const pickupRange = 1.5 * p.magnetBonus * (1 + passiveValue(this.build.passives, "magnet"));
     this.pickups = this.pickups.filter((o) => {
       o.previousX = o.x;
       o.previousZ = o.z;
@@ -485,17 +510,15 @@ export class Game {
         if (o.kind === "xp") gained += o.value;
         else if (o.kind === "manuscript") this.manuscript = collectedManuscript = true;
         else {
-          p.flame = clamp(p.flame + o.value, 0, 100);
-          if (this.character.special.type === "ultimate")
-            this.ultimateCharge = Math.min(ultimateCharge.max, this.ultimateCharge + (o.charge ?? 0));
-          collectedEmber = true;
+          this.coins += o.value;
+          collectedCoin = true;
         }
         return false;
       }
       return true;
     });
-    if (gained || collectedEmber || collectedManuscript)
-      this.feedback.emit("pickup", p.x, p.z, this.time, collectedEmber ? 1 : 0);
+    if (gained || collectedCoin || collectedManuscript)
+      this.feedback.emit("pickup", p.x, p.z, this.time, collectedCoin ? 1 : 0);
     // Show the results before processing a queued choice.
     if (p.hp <= 0) {
       p.hp = 0;
@@ -507,14 +530,14 @@ export class Game {
         enemy.ink = undefined;
       }
       this.shots = this.shots.filter((shot) => !shot.hostile);
-      this.state = "lost";
+      this.finish("lost");
       return;
     }
     if (this.time >= C.duration && this.bossDead) {
       this.rangedInk = new RangedInk();
       this.fusionCombat.clear();
       this.clearAbilityState();
-      this.state = "won";
+      this.finish("won");
       return;
     }
     if (gained) this.gainXp(gained);
@@ -523,10 +546,9 @@ export class Game {
       else this.openFusion();
     }
   }
-  drop(x: number, z: number, kind: Pickup["kind"], value: number, charge = kind === "ember" ? ultimateDropCharge(this.time) : 0) {
-    const earnsCharge = kind === "ember" && this.character.special.type === "ultimate";
+  drop(x: number, z: number, kind: Pickup["kind"], value: number) {
     if (this.pickups.length < C.pickupCap)
-      this.pickups.push(earnsCharge ? { x, z, kind, value, charge } : { x, z, kind, value });
+      this.pickups.push({ x, z, kind, value });
     else if (kind === "manuscript") {
       // Make room at the pickup cap while retaining the loot value.
       const found = new Map<Pickup["kind"], Pickup>();
@@ -535,7 +557,6 @@ export class Game {
         const copy = found.get(pickup.kind);
         if (copy) {
           copy.value += pickup.value;
-          if (copy.kind === "ember") copy.charge = (copy.charge ?? 0) + (pickup.charge ?? 0);
           return true;
         }
         found.set(pickup.kind, pickup);
@@ -555,7 +576,6 @@ export class Game {
         }
       if (closest) {
         closest.value += value;
-        if (earnsCharge) closest.charge = (closest.charge ?? 0) + charge;
       }
     }
   }
