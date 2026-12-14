@@ -331,6 +331,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       refreshDetail(`[data-recipe="${recipeId}"]`);
     } else if (page === "chapter" && b.dataset.chapter && Object.hasOwn(chapters, b.dataset.chapter)) {
       scenarioId = b.dataset.chapter as ScenarioId;
+      content.querySelector<HTMLElement>("[data-stage-boss]")!.textContent = chapters[scenarioId].boss;
       for (const card of Array.from(content.querySelectorAll<HTMLButtonElement>("[data-chapter]")))
         card.setAttribute("aria-pressed", String(card.dataset.chapter === scenarioId));
       content.querySelector<HTMLElement>('[data-action="choose-scenario"]')!.dataset.scenario = scenarioId;

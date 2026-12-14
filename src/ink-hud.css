@@ -540,3 +540,34 @@
 .ultimate-meter i { background: linear-gradient(90deg, #752736, #bd666e 65%, #ffe0ae); }
 .burst-control[data-status="ready"] + .ultimate-meter { border-color: #ffe5ad; }
 .ultimate-meter[hidden] { display: none; }
+
+#ui { --signature-width: min(500px, 88vw, 61dvh); }
+#boss-signature {
+  position: absolute;
+  top: clamp(92px, 9vw, 115px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--signature-width);
+  filter: drop-shadow(0 4px 4px #27101855);
+  pointer-events: none;
+}
+#boss-signature svg { display: block; width: 100%; }
+#boss-signature strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffedc9;
+  font: italic bold calc(var(--signature-width) * .08) var(--display);
+}
+#ui:not([data-screen="playing"]) #boss-signature { visibility: hidden; }
+#ui[data-screen="playing"] #boss-signature:not([hidden]) + #boss {
+  margin-top: calc(var(--signature-width) * .2);
+  width: calc(var(--signature-width) * .68);
+  padding: 0;
+}
+#boss-signature:not([hidden]) + #boss #boss-name { display: none; }
+#boss-signature:not([hidden]) + #boss .bar { margin: 0; }
+@media (max-width: 560px) {
+  #boss-signature { top: 124px; }
+}

@@ -1,3 +1,6 @@
+import { BossSignature } from "./boss-signature";
+import { techniques } from "./boss-config";
+import { bosses } from "./boss-motion";
 import { specialKey, ultimateCharge, type CharacterId } from "./character-config";
 import type { Point } from "./player-abilities";
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
@@ -36,6 +39,7 @@ export class UI {
   onQuality = () => {};
   prepareArena = async (_id?: CharacterId, _scenario?: Game["scenarioId"]) => {};
   specialAim: () => Point | undefined = () => undefined;
+  private readonly signatureArt: BossSignature;
   private hudCharacter?: CharacterId;
   menuPreview?: ReturnType<typeof mountCharacterPreview>;
   navigate = async (change: () => void, options?: InkTransitionOptions) => {
@@ -51,6 +55,7 @@ export class UI {
     this.root = root;
     prepareCardArtwork(root);
     root.innerHTML = inkHud;
+    this.signatureArt = new BossSignature(root.querySelector<HTMLElement>("#boss-signature")!);
     root.querySelector("#pause")!.addEventListener("click", () => {
       if (g.state === "playing") g.state = "paused";
       this.update();
@@ -222,21 +227,23 @@ export class UI {
       this.text("fusion-button", canChoose ? "Fusionar [F]" : "Manuscrito de fusión");
     }
     const boss = g.enemies.find((e) => e.kind === 4);
+    const bossName = bosses[g.scenarioId].name;
     const bossNode = this.root.querySelector<HTMLElement>("#boss")!;
     bossNode.hidden = !boss;
     if (boss) {
+      const cast = g.bossAttacks.cast;
+      this.text("boss-name", cast ? `${bossName} · ${techniques[cast.id].name}` : bossName);
       this.fill("boss-health", (boss.hp / boss.maxHp) * 100);
       this.syncMeter("boss", boss.hp, boss.maxHp);
     }
+    const signing = this.signatureArt.draw(g, this.low);
     this.text(
       "notice",
-      g.bossEnteredAt !== undefined && g.time - g.bossEnteredAt < 3
-        ? "El Devorador del Alba rasga la página"
-        : g.time >= C.bossAt - 6 && !g.bossSpawned
-          ? "Las letras empiezan a desprenderse…"
-          : g.time >= C.duration && boss
-            ? "El alba espera. Disipa al Devorador."
-            : "",
+      !signing && !g.bossSketch && g.time >= C.bossAt - 6 && !g.bossSpawned
+        ? "Las letras empiezan a desprenderse…"
+        : g.time >= C.duration && boss
+          ? `El alba espera. ${bossName} sigue en pie.`
+          : "",
     );
     const debug = this.root.querySelector<HTMLPreElement>("#debug")!;
     debug.hidden = !this.debug;

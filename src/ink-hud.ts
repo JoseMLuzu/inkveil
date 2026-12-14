@@ -38,9 +38,10 @@ export const inkHud = `
     <button type="button" id="pause" aria-label="Pausa (Escape)" title="Pausa (Esc)"><span class="pause-icon" aria-hidden="true"></span></button>
   </div>
 </header>
+<div id="boss-signature" role="status" hidden></div>
 <section id="boss" aria-label="Jefe" hidden>
-  <span>Devorador del Alba</span>
-  <div id="boss-meter" class="bar" role="meter" aria-label="Vida del Devorador del Alba" aria-valuemin="0"><i id="boss-health"></i></div>
+  <span id="boss-name"></span>
+  <div id="boss-meter" class="bar" role="meter" aria-label="Vida del jefe" aria-valuemin="0"><i id="boss-health"></i></div>
 </section>
 <div id="notice" role="status"></div>
 <footer class="hud-bottom">
