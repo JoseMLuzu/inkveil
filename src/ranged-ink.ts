@@ -1,6 +1,6 @@
 import { horizon } from "./cartography";
 import { passiveValue } from "./passive-config";
-import { hurt, nearest, sweptEnemyContact } from "./combat";
+import { secondaryHit, hurt, nearest, sweptEnemyContact } from "./combat";
 import { C, clamp, dist } from "./config";
 import type { Game } from "./model";
 import { weaponPower } from "./player";
@@ -39,6 +39,7 @@ type BowCast = {
   shots: number;
   muzzleReach: number;
   echo?: BowEcho;
+  copies?: import("./relic-combat").Echo[];
 };
 
 type BowEcho = {
@@ -175,7 +176,7 @@ function advanceArrows(g: Game, dt: number) {
       sweep(g, track.from, track, echo.width, (enemy) => {
         if (hits.has(enemy.id)) return;
         hits.add(enemy.id);
-        impact(g, enemy, echo.damage, echo.criticalChance, "cut", track.level, track.angle);
+        impact(g, enemy, echo.damage, secondaryHit, "cut", track.level, track.angle);
       });
     }
   }
@@ -246,6 +247,12 @@ function castBow(g: Game, level: number, sizeScale: number, intervalScale: numbe
       hits: new Set<number>(),
     };
     state.arrows.push(arrow);
+    for(const echo of (cast.copies ??= g.relic.plan(g))){
+      const copy = {...arrow,previous:{...from},hits:new Set<number>(),criticalChance:secondaryHit,damage:arrow.damage*echo.ratio};
+      g.relic.after(g,echo,0,()=>{
+        if(g.build.weapons.bow && state.arrows.length<spec.arrowCap)state.arrows.push(copy);
+      });
+    }
     if (stats.echo && !cast.echo && state.echoes.length < spec.echoCap) {
       cast.echo = {
         at: Infinity,
@@ -279,6 +286,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
   const angle = Math.atan2(target.z - p.z, target.x - p.x);
   const reach = clamp(dist(p, target) + 2.8, 4.7, spec.range);
   const side = C.arena - 0.45;
+  const copies=g.relic.plan(g);
   for (let i = 0; i < stats.count; i++) {
     const direction =
       angle + (stats.count === 2 ? (i === 0 ? -1 : 1) * spec.spread : 0);
@@ -311,6 +319,17 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
       returnHits: new Set(),
       spinHits: new Map(),
     });
+    const original=state.discs.at(-1)!;
+    for(const echo of copies){
+      const copy:Disc={...original,previous:{...from},waypoints:[],outboundHits:new Set(),returnHits:new Set(),
+        spinHits:new Map(),damage:original.damage*echo.ratio,criticalChance:secondaryHit};
+      g.relic.after(g,echo,0,()=>{
+        if(!g.build.weapons.disc)return;
+        copy.starts=g.time;
+        copy.ends=g.time+spec.outwardTime;
+        state.discs.push(copy);
+      });
+    }
   }
 }
 
@@ -459,12 +478,12 @@ export class RangedInk {
       castBow(g, bow - 1, scale, intervalScale);
     }
     if (this.discs.length) {
-      const rest = this.discs[0].rest;
+      const original = this.discs.find(d=>d.criticalChance>=0);
       this.discs = this.discs.filter((d) => advanceDisc(g, d, dt));
-      if (!this.discs.length)
-        this.discReady = g.time + rest;
+      if (original && !this.discs.some(d=>d.criticalChance>=0))
+        this.discReady = g.time + original.rest;
     }
-    if (disc && !this.discs.length && g.time + epsilon >= this.discReady)
+    if (disc && !this.discs.some(d=>d.criticalChance>=0) && g.time + epsilon >= this.discReady)
       launchDiscs(g, disc - 1, scale, intervalScale);
   }
 }

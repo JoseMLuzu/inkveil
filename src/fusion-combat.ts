@@ -1,5 +1,5 @@
 import { passiveValue } from "./passive-config";
-import { hurt, nearest } from "./combat";
+import { secondaryHit, hurt, nearest } from "./combat";
 import { C, clamp, dist } from "./config";
 import { segmentDistanceSq } from "./enemy-clips";
 import { fusionAnimationDuration, fusionImpactAt, fusionRecipes, fusionTuning, type FusionId } from "./fusion-config";
@@ -183,6 +183,12 @@ export class FusionCombat {
       if (!cast) continue;
       this.debuts.delete(id);
       this.casts.set(id, cast);
+      for(const echo of g.relic.plan(g)){
+        const copy = {...cast, started:cast.started+echo.delay, damage:cast.damage*echo.ratio,
+          damageScale:cast.damageScale*echo.ratio,criticalChance:secondaryHit};
+        for(const pulse of copy.pulses)
+          g.relic.after(g,echo,pulse.at+cast.started-g.time,()=>resolvePulse(g,id,copy,pulse));
+      }
       this.ready.set(id, g.time + fusionRecipes[id].cooldown * g.weaponIntervalScale);
     }
   }

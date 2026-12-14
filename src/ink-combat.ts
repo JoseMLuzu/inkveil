@@ -1,5 +1,5 @@
 import { passiveValue } from "./passive-config";
-import { hurt, nearest, shoot } from "./combat";
+import { secondaryHit, hurt, nearest, shoot } from "./combat";
 import { C, clamp, dist } from "./config";
 import {
   INK_FRAMES,
@@ -399,6 +399,16 @@ export function updateInkWeapons(g: Game, dt: number) {
       events: timing.events,
       duration: timing.duration,
     };
+    for (const echo of g.relic.plan(g)) {
+      const original = g.inkCasts[weapon]!;
+      const copy = { ...original, starts:g.time+echo.delay, criticalChance:secondaryHit,
+        damage:original.damage*echo.ratio, damageScale:original.damageScale*echo.ratio };
+      copy.events.forEach((at, index) => g.relic.after(g,echo,at,()=>{
+        if (!g.build.weapons[weapon]) return;
+        if (weapon === "seal") followSealTarget(g,copy);
+        release(g,copy,index,weapon==="pistols"?nearest(g,p.x,p.z,inkWeapons.pistols.range):undefined);
+      }));
+    }
     g.inkReady[weapon] = g.time + timing.cooldown * g.weaponIntervalScale;
   }
 }

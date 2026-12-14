@@ -31,6 +31,17 @@ export function updateKusarigama(
     dt * level.angularSpeed / g.weaponIntervalScale;
   g.kusarigamaAngle = (start + rotation) % turn;
 
+  if (start > g.kusarigamaAngle) g.relic.orbitCopies = undefined;
+  function strike(enemy: import("./types").Enemy, amount:number) {
+    hurt(g,enemy,amount,"ink-hit",true,criticalChance);
+    const id=enemy.id;
+    for (const copy of (g.relic.orbitCopies ??= g.relic.plan(g))) {
+      g.relic.after(g,copy,0,()=>{
+        if(enemy.id===id && enemy.hp>0 && g.build.weapons.kusarigama)
+          hurt(g,enemy,amount*copy.ratio,"ink-hit");
+      });
+    }
+  }
   const { x, z } = g.player;
   const dx = x - previous.x;
   const dz = z - previous.z;
@@ -81,7 +92,7 @@ export function updateKusarigama(
               (enemy.radius + kusarigama.bladeWidth * bladeScale) ** 2;
           if (bladeContact) {
             (enemy.ink ??= {}).sickleBladeAt = g.time + kusarigama.hitInterval;
-            hurt(g, enemy, level.damage * multiplier, "ink-hit", true, criticalChance);
+            strike(enemy,level.damage * multiplier);
             g.addInkImpact(
               "kusarigama",
               enemy.x,
@@ -107,7 +118,7 @@ export function updateKusarigama(
           )
             return;
           (enemy.ink ??= {}).sickleChainAt = g.time + kusarigama.hitInterval;
-          hurt(g, enemy, level.chainDamage * multiplier, "ink-hit", true, criticalChance);
+          strike(enemy,level.chainDamage * multiplier);
           if (!bladeContact)
             g.addInkImpact(
               "kusarigama",
