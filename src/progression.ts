@@ -1,3 +1,4 @@
+import { collect, guideRelicOffers, relicCards } from "./relics";
 import type { CharacterId } from "./character-config";
 import { activePassives, passiveSlots, type ActivePassiveId } from "./passive-config";
 import { fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
@@ -14,6 +15,7 @@ export const pilgrimStarter: InkWeaponId = "katana";
 export type PassiveId = ActivePassiveId | "bounce" | "duration";
 export type UpgradeId = WeaponId | PassiveId;
 export interface Build {
+  relics?: Record<number, number>;
   weapons: Partial<Record<WeaponId, number>>;
   passives: Partial<Record<PassiveId, number>>;
   evolved: WeaponId[];
@@ -26,6 +28,8 @@ export interface Card {
   level: string;
   category: string;
   fusion?: FusionId;
+  relic?: number;
+  completes?: string;
 }
 const inkCard = (id: InkWeaponId) => ({
   name: inkWeapons[id].name,
@@ -81,17 +85,6 @@ export const passives = {
   duration: { name: "Duración del fuego", max: P.max, description: "Aumenta el daño de Llamarada y la duración de su rastro." },
 };
 export const isActivePassive = (id: string): id is ActivePassiveId => Object.hasOwn(activePassives, id);
-
-function describePassive(id: PassiveId, level: number) {
-  if (!isActivePassive(id) || id === "vitalInk") return passives[id].description;
-  const spec = activePassives[id];
-  const total = spec.values[level];
-  const added = total - (spec.values[level - 1] ?? 0);
-  const unit = spec.percent ? " %" : " de vida máxima";
-  const display = (value: number) => Math.round(value * (spec.percent ? 100 : 1));
-  const gain = spec.percent && level > 0 ? " puntos porcentuales" : unit;
-  return `+${display(added)}${gain}${level ? ` · Total +${display(total)}${unit}` : ""}. ${spec.summary}`;
-}
 
 export const newBuild = (starter: WeaponId = pilgrimStarter): Build => ({
   weapons: { [starter]: 1 },
@@ -158,7 +151,6 @@ export function availableCards(
   b: Build,
   hp: number,
   maxHp: number,
-  flame: number,
   character: CharacterId = "peregrino",
 ): Card[] {
   const cards: Card[] = [];
@@ -204,33 +196,12 @@ export function availableCards(
         category: "Evolución",
       });
   }
-  for (const [id, p] of Object.entries(passives) as [
-    PassiveId,
-    typeof passives.bounce,
-  ][]) {
-    const n = b.passives[id] ?? 0;
-    if (usefulPassive(b, id, character) && n < p.max && (n > 0 || Object.keys(b.passives).length < passiveSlots))
-      cards.push({
-        id,
-        name: p.name,
-        description: describePassive(id, n),
-        level: `${n} → ${n + 1} / ${p.max}`,
-        category: "Pasiva",
-      });
-  }
+  cards.push(...relicCards(b));
   if (hp < maxHp)
     cards.push({
       id: "heal",
       name: "Savia del bosque",
       description: `Recupera ${Math.min(35, Math.ceil(maxHp - hp))} de vida.`,
-      level: "CONSUMIBLE",
-      category: "Restauración",
-    });
-  if (flame < 100)
-    cards.push({
-      id: "fuel",
-      name: "Rescoldo antiguo",
-      description: `Recupera ${Math.min(40, Math.ceil(100 - flame))} de llama.`,
       level: "CONSUMIBLE",
       category: "Restauración",
     });
@@ -248,12 +219,12 @@ export function chooseCards(
   b: Build,
   hp: number,
   maxHp: number,
-  flame: number,
   rng = Math.random,
   character: CharacterId = "peregrino",
 ): Card[] {
-  const pool = availableCards(b, hp, maxHp, flame, character);
-  const out: Card[] = []; // Fisher–Yates parcial: tres ids distintos.
+  const pool = availableCards(b, hp, maxHp, character);
+  const guided = guideRelicOffers(b, pool, rng);
+  const out: Card[] = guided ? [guided] : [];
   while (pool.length && out.length < 3) {
     const i = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
     out.push(pool.splice(i, 1)[0]);
@@ -270,13 +241,6 @@ export function chooseCards(
       category: "Restauración",
     },
     {
-      id: "fuel",
-      name: "Rescoldo antiguo",
-      description: "Recupera hasta 40 de llama.",
-      level: "CONSUMIBLE",
-      category: "Restauración",
-    },
-    {
       id: "growth",
       name: "Raíces profundas",
       description: "Aumenta tu vida máxima en 5 y recupera 5 vida.",
@@ -287,8 +251,7 @@ export function chooseCards(
   for (const c of fallback)
     if (
       out.length < 3 &&
-      !out.some((o) => o.id === c.id) &&
-      (c.id !== "fuel" || flame < 100)
+      !out.some((o) => o.id === c.id)
     )
       out.push(c);
   if (out.length < 3)
@@ -302,6 +265,7 @@ export function chooseCards(
   return out;
 }
 export function applyUpgrade(b: Build, id: string, character: CharacterId = "peregrino") {
+  if (/^relic:\d+$/.test(id)) return collect(b, Number(id.slice(6)));
   if (id.startsWith("evolve:")) {
     const w = id.slice(7) as WeaponId;
     if (w in weapons && canEvolve(b, w)) {
@@ -330,6 +294,6 @@ export function applyUpgrade(b: Build, id: string, character: CharacterId = "per
     b.passives[p] = n + 1;
     return true;
   }
-  return ["heal", "fuel", "growth", "growth2"].includes(id);
+  return ["heal", "growth", "growth2"].includes(id);
 }
 export const xpNeeded = (level: number) => 12 + level * 7;

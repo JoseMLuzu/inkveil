@@ -21,22 +21,16 @@ function advance(g: Game, until: number) {
   while (g.time < until - 1e-8) g.step(C.step, still);
 }
 
-test("Passive offers follow direct and timed sources and respect four slots after fusion", () => {
+test("Relics replace passive offers and use separate slots from weapon fusions", () => {
   const b = newBuild("brush");
-  const offers = () => availableCards(b, 100, 100, 100).map((c) => c.id);
-  assert.ok(offers().includes("persistence"));
-  assert.ok(offers().includes("vitalInk"));
-  assert.ok(offers().includes("knockback"));
-  assert.equal(applyUpgrade(b, "critical"), false);
+  const offers = () => availableCards(b, 100, 100).map((c) => c.id);
+  assert.equal(offers().filter(id=>id.startsWith("relic:")).length,12);
+  for(const id of ["critical","persistence","vitalInk","knockback"])assert.ok(!offers().includes(id));
+  for(let i=0;i<4;i++)assert.ok(applyUpgrade(b,"relic:"+i));
   b.weapons = { katana: 5, pistols: 5 };
-  b.passives = { critical: 1, persistence: 1, haste: 3, vitality: 3 };
   assert.ok(fuse(b, "crossfire_script"));
-  assert.deepEqual(Object.keys(b.passives).sort(), ["critical", "haste", "persistence", "vitality"]);
-  assert.ok(offers().includes("persistence"));
-  assert.ok(offers().includes("critical"));
-  assert.ok(!offers().includes("damage"));
-  assert.ok(!offers().includes("haste"));
-  assert.equal(applyUpgrade(b, "movement"), false);
+  assert.ok(!offers().includes("relic:4"));
+  assert.ok(offers().includes("relic:0"));
 });
 
 test("Vital Ink counts confirmed kills once, consumes full-health groups and resets", () => {
@@ -80,7 +74,7 @@ test("Movement and pickup modifiers update immediately and leave manuscript attr
   g.build.passives = { movement: 3, magnet: 3 };
   g.step(C.step, { x: 1, z: 1 });
   near(Math.hypot(g.player.x, g.player.z), C.speed * C.step * 1.15);
-  const pickups = (["xp", "ember", "manuscript"] as const).map((kind) => ({ kind, value: 1, x: g.player.x + 2.1, z: g.player.z }));
+  const pickups = (["xp", "coin", "manuscript"] as const).map((kind) => ({ kind, value: 1, x: g.player.x + 2.1, z: g.player.z }));
   g.pickups.push(...pickups);
   g.step(C.step, still);
   near(pickups[0].x, g.player.x + 2.1 - 10 * C.step);

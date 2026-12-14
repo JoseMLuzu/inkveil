@@ -1,3 +1,5 @@
+import { RelicCombat } from "./relic-combat";
+import { combine, relicCards, rank, relicFusionRank, recipes, canCombine } from "./relics";
 import { BossAttacks } from "./boss-attacks";
 import { bossRules } from "./boss-config";
 import { Cartography, routeTarget } from "./cartography";
@@ -68,6 +70,7 @@ export class Game {
   get character() {
     return characters[this.player.characterId];
   }
+  relic = new RelicCombat();
   stat(id: "range"|"knockback"|"persistence"|"critical") {
     return passiveValue(this.build.passives,id) + this.legacy.bonus(id)/100;
   }
@@ -126,7 +129,7 @@ export class Game {
   private finish(outcome: "won" | "lost") {
     this.state = outcome;
     if (this.practice) return;
-    if (outcome === "won") this.coins += economy.victory;
+    if (outcome === "won") this.coins += this.relic.coins(this, economy.victory);
     this.coins = Math.round(this.coins);
     this.legacy.credit(this.coins);
   }
@@ -222,6 +225,7 @@ export class Game {
       this.effects.push({ x, z, radius, life, maxLife: life, kind, angle });
   }
   private clearAbilityState() {
+    this.relic = new RelicCombat();
     this.bossAttacks = new BossAttacks();
     this.abilities.reset();
     this.route = new Cartography();
@@ -243,6 +247,7 @@ export class Game {
   }
   dash(axis?: Point) {
     if (this.blankPage || !this.abilities.activateDash(this, axis)) return false;
+    this.relic.dash(this);
     return true;
   }
   private clearPlayerInk() {
@@ -269,7 +274,7 @@ export class Game {
   takeDamage(amount: number, periodic = false, source?: Enemy) {
     if (this.player.hp <= 0 || this.abilities.invulnerable(this.time) || (!periodic && this.player.invincible > 0))
       return false;
-    this.player.hp -= Math.min(this.player.hp, amount);
+    this.player.hp -= this.relic.absorb(this, amount, source);
     if (this.player.hp === 0) this.abilities.narrativeField = undefined;
     if (!periodic) this.player.invincible = this.bossSpawned && !this.bossDead ? bossRules.protection : playerHitProtection;
     this.hitSerial++;
@@ -330,8 +335,8 @@ export class Game {
     this.state = "cards";
   }
   openFusion() {
-    if (this.state !== "playing" || !this.manuscript) return false;
-    const cards = fusionCards(this.build);
+    if (this.state !== "playing") return false;
+    const cards = [...relicCards(this.build, true), ...(this.manuscript ? fusionCards(this.build) : [])];
     if (!cards.length) return false;
     this.cards = cards;
     this.choiceToken++;
@@ -343,10 +348,16 @@ export class Game {
     this.cards = [];
     this.choiceToken++;
     this.state = "playing";
+    if (this.pending > 0) this.offer();
     return true;
   }
   private chooseFusion(index: number) {
     const card = this.cards[index];
+    if (card?.relic !== undefined && combine(this.build,card.relic)) {
+      this.relic.equip(this,card.relic);
+      this.history.push(card.name);
+      return this.closeFusion();
+    }
     if (!this.manuscript || !card?.fusion || !fuse(this.build, card.fusion))
       return false;
     this.manuscript = false;
@@ -376,6 +387,7 @@ export class Game {
     this.fusionCombat.prime(this.fusionReveal);
     this.fusionReveal = undefined;
     this.state = "playing";
+    if (this.pending > 0) this.offer();
     return true;
   }
   choose(index: number, token: number) {
@@ -391,6 +403,12 @@ export class Game {
       return false;
     this.choiceToken++;
     this.history.push(c.name);
+    if (c.relic !== undefined) {
+      this.relic.equip(this,c.relic);
+      const part = c.relic;
+      this.fusionPrompt ||= rank(this.build, part) === relicFusionRank &&
+        recipes.some(r => r.receta!.includes(part) && canCombine(this.build, r.id));
+    }
     if (c.id === "vitality") {
       const gain = passiveValue(this.build.passives, "vitality") - previousVitality;
       this.player.maxHp += gain;
@@ -412,7 +430,7 @@ export class Game {
     this.cards = [];
     this.fusionPrompt ||= this.manuscript && this.build.weapons[c.id as WeaponId] === fusionLevel;
     this.state = "playing";
-    if (this.fusionPrompt && !this.pending) {
+    if (this.fusionPrompt && (!this.pending || c.completes)) {
       this.fusionPrompt = false;
       if (this.openFusion()) return true;
     }
@@ -437,6 +455,7 @@ export class Game {
       return e.life > 0;
     });
     updateHordes(this, dt, view);
+    this.relic.tick(this);
     updatePaint(this);
     updateEnemies(this, dt, this.previousPlayer);
     updateEnemyHazards(this, dt);
@@ -454,6 +473,7 @@ export class Game {
     this.enemies = this.enemies.filter((e) => {
       if (e.hp > 0) return true;
       this.kills++;
+      this.relic.kill(this,e);
       const vitality = this.legacy.bonus("vitalInk") || this.build.passives.vitalInk;
       const healed = vitality && this.vitalInk.onKill(p,vitality);
       if (healed) this.feedback.emit("heal", p.x, p.z, this.time, healed);
@@ -510,7 +530,7 @@ export class Game {
         if (o.kind === "xp") gained += o.value;
         else if (o.kind === "manuscript") this.manuscript = collectedManuscript = true;
         else {
-          this.coins += o.value;
+          this.relic.collectCoin(this, o.value);
           collectedCoin = true;
         }
         return false;

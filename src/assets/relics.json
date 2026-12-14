@@ -1,0 +1,495 @@
+{
+  "fps": 12,
+  "columnas": 4,
+  "filas": 4,
+  "ancho": 256,
+  "alto": 180,
+  "reliquias": [
+    {
+      "id": 0,
+      "nombre": "Tintero ancestral",
+      "clave": "curaPct",
+      "valores": [
+        5,
+        9,
+        14
+      ],
+      "texto": "Cada baja tiene un # % de probabilidad de curarte 2 de vida. Máximo una cura por segundo.",
+      "icono": "arte/00.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 5,
+          "descripcion": "Cada baja tiene un 5 % de probabilidad de curarte 2 de vida. Máximo una cura por segundo.",
+          "atlas": "fx/0-1.png"
+        },
+        {
+          "valor": 9,
+          "descripcion": "Cada baja tiene un 9 % de probabilidad de curarte 2 de vida. Máximo una cura por segundo.",
+          "atlas": "fx/0-2.png"
+        },
+        {
+          "valor": 14,
+          "descripcion": "Cada baja tiene un 14 % de probabilidad de curarte 2 de vida. Máximo una cura por segundo.",
+          "atlas": "fx/0-3.png"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "nombre": "Pluma maldita",
+      "clave": "sangradoPct",
+      "valores": [
+        40,
+        70,
+        100
+      ],
+      "texto": "Los críticos tienen un # % de probabilidad de aplicar el sangrado de la katana durante 3 s.",
+      "icono": "arte/01.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 40,
+          "descripcion": "Los críticos tienen un 40 % de probabilidad de aplicar el sangrado de la katana durante 3 s.",
+          "atlas": "fx/1-1.png"
+        },
+        {
+          "valor": 70,
+          "descripcion": "Los críticos tienen un 70 % de probabilidad de aplicar el sangrado de la katana durante 3 s.",
+          "atlas": "fx/1-2.png"
+        },
+        {
+          "valor": 100,
+          "descripcion": "Los críticos tienen un 100 % de probabilidad de aplicar el sangrado de la katana durante 3 s.",
+          "atlas": "fx/1-3.png"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "nombre": "Pergamino infinito",
+      "clave": "ecoPct",
+      "valores": [
+        8,
+        14,
+        20
+      ],
+      "texto": "Cada ataque de arma tiene un # % de probabilidad de repetirse tras 0,25 s al 50 % de daño.",
+      "icono": "arte/02.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 8,
+          "descripcion": "Cada ataque de arma tiene un 8 % de probabilidad de repetirse tras 0,25 s al 50 % de daño.",
+          "atlas": "fx/2-1.png"
+        },
+        {
+          "valor": 14,
+          "descripcion": "Cada ataque de arma tiene un 14 % de probabilidad de repetirse tras 0,25 s al 50 % de daño.",
+          "atlas": "fx/2-2.png"
+        },
+        {
+          "valor": 20,
+          "descripcion": "Cada ataque de arma tiene un 20 % de probabilidad de repetirse tras 0,25 s al 50 % de daño.",
+          "atlas": "fx/2-3.png"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nombre": "Espejo agrietado",
+      "clave": "intervaloS",
+      "valores": [
+        10,
+        7,
+        5
+      ],
+      "texto": "Cada # s, una sombra copia tu siguiente ataque de arma al 50 % de daño.",
+      "icono": "arte/03.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 10,
+          "descripcion": "Cada 10 s, una sombra copia tu siguiente ataque de arma al 50 % de daño.",
+          "atlas": "fx/3-1.png"
+        },
+        {
+          "valor": 7,
+          "descripcion": "Cada 7 s, una sombra copia tu siguiente ataque de arma al 50 % de daño.",
+          "atlas": "fx/3-2.png"
+        },
+        {
+          "valor": 5,
+          "descripcion": "Cada 5 s, una sombra copia tu siguiente ataque de arma al 50 % de daño.",
+          "atlas": "fx/3-3.png"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nombre": "Vela del olvido",
+      "clave": "lentitudPct",
+      "valores": [
+        12,
+        20,
+        28
+      ],
+      "texto": "Reduce un # % la velocidad de los enemigos a menos de tres diámetros del personaje.",
+      "icono": "arte/04.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 12,
+          "descripcion": "Reduce un 12 % la velocidad de los enemigos a menos de tres diámetros del personaje.",
+          "atlas": "fx/4-1.png"
+        },
+        {
+          "valor": 20,
+          "descripcion": "Reduce un 20 % la velocidad de los enemigos a menos de tres diámetros del personaje.",
+          "atlas": "fx/4-2.png"
+        },
+        {
+          "valor": 28,
+          "descripcion": "Reduce un 28 % la velocidad de los enemigos a menos de tres diámetros del personaje.",
+          "atlas": "fx/4-3.png"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nombre": "Reloj de arena",
+      "clave": "intervaloS",
+      "valores": [
+        18,
+        14,
+        10
+      ],
+      "texto": "Cada # s, inmoviliza durante 1 s a los enemigos normales cercanos.",
+      "icono": "arte/05.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 18,
+          "descripcion": "Cada 18 s, inmoviliza durante 1 s a los enemigos normales cercanos.",
+          "atlas": "fx/5-1.png"
+        },
+        {
+          "valor": 14,
+          "descripcion": "Cada 14 s, inmoviliza durante 1 s a los enemigos normales cercanos.",
+          "atlas": "fx/5-2.png"
+        },
+        {
+          "valor": 10,
+          "descripcion": "Cada 10 s, inmoviliza durante 1 s a los enemigos normales cercanos.",
+          "atlas": "fx/5-3.png"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nombre": "Ojo del autor",
+      "clave": "danoPct",
+      "valores": [
+        15,
+        25,
+        40
+      ],
+      "texto": "Infliges un # % más de daño a enemigos con menos del 35 % de vida.",
+      "icono": "arte/06.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 15,
+          "descripcion": "Infliges un 15 % más de daño a enemigos con menos del 35 % de vida.",
+          "atlas": "fx/6-1.png"
+        },
+        {
+          "valor": 25,
+          "descripcion": "Infliges un 25 % más de daño a enemigos con menos del 35 % de vida.",
+          "atlas": "fx/6-2.png"
+        },
+        {
+          "valor": 40,
+          "descripcion": "Infliges un 40 % más de daño a enemigos con menos del 35 % de vida.",
+          "atlas": "fx/6-3.png"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "nombre": "Sello de avaricia",
+      "clave": "sellosPct",
+      "valores": [
+        15,
+        30,
+        50
+      ],
+      "texto": "Obtienes un # % más de sellos de tinta en esta partida.",
+      "icono": "arte/07.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 15,
+          "descripcion": "Obtienes un 15 % más de sellos de tinta en esta partida.",
+          "atlas": "fx/7-1.png"
+        },
+        {
+          "valor": 30,
+          "descripcion": "Obtienes un 30 % más de sellos de tinta en esta partida.",
+          "atlas": "fx/7-2.png"
+        },
+        {
+          "valor": 50,
+          "descripcion": "Obtienes un 50 % más de sellos de tinta en esta partida.",
+          "atlas": "fx/7-3.png"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "nombre": "Máscara vacía",
+      "clave": "duracionS",
+      "valores": [
+        1,
+        1.6,
+        2.2
+      ],
+      "texto": "Al hacer dash, dejas un señuelo que atrae a enemigos normales durante # s.",
+      "icono": "arte/08.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 1,
+          "descripcion": "Al hacer dash, dejas un señuelo que atrae a enemigos normales durante 1 s.",
+          "atlas": "fx/8-1.png"
+        },
+        {
+          "valor": 1.6,
+          "descripcion": "Al hacer dash, dejas un señuelo que atrae a enemigos normales durante 1,6 s.",
+          "atlas": "fx/8-2.png"
+        },
+        {
+          "valor": 2.2,
+          "descripcion": "Al hacer dash, dejas un señuelo que atrae a enemigos normales durante 2,2 s.",
+          "atlas": "fx/8-3.png"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "nombre": "Hilo carmesí",
+      "clave": "compartidoPct",
+      "valores": [
+        10,
+        18,
+        25
+      ],
+      "texto": "Al impactar, dos enemigos próximos reciben cada uno un # % del daño directo.",
+      "icono": "arte/09.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 10,
+          "descripcion": "Al impactar, dos enemigos próximos reciben cada uno un 10 % del daño directo.",
+          "atlas": "fx/9-1.png"
+        },
+        {
+          "valor": 18,
+          "descripcion": "Al impactar, dos enemigos próximos reciben cada uno un 18 % del daño directo.",
+          "atlas": "fx/9-2.png"
+        },
+        {
+          "valor": 25,
+          "descripcion": "Al impactar, dos enemigos próximos reciben cada uno un 25 % del daño directo.",
+          "atlas": "fx/9-3.png"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "nombre": "Corazón de papel",
+      "clave": "escudo",
+      "valores": [
+        8,
+        14,
+        20
+      ],
+      "texto": "Cada 15 s, recuperas un escudo de # puntos. Las cargas no se acumulan.",
+      "icono": "arte/10.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 8,
+          "descripcion": "Cada 15 s, recuperas un escudo de 8 puntos. Las cargas no se acumulan.",
+          "atlas": "fx/10-1.png"
+        },
+        {
+          "valor": 14,
+          "descripcion": "Cada 15 s, recuperas un escudo de 14 puntos. Las cargas no se acumulan.",
+          "atlas": "fx/10-2.png"
+        },
+        {
+          "valor": 20,
+          "descripcion": "Cada 15 s, recuperas un escudo de 20 puntos. Las cargas no se acumulan.",
+          "atlas": "fx/10-3.png"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "nombre": "Corona de espinas",
+      "clave": "reflejoPct",
+      "valores": [
+        50,
+        100,
+        150
+      ],
+      "texto": "Devuelves al atacante el # % del daño que te ha quitado vida.",
+      "icono": "arte/11.png",
+      "receta": null,
+      "niveles": [
+        {
+          "valor": 50,
+          "descripcion": "Devuelves al atacante el 50 % del daño que te ha quitado vida.",
+          "atlas": "fx/11-1.png"
+        },
+        {
+          "valor": 100,
+          "descripcion": "Devuelves al atacante el 100 % del daño que te ha quitado vida.",
+          "atlas": "fx/11-2.png"
+        },
+        {
+          "valor": 150,
+          "descripcion": "Devuelves al atacante el 150 % del daño que te ha quitado vida.",
+          "atlas": "fx/11-3.png"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "nombre": "Pacto de sangre",
+      "clave": "cura",
+      "valores": [
+        3
+      ],
+      "texto": "Los críticos causan sangrado. Cada baja de un enemigo sangrante libera una gota que cura 3 de vida. Máximo una gota por segundo.",
+      "icono": "arte/12.png",
+      "receta": [
+        0,
+        1
+      ],
+      "niveles": [
+        {
+          "valor": 3,
+          "descripcion": "Los críticos causan sangrado. Cada baja de un enemigo sangrante libera una gota que cura 3 de vida. Máximo una gota por segundo.",
+          "atlas": "fx/12-1.png"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "nombre": "El otro autor",
+      "clave": "danoCopiaPct",
+      "valores": [
+        40
+      ],
+      "texto": "Un doble de tinta repite cada ataque de arma tras 0,3 s con el 40 % de su daño.",
+      "icono": "arte/13.png",
+      "receta": [
+        2,
+        3
+      ],
+      "niveles": [
+        {
+          "valor": 40,
+          "descripcion": "Un doble de tinta repite cada ataque de arma tras 0,3 s con el 40 % de su daño.",
+          "atlas": "fx/13-1.png"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "nombre": "Tiempo marchito",
+      "clave": "intervaloS",
+      "valores": [
+        10
+      ],
+      "texto": "Mantiene el aura del 28 %. Cada 10 s congela la zona durante 1,5 s y estalla por 60 de daño.",
+      "icono": "arte/14.png",
+      "receta": [
+        4,
+        5
+      ],
+      "niveles": [
+        {
+          "valor": 10,
+          "descripcion": "Mantiene el aura del 28 %. Cada 10 s congela la zona durante 1,5 s y estalla por 60 de daño.",
+          "atlas": "fx/14-1.png"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "nombre": "Precio de la muerte",
+      "clave": "umbralPct",
+      "valores": [
+        15
+      ],
+      "texto": "Conserva el bono del 50 % de sellos. Ejecuta a enemigos normales por debajo del 15 % de vida y da 1 sello extra, hasta 10 por minuto.",
+      "icono": "arte/15.png",
+      "receta": [
+        6,
+        7
+      ],
+      "niveles": [
+        {
+          "valor": 15,
+          "descripcion": "Conserva el bono del 50 % de sellos. Ejecuta a enemigos normales por debajo del 15 % de vida y da 1 sello extra, hasta 10 por minuto.",
+          "atlas": "fx/15-1.png"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "nombre": "Danza de marionetas",
+      "clave": "objetivos",
+      "valores": [
+        4
+      ],
+      "texto": "El dash deja un señuelo durante 2,2 s. Vincula hasta 4 enemigos cercanos y reparte el 25 % del daño directo entre los demás.",
+      "icono": "arte/16.png",
+      "receta": [
+        8,
+        9
+      ],
+      "niveles": [
+        {
+          "valor": 4,
+          "descripcion": "El dash deja un señuelo durante 2,2 s. Vincula hasta 4 enemigos cercanos y reparte el 25 % del daño directo entre los demás.",
+          "atlas": "fx/16-1.png"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "nombre": "Mártir de papel",
+      "clave": "dano",
+      "valores": [
+        90
+      ],
+      "texto": "Cada 15 s recuperas 20 de escudo. Al romperse, lanza una corona de espinas que inflige 90 de daño en área.",
+      "icono": "arte/17.png",
+      "receta": [
+        10,
+        11
+      ],
+      "niveles": [
+        {
+          "valor": 90,
+          "descripcion": "Cada 15 s recuperas 20 de escudo. Al romperse, lanza una corona de espinas que inflige 90 de daño en área.",
+          "atlas": "fx/17-1.png"
+        }
+      ]
+    }
+  ]
+}
