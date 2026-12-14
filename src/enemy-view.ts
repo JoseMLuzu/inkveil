@@ -1,6 +1,13 @@
+import { archiveCanvas, archiveTexture, archiveRandom } from "./archive-paper";
+import binder from "/assets/enemies/bosses/Encuadernador/caminar_atlas.png?url";
+import flower from "/assets/enemies/bosses/Flor_Marchita/caminar_atlas.png?url";
+import type { ScenarioId } from "./archive-layout";
+import { flowerMatte, bosses, bossAnchor, bossFrame } from "./boss-motion";
 import { renderX, renderZ } from "./render-motion";
 import * as T from "three";
-import { C } from "./config";
+import { AI, C, clamp } from "./config";
+import { melt } from "./quill-ink";
+import { BossEntrance, drawBossInk } from "./boss-entrance";
 import {
   Kind,
   attackClips,
@@ -108,7 +115,11 @@ export class EnemyView {
   private readonly glob: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly tint = new T.Color();
 
+  private readonly entrance: BossEntrance;
+  private time = 0;
+
   constructor(private readonly scene: T.Scene) {
+    this.entrance = new BossEntrance(scene);
     this.telegraphs = this.mark(
       new T.RingGeometry(0.96, 1, 56),
       C.enemyCap * 2 + enemyTuning.devorador.cap,
@@ -174,34 +185,43 @@ export class EnemyView {
       toneMapped: false,
       fog: false,
     });
+    // The flower sheet has a translucent matte between the stems.
+    const boss = url === flower || url === binder;
+    material.customProgramCacheKey = () => url === flower ? "flower-atlas" : boss ? "binder-atlas" : "enemy-atlas-"+columns;
     material.onBeforeCompile = (shader) => {
+      if (boss) shader.uniforms.pen = this.entrance.pen;
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute vec4 atlasPose;\nvarying vec2 poseColor;",
+          "#include <common>\nattribute vec4 atlasPose;\nvarying vec2 poseColor;" + (boss ? "varying vec2 bossUV;" : ""),
         )
         .replace(
           "#include <uv_vertex>",
           `
           #include <uv_vertex>
+          ${boss ? "bossUV = vMapUv;" : ""}
           float column = mod(atlasPose.x, 3.0);
           float row = floor(atlasPose.x / 3.0);
           vec2 tile = vec2(mix(vMapUv.x, 1.0 - vMapUv.x, atlasPose.y), vMapUv.y);
           tile = mix(vec2(0.5 / 512.0), vec2(1.0 - 0.5 / 512.0), tile);
-          vMapUv = (tile + vec2(column, 1.0 - row)) / vec2(3.0, 2.0);
+          vMapUv = (tile + vec2(column, ${rows-1}.0 - row)) / vec2(3.0, ${rows}.0);
           poseColor = atlasPose.zw;
         `,
         );
-      shader.fragmentShader = shader.fragmentShader
+      shader.fragmentShader = (boss ? "uniform vec4 pen;\n" : "") + shader.fragmentShader
         .replace(
           "#include <common>",
-          "#include <common>\nvarying vec2 poseColor;",
+          "#include <common>\nvarying vec2 poseColor;" + (boss ? "varying vec2 bossUV;" : ""),
         )
         .replace(
           "#include <map_fragment>",
           `
           #include <map_fragment>
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.7, 0.56), poseColor.x);
+          ${url === flower ? `diffuseColor.a = clamp(diffuseColor.a * ${flowerMatte.slope}.0 + (${flowerMatte.intercept}), 0.0, 1.0);` : ""}
+          ${boss ? drawBossInk : ""}
+          diffuseColor.rgb = poseColor.x < 0.0
+            ? mix(diffuseColor.rgb, vec3(.008, .003, .008), -poseColor.x)
+            : mix(diffuseColor.rgb, vec3(1.0, 0.7, 0.56), poseColor.x);
           diffuseColor.a *= poseColor.y;
         `,
         );
@@ -216,9 +236,11 @@ export class EnemyView {
     return batch;
   }
 
-  begin(camera: T.Camera) {
+  begin(camera: T.Camera, time: number) {
+    this.time = time;
+    this.entrance.reset();
     for (const { mesh } of this.batches.values()) mesh.count = 0;
-    this.telegraphs.count = this.dash.count = this.glob.count = 0;
+    this.telegraphs.count = this.dash.count = this.brush.count = this.glob.count = 0;
     this.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     this.inverse.copy(camera.quaternion).invert();
   }
@@ -231,13 +253,78 @@ export class EnemyView {
     opacity = 1,
   ) {
     const { mesh, atlas } = batch;
+    if(mesh.count>=atlas.count)return;
     const index = mesh.count++;
     this.object.updateMatrix();
     mesh.setMatrixAt(index, this.object.matrix);
     atlas.setXYZW(index, frame, Number(flip), flash, opacity);
   }
 
-  body(e: Enemy, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
+  prepareBoss(id: ScenarioId) {
+    this.batch(bossArt[id]);
+    this.entrance.prepare(this.loader);
+  }
+
+  sketch(g: Game, camera: T.Camera, low: boolean) {
+    if (!g.bossSketch || g.state === "lost") return;
+    const { x, z, sources = [] } = g.bossSketch;
+    const elapsed = this.time - (C.bossAt - AI.bossDrawing);
+    const absorption = Math.max(0, 1 + elapsed / AI.bossAbsorption);
+    if (absorption < .41) {
+      for (const source of sources) {
+        const f = melt(source, absorption);
+        const spec = art[source.kind];
+        if (f >= 1 || !spec) continue;
+        const walk = this.batch(spec.walk);
+        if (!walk.ready) continue;
+        const scale = spec.size * enemyVisualScale[source.kind];
+        const height = scale * (low ? 1 : 1 - f ** 1.55);
+        this.object.position.set(source.x, .04, source.z)
+          .addScaledVector(this.up, (.5 - spec.feet) * height);
+        this.object.quaternion.copy(camera.quaternion);
+        this.object.scale.set(scale * (low ? 1 : 1 + f * .28), height, 1);
+        this.sprite(walk, Math.floor(source.walk * walkFps[source.kind]) % 6,
+          source.facing > 0, -Math.min(1, f * 3), low ? 1 - f : 1);
+      }
+    }
+    const id = g.scenarioId;
+    const batch = this.batch(bossArt[id]);
+    if (!batch.ready) return;
+    const size = bosses[id].size;
+    const progress = clamp(elapsed / AI.bossDrawing, 0, 1);
+    this.object.position.set(x, .035, z).addScaledVector(this.up, (bossAnchor(id, 0) - .5) * size);
+    this.object.quaternion.copy(camera.quaternion);
+    this.object.scale.set(size, size, 1);
+    this.entrance.draw(x, z, this.object.position, this.up, size, progress, low, sources, absorption);
+    if (elapsed >= 0) this.sprite(batch, 0, g.player.x < x);
+  }
+
+  private boss(e: Enemy, id: ScenarioId, camera: T.Camera, x: number, z: number, low: boolean) {
+    const batch = this.batch(bossArt[id]);
+    if (!batch.ready) return false;
+    const frame = bossFrame(id, e.walk);
+    const size = bosses[id].size;
+    const flower = id === "jardin_de_tinta";
+    const windup = e.phase === 1 ? clamp(1 - e.timer / AI.bossWarning, 0, 1) : 0;
+    const recoil = clamp(1 - (AI.bossCooldown - e.timer) / .36, 0, 1) ** 2;
+    const sway = Math.sin(this.time * (flower ? 3.7 : 2.8));
+    const step = Math.sin(e.walk * Math.PI * 2 / (bosses[id].clip.durationMs / 1000));
+    const lean = low ? 0 : (flower ? sway * .068 : step * .044) + e.facing * (windup * .115 - recoil * .16);
+    const stretch = low ? 0 : sway * .018 + (flower ? .09 : -.12) * windup + (flower ? -.1 : .14) * recoil;
+    const height = size * (1 + stretch);
+    const lift = !low && flower ? .13 * (1 + sway) : 0;
+    this.object.quaternion.copy(camera.quaternion).multiply(this.roll.setFromAxisAngle(this.front, lean));
+    this.direction.set(0, 1, 0).applyQuaternion(this.object.quaternion);
+    this.object.position.set(x, .035, z).addScaledVector(this.direction, (bossAnchor(id, frame) - .5) * height)
+      .addScaledVector(this.up, lift);
+    this.object.scale.set(size * (1 - stretch * .55), height, 1);
+    const flash = low ? 0 : Math.min(.36, e.flash * 2.25);
+    this.sprite(batch, frame, e.facing < 0, Math.max(flash, e.phase === 1 ? .1 : 0));
+    return true;
+  }
+
+  body(e: Enemy, scenario: ScenarioId, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
+    if (e.kind === Kind.boss) return this.boss(e, scenario, camera, x, z, low);
     const spec = art[e.kind];
     if (!spec) return false;
     const walk = this.batch(spec.walk);
@@ -430,6 +517,7 @@ export class EnemyView {
   }
 
   dispose() {
+    this.entrance.dispose();
     for (const { mesh, texture } of this.batches.values()) {
       mesh.removeFromParent();
       mesh.geometry.dispose();

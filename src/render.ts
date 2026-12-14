@@ -43,6 +43,7 @@ function shadowTexture() {
   return archiveTexture(ctx);
 }
 export class View {
+  readonly groundView = { x: 0, z: 0, halfWidth: 0, halfDepth: 0 };
   private readonly ritualPoint = new T.Vector3();
   private readonly follow = new CameraFollow();
   private readonly motion = { x: 0, z: 0, time: 0, sickleAngle: 0 };
@@ -368,13 +369,23 @@ export class View {
     const focusX = T.MathUtils.lerp(clamp(this.follow.x, -limitX, limitX), x, framing) + offsetX * (1 - framing);
     const ritualZ = z - this.camera.top * .28 / groundForeshortening;
     const focusZ = T.MathUtils.lerp(clamp(this.follow.z - (garden ? 2.35 : 0), -north, south), ritualZ, framing) + offsetZ * (1 - framing);
+    this.groundView.x = focusX;
+    this.groundView.z = focusZ;
+    this.groundView.halfWidth = this.camera.right / zoom;
+    this.groundView.halfDepth = halfDepth;
     this.camera.position.set(focusX, cameraHeight, focusZ + cameraDepth);
     this.camera.lookAt(focusX, 0, focusZ);
     this.camera.updateMatrixWorld();
     this.fusions.draw(g, this.camera, this.motion, this.low);
     this.advancedEffects.draw(g, this.motion, this.low, this.fusions.heldPositions);
     this.archive.draw(time, this.motion, g.bossEnteredAt, reducedSpecials, g.scenarioId);
-    this.enemyView.begin(this.camera);
+    if (!g.bossSpawned && g.time >= C.bossAt - 8) {
+      this.enemyView.prepareBoss(g.scenarioId);
+      this.bossView.prepare(!garden);
+    }
+    this.bossView.begin(g.bossAttacks.cast, this.camera, reducedSpecials);
+    this.enemyView.begin(this.camera, time);
+    this.enemyView.sketch(g, this.camera, reducedSpecials);
     const counts = [0, 0, 0, 0, 0];
     let eye = 0,
       warning = 0,
@@ -395,7 +406,26 @@ export class View {
         0,
         true,
       );
-      if (this.enemyView.body(e, this.camera, reducedSpecials, ex, ez, t - time)) continue;
+      if (e.kind === Kind.boss && e.phase === 1 && g.bossPattern % 2 === 1) {
+        const angle = e.dx;
+        for (let j = -1; j <= 1; j++) {
+          const a = angle + j * 0.34;
+          this.matrix(
+            this.warnings,
+            warning++,
+            e.x + Math.cos(a) * 3,
+            0.08,
+            e.z + Math.sin(a) * 3,
+            0.6,
+            1,
+            1,
+            Math.PI / 2 - a,
+            true,
+          );
+        }
+      }
+      if ((e.page || e.kind === Kind.boss) && this.bossView.body(e, this.camera, ex, ez, g.bossAttacks.cast, reducedSpecials)) continue;
+      if (this.enemyView.body(e, g.scenarioId, this.camera, reducedSpecials, ex, ez, t - time)) continue;
       const kind = e.kind === Kind.recorte ? Kind.borron : e.kind;
       const i = counts[kind]++;
       const mesh = this.bodies[kind];
@@ -440,24 +470,6 @@ export class View {
           eye++,
           e.kind === 3 ? 0xffb45b : e.kind === 2 ? 0xe8acff : 0xff6f97,
         );
-      }
-      if (e.kind === 4 && e.phase === 1 && g.bossPattern % 2 === 1) {
-        const angle = Math.atan2(p.z - e.z, p.x - e.x);
-        for (let j = -1; j <= 1; j++) {
-          const a = angle + j * 0.3;
-          this.matrix(
-            this.warnings,
-            warning++,
-            e.x + Math.cos(a) * 3,
-            0.08,
-            e.z + Math.sin(a) * 3,
-            0.6,
-            1,
-            1,
-            Math.PI / 2 - a,
-            true,
-          );
-        }
       }
     }
     this.bodies.forEach((m, i) => this.commit(m, counts[i]));

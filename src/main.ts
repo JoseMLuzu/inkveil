@@ -169,7 +169,7 @@ try {
       if (specialPressed && !padSpecial) game.burst(stick(2));
       if (dashPressed && !padDash) game.dash(movement());
       const steps = clock.advance(elapsed, () =>
-        game.step(C.step, movement()),
+        game.step(C.step, movement(), view.groundView),
       );
       canInterpolate ||= steps > 0;
     } else {
