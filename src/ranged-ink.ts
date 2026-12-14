@@ -193,7 +193,7 @@ function castBow(g: Game, level: number, sizeScale: number, intervalScale: numbe
       starts: g.time,
       level,
       sizeScale,
-      criticalChance: passiveValue(g.build.passives, "critical"),
+      criticalChance: g.stat("critical"),
       damageScale: weaponPower(p) * (1 + passiveValue(g.build.passives, "damage")),
       target: target.id,
       angle: Math.atan2(target.z - p.z, target.x - p.x),
@@ -297,7 +297,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
       level,
       radius: stats.radius * scale,
       damage: stats.damage * weaponPower(p) * (1 + passiveValue(g.build.passives, "damage")),
-      criticalChance: passiveValue(g.build.passives, "critical"),
+      criticalChance: g.stat("critical"),
       rest: spec.rest * intervalScale,
       stage: "out",
       starts: g.time,
@@ -452,7 +452,7 @@ export class RangedInk {
     )
       expired++;
     if (expired) this.impacts.splice(0, expired);
-    const scale = 1 + passiveValue(g.build.passives, "range");
+    const scale = 1 + g.stat("range");
     const intervalScale = g.weaponIntervalScale;
     if (bow) {
       advanceArrows(g, dt);

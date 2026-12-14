@@ -20,7 +20,7 @@ import {
 } from "../src/progression";
 import { FixedClock } from "../src/loop";
 import { updateKusarigama } from "../src/kusarigama";
-import { power } from "../src/player";
+import { weaponPower } from "../src/player";
 import { sampleRenderMotion } from "../src/render-motion";
 import { aimPistol, pistolBarrels, pistolMuzzle } from "../src/pistol-pose";
 
@@ -60,7 +60,7 @@ test("All six ink weapons have five levels with increasing damage and valid next
     for (let i = 1; i < levels.length; i++) {
       assert.ok(levels[i].damage > levels[i - 1].damage);
       assert.match(
-        availableCards(b, 100, 100, 100).find((card) => card.id === id)!
+        availableCards(b, 100, 100).find((card) => card.id === id)!
           .description,
         new RegExp(String(levels[i].damage)),
       );
@@ -73,7 +73,7 @@ test("All six ink weapons have five levels with increasing damage and valid next
   full.weapons.seal = 1;
   full.weapons.brush = 1;
   assert.ok(
-    !availableCards(full, 100, 100, 100).some((c) => c.id === "katana"),
+    !availableCards(full, 100, 100).some((c) => c.id === "katana"),
   );
 });
 
@@ -89,7 +89,7 @@ test("Kusarigama gains speed and radius, adds an opposite blade, and activates c
     const underChain = enemy(g, 1.25);
     const offPath = enemy(g, 0, 1.7);
     g.step(C.step, still);
-    const damageScale = power(g.player.flame);
+    const damageScale = weaponPower(g.player);
     approx(g.kusarigamaAngle, C.step * (index === 0 ? 1.55 : 2.1));
     assert.equal(level.radius, index < 2 ? 1.85 : 2.9);
     approx(front.hp, 1000 - level.damage * damageScale);
@@ -108,20 +108,20 @@ test("The blade detects swept contact and both chains share a per-enemy cooldown
   updateKusarigama(dash, 0, { x: -8, z: 0 });
   assert.ok(swept.ink?.sickleBladeAt);
   assert.ok(swept.ink?.sickleChainAt);
-  approx(swept.hp, 1000 - (36 + 11) * power(dash.player.flame));
+  approx(swept.hp, 1000 - (36 + 11) * weaponPower(dash.player));
 
   const g = game("kusarigama", 5);
   const overlapping = enemy(g, 0.16, 0);
   g.grid.rebuild(g.enemies);
   updateKusarigama(g, C.step, still);
-  approx(overlapping.hp, 1000 - 11 * power(g.player.flame));
+  approx(overlapping.hp, 1000 - 11 * weaponPower(g.player));
   const after = overlapping.hp;
   g.time = kusarigama.hitInterval - 0.01;
   updateKusarigama(g, C.step, still);
   approx(overlapping.hp, after);
   g.time = kusarigama.hitInterval;
   updateKusarigama(g, C.step, still);
-  approx(overlapping.hp, after - 11 * power(g.player.flame));
+  approx(overlapping.hp, after - 11 * weaponPower(g.player));
 });
 
 test("Kusarigama deals the same damage at 30, 60, and 120 FPS with fixed steps", () => {

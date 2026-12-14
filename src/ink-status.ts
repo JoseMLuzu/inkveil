@@ -138,7 +138,7 @@ export function updateInkStatuses(g: Game) {
     if (e.hp <= 0 || !status) continue;
     const b = status.bleed;
     if (b && b.next <= now + EPSILON && b.next <= b.ends + EPSILON) {
-      hurt(g, e, b.stacks * bleed.damagePerStack * (b.damageScale ?? 1), "ink-hit", true, 0,
+      hurt(g, e, b.stacks * bleed.damagePerStack * (b.damageScale ?? 1), "ink-hit", true, undefined,
         b.ultimateUntil !== undefined && b.next <= b.ultimateUntil + EPSILON);
       b.next += bleed.interval;
     }

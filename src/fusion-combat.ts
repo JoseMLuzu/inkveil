@@ -5,7 +5,7 @@ import { segmentDistanceSq } from "./enemy-clips";
 import { fusionAnimationDuration, fusionImpactAt, fusionRecipes, fusionTuning, type FusionId } from "./fusion-config";
 import { addBleed, infect } from "./ink-status";
 import { inkStatus, inkWeapons } from "./ink-config";
-import { power } from "./player";
+import { weaponScale } from "./player";
 import type { Game } from "./model";
 
 type Point = { x: number; z: number };
@@ -98,12 +98,12 @@ function buildCast(g: Game, id: FusionId, scale: number, debut: boolean): Fusion
   // The debut attack keeps the release and impact while skipping part of the wind-up.
   const started = g.time - (debut ? 0.29 : 0);
   const { passives } = g.build;
-  const damageScale = g.character.weaponDamage * (1 + passiveValue(passives, "damage"));
+  const damageScale = weaponScale(p) * (1 + passiveValue(passives, "damage"));
   return {
     ...center, origin: { x: p.x, z: p.z }, angle: a, started, scale, damageScale,
-    damage: recipe.damage * power(p.flame) * damageScale,
-    durationScale: 1 + passiveValue(passives, "persistence"),
-    criticalChance: passiveValue(passives, "critical"),
+    damage: recipe.damage * C.basePower * damageScale,
+    durationScale: 1 + g.stat("persistence"),
+    criticalChance: g.stat("critical"),
     pulses, nextPulse: 0,
   };
 }
@@ -125,7 +125,7 @@ function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
     });
     if (!overlaps) return;
     if (pulse.status === "infection") infect(e, g.time, {
-      damage: fusionTuning.infectionDamage * power(g.player.flame) * cast.damageScale,
+      damage: fusionTuning.infectionDamage * C.basePower * cast.damageScale,
       spread: fusionTuning.infectionRadius,
       duration: inkStatus.infection.duration * cast.durationScale,
       early: false,
@@ -178,7 +178,7 @@ export class FusionCombat {
         this.casts.delete(id);
       }
       if ((this.ready.get(id) ?? 0) > g.time) continue;
-      const scale = 1 + passiveValue(g.build.passives, "range");
+      const scale = 1 + g.stat("range");
       cast = buildCast(g, id, scale, this.debuts.has(id));
       if (!cast) continue;
       this.debuts.delete(id);

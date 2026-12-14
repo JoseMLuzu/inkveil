@@ -23,7 +23,7 @@ export function updateKusarigama(
 
   const level = kusarigama.levels[owned - 1];
   const radius = level.radius;
-  const bladeScale = 1 + passiveValue(g.build.passives, "range");
+  const bladeScale = 1 + g.stat("range");
   const bladeOut = sickleBladeOut * bladeScale;
   const bladeSide = sickleBladeSide * bladeScale;
   const start = g.kusarigamaAngle;
@@ -41,7 +41,7 @@ export function updateKusarigama(
     Math.ceil((travel + rotation * reach) / kusarigama.sweepSpacing),
   );
   const multiplier = weaponPower(g.player) * (1 + passiveValue(g.build.passives, "damage"));
-  const criticalChance = passiveValue(g.build.passives, "critical");
+  const criticalChance = g.stat("critical");
 
   for (let blade = 0; blade < level.blades; blade++) {
     const initialAngle = start + blade * Math.PI;

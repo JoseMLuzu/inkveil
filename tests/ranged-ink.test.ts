@@ -5,7 +5,7 @@ import { C } from "../src/config";
 import { spawnEnemy } from "../src/enemies";
 import { Game } from "../src/model";
 import { FixedClock } from "../src/loop";
-import { power } from "../src/player";
+import { weaponPower } from "../src/player";
 import {
   applyUpgrade,
   availableCards,
@@ -46,7 +46,7 @@ test("The bow and disc each have five valid cards and respect weapon slot limits
   for (const id of ["bow", "disc"] as const) {
     const b = newBuild("spark");
     for (let n = 0; n < 5; n++) {
-      const card = availableCards(b, 100, 100, 100).find((c) => c.id === id);
+      const card = availableCards(b, 100, 100).find((c) => c.id === id);
       assert.equal(card?.level, `${n} → ${n + 1} / 5`);
       assert.match(
         card?.description ?? "",
@@ -58,7 +58,7 @@ test("The bow and disc each have five valid cards and respect weapon slot limits
     assert.equal(canEvolve(b, id), false);
     b.weapons.cone = 1;
     assert.ok(
-      !availableCards(b, 100, 100, 100).some(
+      !availableCards(b, 100, 100).some(
         (c) => c.id === (id === "bow" ? "disc" : "bow"),
       ),
     );
@@ -84,7 +84,7 @@ test("Bow levels 1–3 charge, cap hits per arrow, then pierce more targets", ()
     const g = game("bow", level);
     const line = [12, 8, 4, 6, 10].map((x) => enemy(g, x, -(x - 4) * 0.118));
     to(g, C.step);
-    const multiplier = power(g.player.flame);
+    const multiplier = weaponPower(g.player);
     approx(g.rangedInk.bowReady - g.time, spec.bow.levels[level - 1].period);
     to(g, 0.6);
     assert.equal(g.rangedInk.arrows.length, 0);
@@ -105,7 +105,7 @@ test("Bow levels 4–5 separate two arrows and apply one delayed cut along the s
     const g = game("bow", level);
     const target = enemy(g, 4);
     to(g, C.step);
-    const multiplier = power(g.player.flame);
+    const multiplier = weaponPower(g.player);
     to(g, 0.8);
     approx(1000 - target.hp, 45 * multiplier);
     to(g, 1.37);
@@ -123,7 +123,7 @@ test("Disc levels 1–3 hit outbound, up to twice on the spin, and once on retur
     const target = enemy(g, 6.8);
     to(g, C.step);
     const disc = g.rangedInk.discs[0];
-    const multiplier = power(g.player.flame);
+    const multiplier = weaponPower(g.player);
     assert.equal(disc.radius, level === 1 ? 0.67 : 0.76);
     to(g, 1.98);
     assert.ok(disc.outboundHits.has(target.id));

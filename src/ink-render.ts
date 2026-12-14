@@ -1,4 +1,3 @@
-import { passiveValue } from "./passive-config";
 import * as T from "three";
 import { paintLength, type PaintStrip } from "./ink-status";
 import { castFrame, type InkImpact } from "./ink-combat";
@@ -596,7 +595,7 @@ export class InkView {
     const level = kusarigama.levels[owned - 1];
     const { art } = kusarigama;
     const radius = level.radius;
-    const bladeScale = 1 + passiveValue(g.build.passives, "range");
+    const bladeScale = 1 + g.stat("range");
     const scale = art.scale * 1.08 * bladeScale;
     const hiltX = (0.5 - art.pivotX / art.frameSize) * scale;
     const hiltY = (art.pivotY / art.frameSize - 0.5) * scale;

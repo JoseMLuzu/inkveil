@@ -1,6 +1,6 @@
 import { passiveValue } from "./passive-config";
 import { hurt, nearest, shoot } from "./combat";
-import { clamp, dist } from "./config";
+import { C, clamp, dist } from "./config";
 import {
   INK_FRAMES,
   castWeaponIds,
@@ -17,7 +17,7 @@ import {
   pistolMuzzle,
   PISTOL_SPEED,
 } from "./pistol-pose";
-import { power } from "./player";
+import { weaponScale } from "./player";
 import type { Game } from "./model";
 import type { Enemy } from "./types";
 
@@ -295,7 +295,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
       g.grid.query(spot.x, spot.z, radius + 2, (enemy) => {
         if (dist(enemy, spot) > radius + enemy.radius) return;
         infect(enemy, g.time, {
-          damage: level.dot * power(p.flame) * cast.damageScale,
+          damage: level.dot * C.basePower * cast.damageScale,
           spread: level.spread,
           duration: inkStatus.infection.duration * cast.durationScale,
           blastDamage: inkStatus.infection.blastDamage * cast.damageScale,
@@ -313,7 +313,7 @@ export function updateInkWeapons(g: Game, dt: number) {
   g.inkLinks = g.inkLinks.filter((link) => g.time - link.starts < 0.32);
   const p = g.player;
   const { passives } = g.build;
-  const rangeScale = 1 + passiveValue(passives, "range");
+  const rangeScale = 1 + g.stat("range");
   const pistolTarget = g.build.weapons.pistols
     ? nearest(g, p.x, p.z, inkWeapons.pistols.range)
     : undefined;
@@ -381,7 +381,7 @@ export function updateInkWeapons(g: Game, dt: number) {
     )
       continue;
     const timing = timeline(weapon, level);
-    const damageScale = g.character.weaponDamage * (1 + passiveValue(passives, "damage"));
+    const damageScale = weaponScale(p) * (1 + passiveValue(passives, "damage"));
     g.inkCasts[weapon] = {
       weapon,
       level,
@@ -391,11 +391,11 @@ export function updateInkWeapons(g: Game, dt: number) {
       targetX: target.x,
       targetZ: target.z,
       angle,
-      damage: spec.levels[level].damage * power(p.flame) * damageScale,
+      damage: spec.levels[level].damage * C.basePower * damageScale,
       rangeScale,
       damageScale,
-      durationScale: 1 + passiveValue(passives, "persistence"),
-      criticalChance: passiveValue(passives, "critical"),
+      durationScale: 1 + g.stat("persistence"),
+      criticalChance: g.stat("critical"),
       events: timing.events,
       duration: timing.duration,
     };
