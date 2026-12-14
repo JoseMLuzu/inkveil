@@ -305,7 +305,7 @@ export class View {
     this.specialAccents.draw(g, this.motion, reducedSpecials);
     this.character.showBody(!casting && p.characterId === "peregrino");
     this.character.illustrated.draw(
-      p, this.motion, time, g.abilities, g.state !== "title", reducedSpecials, tachadura ?? narrative, reveal,
+      p, this.motion, time, g.abilities, g.state !== "title", reducedSpecials, tachadura ?? narrative, reveal, g.rangedInk,
     );
 
     this.character.updateAura(
@@ -565,7 +565,7 @@ export class View {
     this.rangedInk.draw(
       g,
       this.camera,
-      this.low,
+      reducedSpecials,
       this.motion,
       blend,
     );

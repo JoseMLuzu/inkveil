@@ -1,4 +1,6 @@
 import * as T from "three";
+import { archiveCanvas, archiveTexture } from "./archive-paper";
+import { routeTuning } from "./character-config";
 import type { Game } from "./model";
 import { rangedArt } from "./ranged-ink-art";
 import { bowOrigin } from "./ranged-ink";
@@ -18,12 +20,47 @@ const [tipX, tipY] = bowFormation.tipAnchor;
 const tipFromTail = ((tipX - tailX) / formationWidth) * formationSize;
 const tipLift = ((tipY - tailY) / formationHeight) * formationSize;
 
-function inkStroke() {
+function compassRose() {
+  const ctx = archiveCanvas(256, 256);
+  ctx.translate(128, 128);
+  for (let i = 0; i < 48; i++) {
+    ctx.rotate(Math.PI / 24);
+    ctx.strokeStyle = "#681720";
+    ctx.lineWidth = i % 6 ? 3 : 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 96);
+    ctx.lineTo(0, i % 6 ? 101 : 114);
+    ctx.stroke();
+  }
+  for (const radius of [88, 94]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(17 * side, -22);
+      ctx.lineTo(0, i % 2 ? -78 : -124);
+      ctx.closePath();
+      ctx.fillStyle = side < 0 ? "#a32c20" : "#ffe4ae";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.rotate(Math.PI / 4);
+  }
+  return archiveTexture(ctx);
+}
+
+function inkStroke(red = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 192;
   canvas.height = 48;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#342636";
+  ctx.fillStyle = red ? "#981f20" : "#342636";
   ctx.beginPath();
   ctx.moveTo(0, 27);
   for (let x = 8; x <= 184; x += 8) {
@@ -56,6 +93,8 @@ export class RangedInkView {
   private readonly plane = new T.PlaneGeometry(1, 1);
   private readonly textureLoader = new T.TextureLoader();
   private readonly textures = new Map<string, T.Texture>();
+  private readonly compass = compassRose();
+  private readonly thread = inkStroke(true);
   private readonly strokeMap = inkStroke();
   private readonly quads: Quad[] = [];
   private readonly inverse = new T.Quaternion();
@@ -148,15 +187,53 @@ export class RangedInkView {
     y: number,
     width: number,
     opacity: number,
+    red = false,
   ) {
     const dx = to.x - from.x;
     const dz = to.z - from.z;
     const length = Math.hypot(dx, dz);
     if (length < 0.04) return;
-    const quad = this.quad(this.strokeMap, opacity);
+    const quad = this.quad(red ? this.thread : this.strokeMap, opacity);
     quad.position.set((from.x + to.x) / 2, y, (from.z + to.z) / 2);
     quad.rotation.set(-Math.PI / 2, 0, -Math.atan2(dz, dx));
     quad.scale.set(length, width, 1);
+  }
+
+  private drawRoute(g: Game, camera: T.Camera, time: number, blend: number, low: boolean) {
+    const { cast, marks } = g.route;
+    const fade = cast ? T.MathUtils.clamp((cast.ends - time) / routeTuning.fade, 0, 1) : 1;
+    const age = cast ? Math.max(0, time - cast.start) : 0;
+    const count = cast ? cast.flights.length : marks.length;
+    let last: Point | undefined;
+    for (let i = 0; i < count; i++) {
+      const flight = cast?.flights[i];
+      const mark = flight?.from ?? marks[i];
+      const alpha = cast ? fade : .55 * Math.min(1, Math.max(0, routeTuning.memory - (time - mark.at)));
+      if (last && (cast || !low)) this.stroke(last, mark, .07, cast ? .22 : .085, alpha, true);
+      last = mark;
+      const pin = this.quad(this.compass, alpha);
+      pin.position.set(mark.x, .08, mark.z);
+      pin.rotation.set(-Math.PI / 2, 0, low || !cast ? 0 : -age * 2);
+      pin.scale.setScalar(cast ? .86 : .44);
+      if (!flight || !cast || time < flight.launch) continue;
+      const x = T.MathUtils.lerp(flight.previous.x, flight.x, blend);
+      const z = T.MathUtils.lerp(flight.previous.z, flight.z, blend);
+      const angle = Math.atan2(z - mark.z, x - mark.x);
+      const tail = Math.max(0, 1 - (time - flight.launch - routeTuning.flight) / .3);
+      if (!low && tail > 0) this.stroke(mark, { x, z }, .78, .46, .83 * tail);
+      if (flight.landed) continue;
+      const arrow = this.picture(rangedArt.arrow);
+      arrow.position.set(x, .81, z);
+      this.face(arrow, camera, angle);
+      arrow.translateX((.5 - rangedArt.arrow.tip[0]) * 2.45);
+      arrow.scale.set(2.45, 2.45 / rangedArt.arrow.aspect, 1);
+    }
+    if (!cast) return;
+    const rose = this.quad(this.compass, fade);
+    rose.position.set(cast.aim.x, .09, cast.aim.z);
+    rose.rotation.set(-Math.PI / 2, 0, low ? 0 : 1.9 * Math.exp(-age * 5));
+    const reveal = Math.min(1, age / routeTuning.draw);
+    rose.scale.setScalar(low ? 4 : (1 - (1 - reveal) ** 3) * (4.6 + Math.sin(age * 12) * .23));
   }
 
   draw(
@@ -168,6 +245,7 @@ export class RangedInkView {
   ) {
     this.used = 0;
     this.inverse.copy(camera.quaternion).invert();
+    if (g.player.characterId === "el_cartografo") this.drawRoute(g, camera, motion.time, blend, low);
     const state = g.rangedInk;
     const p = motion;
     const bow = g.build.weapons.bow;
@@ -190,21 +268,24 @@ export class RangedInkView {
         ? 0
         : Math.max(0, 1 - (time - state.lastArrowAt) / spec.recoil);
       const drift = low || cast ? 0 : Math.sin(p.time * 3.6) * 0.065;
-      const bowQuad = this.picture(art);
-      const width = 2.21 * art.aspect * (1 + pull * 0.075);
-      const height = 2.21 * (1 - pull * 0.052);
-      bowQuad.position.set(start.x, bowHeight + 0.07 + drift, start.z);
-      this.face(bowQuad, camera, angle, bowRoll);
-      const nock = -tipFromTail + stringDraw - recoil * 0.23;
-      bowQuad.translateX(
-        nock * Math.cos(bowRoll) + (0.5 - art.string[0]) * width,
-      );
-      bowQuad.translateY(
-        -nock * Math.sin(bowRoll) + (art.string[1] - 0.5) * height,
-      );
-      bowQuad.scale.set(width, height, 1);
-      bowQuad.renderOrder = heldWeaponOrder;
       if (charge) this.drawFormation(camera, start, angle, charge);
+      // The cartographer carries the bow in every frame of the supplied sheet.
+      if (g.player.characterId !== "el_cartografo") {
+        const bowQuad = this.picture(art);
+        const width = 2.21 * art.aspect * (1 + pull * 0.075);
+        const height = 2.21 * (1 - pull * 0.052);
+        bowQuad.position.set(start.x, bowHeight + 0.07 + drift, start.z);
+        this.face(bowQuad, camera, angle, bowRoll);
+        const nock = -tipFromTail + stringDraw - recoil * 0.23;
+        bowQuad.translateX(
+          nock * Math.cos(bowRoll) + (0.5 - art.string[0]) * width,
+        );
+        bowQuad.translateY(
+          -nock * Math.sin(bowRoll) + (art.string[1] - 0.5) * height,
+        );
+        bowQuad.scale.set(width, height, 1);
+        bowQuad.renderOrder = heldWeaponOrder;
+      }
     }
 
     for (const a of state.arrows) {
@@ -323,6 +404,8 @@ export class RangedInkView {
     this.root.removeFromParent();
     for (const quad of this.quads) quad.material.dispose();
     for (const texture of this.textures.values()) texture.dispose();
+    this.compass.dispose();
+    this.thread.dispose();
     this.strokeMap.dispose();
     this.plane.dispose();
   }

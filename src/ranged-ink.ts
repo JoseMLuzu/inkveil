@@ -1,3 +1,4 @@
+import { horizon } from "./cartography";
 import { passiveValue } from "./passive-config";
 import { hurt, nearest, sweptEnemyContact } from "./combat";
 import { C, clamp, dist } from "./config";
@@ -140,10 +141,11 @@ function advanceArrows(g: Game, dt: number) {
     a.z += Math.sin(a.angle) * travel;
     a.distance += travel;
     a.remaining -= travel;
-    const hitEnemy = (enemy: Enemy) => {
+    const hitEnemy = (enemy: Enemy, entry: number) => {
       if (a.hits.has(enemy.id)) return;
       a.hits.add(enemy.id);
-      impact(g, enemy, a.damage, a.criticalChance, "arrow", a.level, a.angle);
+      const scale = g.player.characterId === "el_cartografo" ? horizon(a.distance - travel * (1 - entry)) : 1;
+      impact(g, enemy, a.damage * scale, a.criticalChance, "arrow", a.level, a.angle);
     };
     if (Number.isFinite(a.pierce)) {
       const contacts: { enemy: Enemy; entry: number }[] = [];
@@ -152,7 +154,7 @@ function advanceArrows(g: Game, dt: number) {
       });
       contacts.sort((a, b) => a.entry - b.entry);
       for (const { enemy, entry } of contacts) {
-        hitEnemy(enemy);
+        hitEnemy(enemy, entry);
         if (a.hits.size < a.pierce) continue;
         a.x = mix(from.x, a.x, entry);
         a.z = mix(from.z, a.z, entry);

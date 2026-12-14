@@ -1,3 +1,4 @@
+import { Cartography, routeTarget } from "./cartography";
 import { BossAttacks } from "./boss-attacks";
 import type { GroundView, InkSource } from "./boss-motion";
 import { scenarios, type ScenarioId } from "./archive-layout";
@@ -60,6 +61,7 @@ export class Game {
   time = 0;
   kills = 0;
   player = makePlayer();
+  route = new Cartography();
   readonly abilities = new PlayerAbilities();
   get character() {
     return characters[this.player.characterId];
@@ -197,6 +199,7 @@ export class Game {
   private clearAbilityState() {
     this.bossAttacks = new BossAttacks();
     this.abilities.reset();
+    this.route = new Cartography();
     this.blankPage = undefined;
     this.burstCooldown = this.player.invincible = 0;
   }
@@ -209,11 +212,13 @@ export class Game {
       return false;
     const special = this.character.special;
     if (special.type === "ultimate")
-      return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && !this.abilities.narrativeField;
+      return this.ultimateCharge >= ultimateCharge.max && !this.abilities.tachadura && !this.abilities.narrativeField
+        && !this.route.cast && (this.player.characterId !== "el_cartografo" || !!routeTarget(this));
     return this.burstCooldown <= 1e-7 && this.player.flame >= special.cost;
   }
   dash(axis?: Point) {
-    return !this.blankPage && this.abilities.activateDash(this, axis);
+    if (this.blankPage || !this.abilities.activateDash(this, axis)) return false;
+    return true;
   }
   private clearPlayerInk() {
     this.clearAbilityState();
@@ -253,7 +258,9 @@ export class Game {
       this.ultimateCharge = 0;
       const range = 1 + passiveValue(this.build.passives, "range");
       const damage = 1 + passiveValue(this.build.passives, "damage");
-      if (this.player.characterId === "el_borrado") {
+      if (this.player.characterId === "el_cartografo") {
+        this.route.activate(this, routeTarget(this)!, range, damage);
+      } else if (this.player.characterId === "el_borrado") {
         this.feedback.special("ink-gather", this.time);
         this.abilities.activateTachadura(this, aim, range, damage);
       } else {
@@ -419,6 +426,7 @@ export class Game {
     this.fusionCombat.update(this);
     this.rangedInk.update(this, dt);
     updateShots(this, dt, this.previousPlayer, waveRadius);
+    this.route.update(this);
     this.abilities.resolve(this, dt);
     updateInkStatuses(this);
     this.enemies = this.enemies.filter((e) => {
