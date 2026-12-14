@@ -77,6 +77,13 @@ export const P = {
 };
 export const AI = {
   eaterRange: 8,
+  bossAbsorption: 1.65,
+  bossDrawing: 2.6,
+  bossContactGrace: .85,
+  bossStride: {
+    archivo_olvidado: { pace: 1.85, radius: 3.6, lateral: .54 },
+    jardin_de_tinta: { pace: 2.35, radius: 5.1, lateral: 1.25 },
+  },
   bossCooldown: 3.8,
   bossWarning: 1.1,
   bossRingCount: 16,

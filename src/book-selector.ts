@@ -1,3 +1,4 @@
+import { bosses } from "./boss-motion";
 import book from "/assets/menu/selector/book.jpg?url";
 import garden from "/assets/arena/jardin-de-tinta.png?url";
 import { scenarios, type ScenarioId } from "./archive-layout";
@@ -27,7 +28,7 @@ const archiveScenario = {
   name: scenarios.archivo_olvidado.name,
   chapter: "Capítulo I",
   title: "Hasta el amanecer",
-  boss: "Devorador del Alba",
+  boss: bosses.archivo_olvidado.name,
   art: archive,
 } as const;
 
@@ -38,7 +39,7 @@ export const chapters = {
     name: scenarios.jardin_de_tinta.name,
     chapter: "Capítulo II",
     title: "El loto de papel",
-    boss: archiveScenario.boss,
+    boss: bosses.jardin_de_tinta.name,
     art: garden,
   },
 } as const;
@@ -77,7 +78,7 @@ export function scenarioSelection(id: ScenarioId, hero: Character) {
           <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14M5 22h14M7 2v4c0 3 3 4 5 6-2 2-5 3-5 6v4M17 2v4c0 3-3 4-5 6 2 2 5 3 5 6v4M8 19h8"/></svg>
             <span><small>Supervivencia</small>${C.duration / 60} minutos</span></span>
           <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l6 4h6l6-4-2 10-4 7H9l-4-7ZM7 11l3 2m7-2-3 2M12 16v4"/></svg>
-            <span><small>Jefe final</small>${chapters[id].boss}</span></span>
+            <span><small>Jefe final</small><span data-stage-boss>${chapters[id].boss}</span></span></span>
         </div>
         <button class="selector-primary" type="button" data-action="choose-scenario" data-scenario="${id}">Elegir personaje <span aria-hidden="true">➜</span></button>
       </div>

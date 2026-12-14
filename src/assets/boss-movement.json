@@ -1,0 +1,34 @@
+{
+  "columns": 3,
+  "rows": 2,
+  "frameWidth": 512,
+  "frameHeight": 512,
+  "clips": [
+    {
+      "id": "Encuadernador",
+      "atlas": "Encuadernador/caminar_atlas.png",
+      "frameCount": 6,
+      "frameDurationMs": 180,
+      "durationMs": 1080,
+      "direction": "tres cuartos frontal",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "anchorNote": "aproximada; ajustar a collider y pies al integrar"
+    },
+    {
+      "id": "Flor_Marchita",
+      "atlas": "Flor_Marchita/caminar_atlas.png",
+      "frameCount": 6,
+      "frameDurationMs": 130,
+      "durationMs": 780,
+      "direction": "tres cuartos frontal",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "anchorNote": "aproximada; ajustar a collider y pies al integrar"
+    }
+  ]
+}
