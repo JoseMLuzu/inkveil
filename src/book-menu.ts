@@ -94,7 +94,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let changing = false;
 
   const heroes = roster.filter(hero => hero.status === "playable");
-  const cover = () => titleScreen(inspected.status === "playable" ? inspected : heroes[0], ui.soundEnabled);
+  const cover = () => titleScreen(inspected.status === "playable" ? inspected : heroes[0], ui.soundEnabled, ui.g.legacy.balance);
 
   function cycleHero(step: number) {
     const index = Math.max(0, heroes.indexOf(inspected));
@@ -205,7 +205,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     </header>`;
     if (next === "chapter") return selectorBook(top, scenarioSelection(scenarioId, inspected), "scenario");
     if (next === "characters" || forRun)
-      return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId), "characters");
+      return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId, ui.g.legacy.bonus("vitality")), "characters");
     return selectorBook(top, next === "archive" ? archive(nextArchive) : options(nextOptions), next);
   }
 

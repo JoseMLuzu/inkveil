@@ -86,7 +86,7 @@ export function scenarioSelection(id: ScenarioId, hero: Character) {
   ];
 }
 
-export function characterSelection(inspected: Character, page: number, forRun: boolean, practice: boolean, scenarioId: ScenarioId) {
+export function characterSelection(inspected: Character, page: number, forRun: boolean, practice: boolean, scenarioId: ScenarioId, extraHealth: number) {
   const first = page * rosterPageSize;
   const definition = isCharacterId(inspected.id) ? characters[inspected.id] : undefined;
   const playable = inspected.status === "playable" && definition;
@@ -97,7 +97,6 @@ export function characterSelection(inspected: Character, page: number, forRun: b
     </div>
     <p id="preview-controls" class="selector-motion-help">Clic para mover · WASD / flechas</p>`;
   const portraits = roster.slice(first, first + rosterPageSize).map((character) => {
-    const badge = character.status === "concept" ? "Concepto" : "";
     return `<button type="button" class="selector-portrait" data-character="${character.id}" data-availability="${character.status}"
       aria-pressed="${character.id === inspected.id}">
       <img src="${character.portrait}" alt="" draggable="false">
@@ -121,20 +120,21 @@ export function characterSelection(inspected: Character, page: number, forRun: b
       ${playable ? `<div class="selector-profile">
         <div>${heroArt}</div>
         <dl class="selector-facts">
-          <div><dt><span aria-hidden="true">♥</span> Vida</dt><dd>${definition.health}</dd></div>
+          <div><dt><span aria-hidden="true">♥</span> Vida</dt><dd>${definition.health + extraHealth}</dd></div>
+          ${inspected.id === "el_cartografo" ? `<div title="Las flechas ganan daño con la distancia"><dt>Horizonte lejano</dt><dd>Hasta +${Math.round(routeTuning.horizon * 100)} %</dd></div>` : ""}
           <div><dt><span aria-hidden="true">⚔</span> Arma</dt><dd>${weapons[definition.starter].name}</dd></div>
-          ${definition.special.type === "ink"
+          ${definition.special.type === "cooldown"
             ? `<div><dt><span aria-hidden="true">⌛</span> Recarga</dt><dd>${definition.special.cooldown} s</dd></div>`
             : `<div><dt><span aria-hidden="true">✦</span> Carga inicial</dt><dd>${ultimateCharge.initial} / ${ultimateCharge.max}</dd></div>`}
         </dl>
       </div>
       <div class="selector-special" data-character="${inspected.id}">
         ${inspected.id === "peregrino" ? `<img src="${special}" alt="" width="209" height="133" draggable="false">` : ""}
-        <div><h3>${definition.special.name}</h3><p class="selector-kicker">${specialKey.label} · ${definition.special.type === "ink" ? `${definition.special.cost} de tinta` : `Definitiva · ${ultimateCharge.max} de carga`}</p>
+        <div><h3>${definition.special.name}</h3><p class="selector-kicker">${specialKey.label} · ${definition.special.type === "cooldown" ? "Recarga automática" : "Se carga con bajas"}</p>
         <p>${definition.special.description}</p></div>
       </div>` : `<img class="selector-concept" src="${inspected.portrait}" alt="" draggable="false">
-        <p class="selector-kicker">${inspected.status === "concept" ? "Concepto visual" : "Personaje bloqueado"}</p>
-        <p>${inspected.status === "concept" ? "Este personaje aún no está disponible para jugar." : "Más historias por descubrir."}</p>`}
+        <p class="selector-kicker">Personaje bloqueado</p>
+        <p>Más historias por descubrir.</p>`}
       ${forRun ? `<p class="selector-current-scenario">${chapters[scenarioId].name}${practice ? " · Partida de prueba" : ""}</p>
       <div class="selector-actions">
 

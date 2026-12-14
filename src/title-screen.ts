@@ -1,3 +1,4 @@
+import { shopButton } from "./legacy-shop";
 import { chapters, roster } from "./book-selector";
 
 const symbols = {
@@ -8,7 +9,7 @@ const symbols = {
 };
 const labels = { chapter: "Jugar", characters: "Personajes", archive: "Archivo", options: "Opciones" };
 
-export function titleScreen(hero: typeof roster[number], sound: boolean) {
+export function titleScreen(hero: typeof roster[number], sound: boolean, balance: number) {
   const buttons = (Object.keys(labels) as (keyof typeof labels)[]).map(key =>
     `<button type="button" class="title-action ${key === "chapter" ? "book-open-story" : ""}" data-page="${key}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[key]}"/></svg>
@@ -29,6 +30,7 @@ export function titleScreen(hero: typeof roster[number], sound: boolean) {
       <strong aria-live="polite">${hero.name}</strong>
       <button type="button" data-cycle="1" aria-label="Personaje siguiente">›</button>
     </div>
+    ${shopButton(balance)}
     <button class="title-sound" type="button" data-setting="sound" aria-label="Sonido" aria-pressed="${sound}">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="${sound ? "M16 9Q19 12 16 15M19 6Q25 12 19 18" : "M16 10L21 15M21 10L16 15"}"/></svg>
     </button>

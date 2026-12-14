@@ -1,3 +1,4 @@
+import { openShop } from "./legacy-shop";
 import { BossSignature } from "./boss-signature";
 import { techniques } from "./boss-config";
 import { bosses } from "./boss-motion";
@@ -55,6 +56,10 @@ export class UI {
     this.root = root;
     prepareCardArtwork(root);
     root.innerHTML = inkHud;
+    root.addEventListener("click", event => {
+      if (event.target instanceof Element && event.target.closest("[data-shop]"))
+        openShop(g, this.onMenuCue);
+    });
     this.signatureArt = new BossSignature(root.querySelector<HTMLElement>("#boss-signature")!);
     root.querySelector("#pause")!.addEventListener("click", () => {
       if (g.state === "playing") g.state = "paused";

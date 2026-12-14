@@ -133,7 +133,7 @@ details p { font-size: 12px !important; line-height: 1.55; margin: 7px 0 0 !impo
   position: absolute;
   top: clamp(96px, 9.2vw, 119px);
   left: 50%;
-  width: min(60%, 375px);
+  width: min(66%, 480px);
   transform: translateX(-50%);
   padding: 5px 9px 7px;
   border: 1px solid #aa6d63;

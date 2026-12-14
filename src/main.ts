@@ -6,6 +6,7 @@ import "./book-selector.css";
 import "./chapter-select.css";
 import "./book-sections.css";
 import "./run-panel.css";
+import "./legacy-shop.css";
 import "./fusion-ritual.css";
 import { Game } from "./model";
 import { View } from "./render";
@@ -18,7 +19,8 @@ import { OpeningIntro } from "./opening-intro";
 import { InkTransition } from "./ink-transition";
 import { preloadUpgradeArtwork } from "./weapon-art";
 import { preloadPassiveArtwork } from "./passive-art";
-const game = new Game();
+import { browserLegacy } from "./legacy";
+const game = new Game(Math.random, browserLegacy());
 try {
   const canvas = document.querySelector("canvas")!;
   canvas.tabIndex = -1;

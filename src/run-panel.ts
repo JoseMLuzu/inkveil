@@ -1,3 +1,5 @@
+import { shopButton } from "./legacy-shop";
+import { economy } from "./legacy";
 import { specialKey } from "./character-config";
 import garden from "/assets/arena/jardin-de-tinta.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
@@ -28,6 +30,7 @@ export function runPanel(g: Game, elapsed: string) {
           <div><dt>Derrotados</dt><dd>${g.kills}</dd></div>
           <div><dt>Nivel</dt><dd>${g.level}</dd></div>
         </dl>
+        ${paused ? "" : `<div class="run-reward"><strong>${g.practice ? "Prueba · Sin recompensas" : "+" + g.coins + " sellos" + (won ? " (incluye " + economy.victory + " por victoria)" : "")}</strong>${shopButton(g.legacy.balance)}</div>`}
         <div class="run-loadout">
           <div class="run-items" aria-label="Armas equipadas">${hudLoadout(g)}</div>
           <div class="run-items" aria-label="Pasivas equipadas">${hudPassives(g)}</div>
