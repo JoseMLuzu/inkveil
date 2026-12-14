@@ -243,5 +243,36 @@
   .book-ingredients .weapon-portrait { height: 27px; }
   .book-tabs button { font-size: 1.42cqw; }
 }
-.book-boss-mark svg { width: 90%; filter: drop-shadow(0 3px 2px #38171059); }
 .book-tabs button[aria-pressed="false"]:hover, .book-options-tabs button[aria-pressed="false"]:hover { background: #a4683852; }
+
+.relic-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  flex:1;
+  min-height:0;
+  gap:.55cqw;
+  margin:.7cqw 0;
+}
+.codex-index .relic-grid button {justify-content:center; min-height:0; padding:.15em}
+.relic-grid button:nth-child(n+13) {border:2px solid #995525; background-color:#d8a152}
+.relic-grid button:nth-child(17){grid-column:2}
+.relic-grid img {width:100%; height:100%; object-fit:contain; filter:drop-shadow(1px 3px 2px #42221744)}
+.relic-grid i {position:absolute; top:5%; right:6%; color:#932d21}
+.relic-preview {position:relative; width:min(100%,32cqw);aspect-ratio:256/180; display:grid; place-items:center; min-height:0}
+.relic-preview img {position:absolute; width:41%; filter:drop-shadow(2px 6px 3px #3e160d44)}
+.relic-preview::after {content:"";position:absolute;inset:0;background:var(--sheet) 0 0/400% 400% no-repeat;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .relic-preview::after {animation:relic-x .333333s steps(4) infinite,relic-y 1.333333s steps(4) infinite}
+}
+@keyframes relic-x {to{background-position-x:133.3333%}}
+@keyframes relic-y {to{background-position-y:133.3333%}}
+.relic-recipe {display:flex; gap:.45em; align-items:center; justify-content:center; color:#71231e; font-weight:bold}
+.relic-recipe button {padding:.28em; display:flex; align-items:center; font:bold clamp(12px,1.35cqw,19px)/1.1 var(--display)}
+.relic-recipe img {width:4cqw; height:4cqw; object-fit:contain}
+.book-tabs:has([data-archive]) button {font-size:clamp(11px,1.16cqw,18px)}
+@media(max-width:720px) {
+  .relic-grid {min-height:245px}
+  .relic-preview {width:min(100%,230px); min-height:110px}
+  .relic-recipe img {width:32px;height:32px}
+}

@@ -1,3 +1,6 @@
+import { relicFusionLabel, recipes, relics } from "./relics";
+import { relicArt } from "./relic-art";
+import { bosses, flowerMatte } from "./boss-motion";
 import { isCharacterId, specialKey } from "./character-config";
 import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
@@ -22,7 +25,7 @@ const pages = {
   archive: "Archivo", options: "Opciones",
 };
 type Page = keyof typeof pages;
-const archiveTabs = { weapons: "Armas", enemies: "Enemigos", story: "Historia", fusions: "Fusiones" };
+const archiveTabs = { weapons: "Armas", relics: "Relicario", enemies: "Enemigos", story: "Historia", fusions: "Fusiones" };
 type ArchiveTab = keyof typeof archiveTabs;
 const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles", diagnostics: "Diagnóstico" };
 type OptionsTab = keyof typeof optionsTabs;
@@ -86,6 +89,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let storyId: ScenarioId = "archivo_olvidado";
   let archiveTab: ArchiveTab = "enemies";
   let optionsTab: OptionsTab = "sound";
+  let relicIndex=0, relicLevel=0;
   let enemyIndex = 0;
   let recipeId: FusionId = "split_sentence";
   let scenarioId: ScenarioId = ui.g.scenarioId;
@@ -112,9 +116,19 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     const recipe = fusionRecipes[recipeId];
     const levels = inkWeapons[archiveWeapon].levels;
     const speed = new Intl.NumberFormat("es", { maximumFractionDigits: 1 }).format(stats.speed);
+    const relic = relics[relicIndex];
+    const result = recipes.find(r=>r.receta!.includes(relicIndex));
+    const page = relic.niveles[relicLevel];
     const lists: Record<ArchiveTab, string> = {
-      enemies: `<div class="book-bestiary" aria-label="Enemigos">${bestiary.map((entry, index) =>
-        `<button type="button" class="book-control book-enemy-entry" data-enemy="${index}" aria-pressed="${enemyIndex === index}">${enemyPortrait(entry.kind)}<span>${entry.name}</span></button>`,
+      relics: `<div class="relic-grid" aria-label="Relicario">${relics.map(r=>
+        `<button class="book-control" title="${r.nombre}" aria-label="${r.nombre}" aria-pressed="${r.id===relicIndex}" data-relic="${r.id}">
+          <img alt="" src="${relicArt[r.icono]}">${r.receta?"<i>✦</i>":""}</button>`).join("")}</div>
+          <small>4 espacios · Hasta 2 legendarias · Fusión gratis desde nivel ${relicFusionLabel}</small>`,
+      enemies: `<div class="level-picker garden-tabs">
+        <button class="book-control" data-enemy-chapter="0" aria-pressed="${!chapterTwo}">I · Archivo</button>
+        <button class="book-control" data-enemy-chapter="${bestiary.findIndex(entry=>entry.kind===firstGardenKind)}" aria-pressed="${chapterTwo}">II · Jardín</button>
+        </div><div class="book-bestiary" aria-label="Enemigos">${bestiary.map((entry, index) => (!!gardenEntry(entry.kind)||entry.scenario==="jardin_de_tinta")!==chapterTwo?"":
+        `<button type="button" class="book-control book-enemy-entry" data-enemy="${index}" aria-pressed="${enemyIndex === index}">${enemyPortrait(entry)}<span>${entry.name}</span></button>`,
       ).join("")}</div>`,
       weapons: `<div class="book-bestiary" aria-label="Armas">${inkWeaponIds.map(id =>
         `<button type="button" class="book-control" data-weapon="${id}" aria-pressed="${id === archiveWeapon}">${weaponArtwork(id)}<span>${weapons[id].name}</span></button>`
@@ -127,6 +141,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       ).join("")}</div>`,
     };
     const entries: Record<ArchiveTab, string> = {
+      relics: `<h2>${relic.nombre}</h2>
+        <div class="relic-preview" style="--sheet:url('${relicArt[page.atlas]}')"><img alt="" src="${relicArt[relic.icono]}"></div>
+        <div class="level-picker" aria-label="Nivel de la reliquia">${relic.receta?"✦ Legendaria":relic.niveles.map((_,i)=>
+          `<button class="book-control" data-rank="${i}" aria-label="Nivel ${i+1}" aria-pressed="${i===relicLevel}">${"◆".repeat(i+1)}</button>`).join("")}</div>
+        <p>${page.descripcion}</p>
+        <div class="relic-recipe">${(relic.receta??result!.receta!).map(i=>
+          `<button class="book-control" data-relic="${i}" title="${relics[i].nombre} ${relicFusionLabel}"><img alt="${relics[i].nombre}" src="${relicArt[relics[i].icono]}">${relicFusionLabel}</button>`).join("+")}
+          → <button class="book-control" data-relic="${result?.id??relicIndex}">${result?.nombre??relic.nombre}</button></div>`,
       enemies: `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy.kind)}</div>
         <p>${enemy.threat}</p><dl class="book-stats"><div><dt>Vida base</dt><dd>${stats.hp}</dd></div><div><dt>Velocidad base</dt><dd>${speed} m/s</dd></div></dl>`,
       weapons: `<h2>${weapons[archiveWeapon].name}</h2><div class="book-weapon-preview">${weaponArtwork(archiveWeapon, weaponLevel)}</div>
@@ -310,6 +332,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       go("archive", b.dataset.archive as ArchiveTab, optionsTab, `[data-archive="${b.dataset.archive}"]`);
     else if (b.dataset.option && Object.hasOwn(optionsTabs, b.dataset.option))
       go("options", archiveTab, b.dataset.option as OptionsTab, `[data-option="${b.dataset.option}"]`);
+    else if (b.dataset.relic !== undefined) {
+      relicIndex=Number(b.dataset.relic);
+      relicLevel=0;
+      refreshDetail(`[data-relic="${relicIndex}"]`);
+    } else if (b.dataset.rank !== undefined) {
+      relicLevel=Number(b.dataset.rank);
+      refreshDetail(`[data-rank="${relicLevel}"]`);
+    }
     else if (b.dataset.weapon && isInkWeapon(b.dataset.weapon)) {
       archiveWeapon = b.dataset.weapon;
       refreshDetail(`[data-weapon="${archiveWeapon}"]`);
