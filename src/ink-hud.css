@@ -558,3 +558,20 @@
 @media (max-width: 560px) {
   #boss-signature { top: 124px; }
 }
+
+.relic-card .card-pips i, .hud-passive .hud-pips i {
+  transform:rotate(45deg);border-radius:0;
+}
+.hud-passive .hud-pips {gap:4px}
+.hud-passive .hud-pips i {flex:0 0 5px;height:5px}
+.relic-card .card-description {text-wrap:balance;font-size:clamp(13px,min(1.45vw,2.36vh),20px)}
+.relic-card .card-stat {font-size:clamp(12px,min(1.27vw,2.2vh),18px)}
+.relic-card .card-art img {filter:drop-shadow(0 4px 2px #40282a40)}
+.hud-passive.legendary {border-color:#ebaf54;box-shadow:inset 0 0 0 2px #ad5b23,0 2px 6px #271408}
+.hud-passive.legendary small {color:#ffd684}
+.hud-passive.legendary .hud-pips {visibility:hidden}
+#ui[data-screen="fusion"] .selection {padding-block:4px}
+@media(min-width:910px){
+  #ui[data-screen="fusion"] .cards:has(> :nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr));max-width:1220px}
+  #ui[data-screen="fusion"] .cards:has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,380px))}
+}

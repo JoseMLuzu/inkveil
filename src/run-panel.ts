@@ -3,8 +3,9 @@ import { economy } from "./legacy";
 import { specialKey } from "./character-config";
 import garden from "/assets/arena/jardin-de-tinta.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
+import { relicFusionLabel, relicRequirements } from "./relics";
 import { fusionRequirements } from "./fusion-config";
-import { hudLoadout, hudPassives } from "./ink-hud";
+import { hudLoadout, hudRelics } from "./ink-hud";
 import type { Game } from "./model";
 import { practicePicker } from "./practice";
 import { weapons } from "./progression";
@@ -30,10 +31,10 @@ export function runPanel(g: Game, elapsed: string) {
           <div><dt>Derrotados</dt><dd>${g.kills}</dd></div>
           <div><dt>Nivel</dt><dd>${g.level}</dd></div>
         </dl>
-        ${paused ? "" : `<div class="run-reward"><strong>${g.practice ? "Prueba · Sin recompensas" : "+" + g.coins + " sellos" + (won ? " (incluye " + economy.victory + " por victoria)" : "")}</strong>${shopButton(g.legacy.balance)}</div>`}
+        ${paused ? "" : `<div class="run-reward"><strong>${g.practice ? "Prueba · Sin recompensas" : "+" + g.coins + " sellos" + (won ? " (incluye " + g.relic.coins(g,economy.victory) + " por victoria)" : "")}</strong>${shopButton(g.legacy.balance)}</div>`}
         <div class="run-loadout">
           <div class="run-items" aria-label="Armas equipadas">${hudLoadout(g)}</div>
-          <div class="run-items" aria-label="Pasivas equipadas">${hudPassives(g)}</div>
+          <div class="run-items" aria-label="Reliquias equipadas">${hudRelics(g)}</div>
         </div>
         ${paused ? `<details id="pause-settings"><summary>Ajustes</summary><div class="pause-settings">
           <button type="button" class="aura-setting" data-pause-sound></button>
@@ -44,7 +45,7 @@ export function runPanel(g: Game, elapsed: string) {
           <span><kbd>WASD</kbd> / flechas · Mover</span><span><kbd>${specialKey.label}</kbd> · ${g.character.special.name}</span><span><kbd>Mayús</kbd> · Dash</span>
           <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · Elegir mejora</span><span><kbd>F</kbd> · Fusiones</span>
         </div></details>
-        <details><summary>Requisitos de fusión</summary><p>${fusionRequirements}</p></details>`
+        <details><summary>Requisitos de fusión</summary><p>${fusionRequirements}</p><p><b>Relicario · Dos piezas desde nivel ${relicFusionLabel} · Gratis</b><br>${relicRequirements.join("<br>")}</p></details>`
         : `<details><summary>Mejoras obtenidas (${g.history.length})</summary><p>${g.history.join(" · ") || "Sin mejoras"}</p></details>
         <div class="run-starters">
           <span class="starter">Arma inicial<strong>${weapons[g.character.starter].name}</strong></span>

@@ -1,4 +1,5 @@
-import { passiveArtwork } from "./passive-art";
+import { relics } from "./relics";
+import { relicArt } from "./relic-art";
 
 import cartographer from "/assets/player/el-cartografo/front.png?url";
 import cronistaPortrait from "/assets/player/la-cronista/portrait.png?url";
@@ -9,7 +10,7 @@ import burstInk from "/assets/vfx/arrow-hit.png?url";
 import { fusionPortrait } from "./fusion-art";
 import { fusionRecipes } from "./fusion-config";
 import { weaponArtwork } from "./weapon-art";
-import { isActivePassive, passives, weapons, type Card, type PassiveId, type WeaponId } from "./progression";
+import { weapons, type Card, type WeaponId } from "./progression";
 import type { Game } from "./model";
 
 const marks: Record<string, string> = {
@@ -59,7 +60,7 @@ export const inkHud = `
     <div id="ultimate-meter" class="bar ultimate-meter" role="meter" aria-label="Carga de definitiva"
       aria-valuemin="0" aria-valuemax="100" hidden><i id="ultimate"></i></div>
     </div>
-    <div class="hud-passive-group"><div id="passive-items" aria-label="Pasivas equipadas"></div><span id="kills"></span></div>
+    <div class="hud-passive-group"><div id="passive-items" aria-label="Reliquias equipadas"></div><span id="kills"></span></div>
   </div>
   <div class="experience"><span id="level" class="${paper}"></span><div id="xp-meter" class="bar xp" role="meter" aria-label="Experiencia" aria-valuemin="0"><i id="xp"></i></div><small id="xp-text"></small></div>
 </footer>
@@ -86,14 +87,20 @@ export function hudLoadout(g: Game) {
     .join("");
 }
 
-export function hudPassives(g: Game, previous?: Game["build"]["passives"]) {
-  return Object.entries(g.build.passives).map(([key, level]) => {
-    const id = key as PassiveId;
-    const { name, max } = passives[id];
+function relicIcon(id:number) {
+  return `<img class="passive-icon" alt="" src="${relicArt[relics[id].icono]}">`;
+}
+
+export function hudRelics(g: Game, previous?: Game["build"]["relics"]) {
+  return Object.entries(g.build.relics??{}).map(([key, level]) => {
+    const id = Number(key);
+    const item = relics[id];
+    const name = item.nombre;
+    const max = item.niveles.length;
     const upgraded = previous !== undefined && level > (previous[id] ?? 0);
-    const icon = isActivePassive(id) ? passiveArtwork(id) : `<i aria-hidden="true">${mark(id)}</i>`;
-    return `<span class="hud-passive ${paper}${upgraded ? " passive-upgraded" : ""}" role="img" aria-label="${name} · Nivel ${level} de ${max}" title="${name} · Nivel ${level} de ${max}">
-      ${icon}<span class="hud-pips" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < level ? "lit" : ""}${upgraded && i === level - 1 ? " fresh" : ""}"></i>`).join("")}</span>
+    const icon = relicIcon(id);
+    return `<span class="hud-passive ${paper}${item.receta?" legendary":""}${upgraded ? " passive-upgraded" : ""}" role="img" aria-label="${name} · Nivel ${level} de ${max}" title="${name} · ${item.niveles[level-1].descripcion}">
+      ${icon}${item.receta?"<small>✦</small>":""}<span class="hud-pips" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < level ? "lit" : ""}${upgraded && i === level - 1 ? " fresh" : ""}"></i>`).join("")}</span>
     </span>`;
   }).join("");
 }
@@ -102,21 +109,22 @@ export function upgradeCard(card: Card, index: number, g: Game) {
   const id = card.id.replace(/^evolve:/, "") as WeaponId;
   const weapon = Object.hasOwn(weapons, id);
   const owned = g.build.weapons[id] ?? 0;
-  const kind = card.fusion ? "fusion" : card.category === "Evolución" ? "evolution" : weapon ? "weapon" : card.category === "Pasiva" ? "passive" : "restoration";
-  const category = kind === "weapon" ? owned ? "Mejora de arma" : "Nueva arma" : card.category;
+  const item = card.relic===undefined ? undefined : relics[card.relic];
+  const kind = item ? item.receta ? "fusion" : "passive" : card.fusion ? "fusion" : card.category === "Evolución" ? "evolution" : weapon ? "weapon" : "restoration";
+  const category = card.completes ? "Completa fusión" : kind === "weapon" ? owned ? "Mejora de arma" : "Nueva arma" : card.category;
   const advancement = /^(\d+) → (\d+) \/ (\d+)$/.exec(card.level);
-  const level = advancement ? `Nivel ${card.level}` : card.level;
+  const level = item && advancement ? ["Nivel I / III", "Nivel II / III", "Nivel III / III"][Number(advancement[1])] : advancement ? `Nivel ${card.level}` : card.level;
   const pips = advancement ? Array.from({ length: Number(advancement[3]) }, (_, i) => {
     const index = i + 1;
     const state = index === Number(advancement[2]) ? "next" : index <= Number(advancement[1]) ? "owned" : "";
     return `<i class="${state}"></i>`;
   }).join("") : "";
-  const primary = card.fusion ? `${fusionRecipes[card.fusion].damage} de daño base` : "";
-  const effect = /^(\d+ de daño[^.]*|\+[^.;]+|Recupera [^.]+)[.;]\s*/.exec(card.description);
+  const primary = card.completes ? "✦ " + card.completes : item?.receta ? item.receta.map(i=>relics[i].nombre).join(" + ") : card.fusion ? `${fusionRecipes[card.fusion].damage} de daño base` : "";
+  const effect = item ? null : /^(\d+ de daño[^.]*|\+[^.;]+|Recupera [^.]+)[.;]\s*/.exec(card.description);
   const description = effect ? card.description.slice(effect[0].length) : card.description;
-  return `<button type="button" class="card" data-kind="${kind}" data-choice="${index}">
+  return `<button type="button" class="card${item?" relic-card":""}" data-kind="${kind}" data-choice="${index}">
     <span class="card-top"><small>${category}</small></span>
-    <span class="card-art">${card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : isActivePassive(card.id) ? passiveArtwork(card.id) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
+    <span class="card-art">${item ? relicIcon(item.id) : card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
     <span class="card-name">${card.name}</span>
     <em>${level}</em>
     ${pips ? `<span class="card-pips" aria-hidden="true">${pips}</span>` : ""}

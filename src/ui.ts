@@ -7,8 +7,9 @@ import type { Point } from "./player-abilities";
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
 import { prepareCardArtwork } from "./card-art";
 import type { mountCharacterPreview } from "./character-preview";
+import { relicFusionLabel, relicRequirements, recipes, canCombine } from "./relics";
 import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
-import { hudLoadout, hudPassives, hudPortraits, inkHud, upgradeCard } from "./ink-hud";
+import { hudLoadout, hudRelics, hudPortraits, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
 import { mountBookMenu } from "./book-menu";
 import { runPanel } from "./run-panel";
@@ -31,7 +32,7 @@ export class UI {
   soundEnabled = false;
   lastChoiceAt = -Infinity;
   private loadoutSignature = "";
-  private passiveLevels: Game["build"]["passives"] = {};
+  private relicLevels: Game["build"]["relics"] = {};
   private ritual?: FusionRitual;
   onMenuCue = (_confirm: boolean) => {};
   onSound = () => {};
@@ -158,7 +159,7 @@ export class UI {
     this.text("clock", clock(g.time));
     this.text("arena-caption", g.practice ? "Partida de prueba" : g.scenario.name);
     this.fill("time-fill", (g.time / C.duration) * 100);
-    this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}`);
+    this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}${g.relic.shield ? " · ◈ "+Math.ceil(g.relic.shield):""}`);
     this.fill("hp", (p.hp / p.maxHp) * 100);
     this.root.querySelector(".resources")!.classList.toggle("critical", p.hp > 0 && p.hp <= p.maxHp * .27);
     this.text("coins", g.practice ? "Prueba" : String(Math.floor(g.coins)));
@@ -217,13 +218,14 @@ export class UI {
     if (this.loadoutSignature !== loadout) {
       this.loadoutSignature = loadout;
       this.root.querySelector("#inventory")!.innerHTML = hudLoadout(g);
-      this.root.querySelector("#passive-items")!.innerHTML = hudPassives(g, this.passiveLevels);
-      this.passiveLevels = { ...g.build.passives };
+      this.root.querySelector("#passive-items")!.innerHTML = hudRelics(g, this.relicLevels);
+      this.relicLevels = { ...g.build.relics };
     }
     const fusion = this.root.querySelector<HTMLButtonElement>("#fusion-button")!;
-    fusion.hidden = !g.manuscript;
-    if (g.manuscript) {
-      const canChoose = fusionIds.some((id) => canFuse(g.build, id));
+    const relicReady = recipes.some(r=>canCombine(g.build,r.id));
+    fusion.hidden = !g.manuscript && !relicReady;
+    if (!fusion.hidden) {
+      const canChoose = relicReady || fusionIds.some((id) => canFuse(g.build, id));
       fusion.disabled = !canChoose;
       fusion.title = canChoose ? "Abrir fusiones con F" : `Equipa dos armas compatibles al nivel ${fusionLevel}`;
       this.text("fusion-button", canChoose ? "Fusionar [F]" : "Manuscrito de fusión");
@@ -281,11 +283,11 @@ export class UI {
       const token = g.choiceToken;
       overlay.innerHTML = `<section class="overlay upgrade-overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="selection">
         <span class="selection-ornament" aria-hidden="true">◇</span>
-        <h1 id="upgrade-title">${fusing ? "Manuscrito de fusión" : "Escribe tu siguiente trazo"}</h1>
-        <p class="selection-state">${fusing ? "Elige qué armas fusionar" : `Nivel ${g.level} · Partida en pausa${g.pending > 1 ? " · " + g.pending + " elecciones pendientes" : ""}`}</p>
+        <h1 id="upgrade-title">${fusing ? g.cards.every(c=>c.relic!==undefined) ? "El Relicario" : "Fusiones" : "Escribe tu siguiente trazo"}</h1>
+        <p class="selection-state">${fusing ? "Elige una fusión" : `Nivel ${g.level} · Partida en pausa${g.pending > 1 ? " · " + g.pending + " elecciones pendientes" : ""}`}</p>
         <div class="cards">${g.cards.map((card, index) => upgradeCard(card, index, g)).join("")}</div>
-        ${fusing ? '<p class="fusion-note">La fusión reemplaza las dos armas y ocupa un espacio.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de fusión</summary><p>${fusionRequirements}</p></details>`}
-        <p class="hint">Ratón · Flechas y Enter · Teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+        ${fusing ? '<p class="fusion-note">La fusión consume ambas piezas y libera un espacio. Las reliquias se fusionan gratis.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de fusión</summary><p>${fusionRequirements}</p><p><b>Relicario · Dos piezas desde nivel ${relicFusionLabel} · Gratis</b><br>${relicRequirements.join("<br>")}</p></details>`}
+        <p class="hint">Ratón · Flechas y Enter · Teclas ${g.cards.map((_,i)=>`<kbd>${i+1}</kbd>`).join(" ")}</p>
       </div></section>`;
       const cards = Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-choice]"));
       let highlighted: HTMLButtonElement | undefined;
