@@ -166,7 +166,7 @@ export class UI {
     this.syncMeter("hp", p.hp, p.maxHp);
     this.text(
       "ailment",
-      g.bleedTicks
+      g.garden.slow < 1 ? "Rastro marchito · −25 % de velocidad" : g.bleedTicks
         ? `Sangrado de tinta · ${g.bleedTicks} pulsos`
         : g.puddleContact > 0
           ? "Charco corrosivo · Sal del círculo"

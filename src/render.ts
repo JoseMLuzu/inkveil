@@ -481,7 +481,7 @@ export class View {
     let plainShots = 0;
     g.shots.forEach((s) => {
       if (this.bossView.projectile(s, this.camera, blend)) return;
-      if (s.ink || s.style === "ember-chain" || (s.style === "errata" && this.enemyView.projectileReady()))
+      if (s.ink || s.style === "ember-chain" || ((s.style === "errata" || s.style==="thorn") && this.enemyView.projectileReady(s.style==="thorn")))
         return;
       const i = plainShots++;
       this.matrix(this.shots, i, renderX(s, blend), 0.7, renderZ(s, blend), s.hostile ? 1.5 : 1);
@@ -561,7 +561,7 @@ export class View {
     }
     this.commit(this.orbit, sun ? 0 : n);
     if (!reducedSpecials) this.enemyView.defeats(g, this.camera, time);
-    this.enemyView.hazards(g, this.camera, blend);
+    this.enemyView.hazards(g, this.camera, blend,reducedSpecials);
     this.enemyView.commit();
     this.ink.draw(g, this.camera, this.low, this.motion, blend);
     this.rangedInk.draw(

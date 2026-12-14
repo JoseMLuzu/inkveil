@@ -1,4 +1,6 @@
 import { archiveCanvas, archiveTexture, archiveRandom } from "./archive-paper";
+import { gardenArt, gardenPose, gardenSole, thorn, petal } from "./garden-art";
+import { gardenEntry, GardenKind as K, gardenRules as rules } from "./garden-config";
 import binder from "/assets/enemies/bosses/Encuadernador/caminar_atlas.png?url";
 import flower from "/assets/enemies/bosses/Flor_Marchita/caminar_atlas.png?url";
 import type { ScenarioId } from "./archive-layout";
@@ -34,7 +36,9 @@ import projectile from "/assets/enemy-attacks/errata-projectile.png?url";
 import puddle from "/assets/enemy-attacks/devorador-puddle.png?url";
 
 // Visual scale by enemy family. Range and telegraphs are measured on the ground.
-export const enemyVisualScale = [1.28, 1.27, 1.31, 1.24, 1, 1.67] as const;
+export const enemyVisualScale = [1.28, 1.27, 1.31, 1.24, 1, 1.67, 1, 1, 1, 1, 1, 1] as const;
+
+export const bossArt = { archivo_olvidado: binder, jardin_de_tinta: flower };
 
 const art = [
   {
@@ -112,6 +116,7 @@ export class EnemyView {
     T.MeshBasicMaterial
   >;
   private readonly dash: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
+  private readonly brush: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly glob: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly tint = new T.Color();
 
@@ -125,7 +130,17 @@ export class EnemyView {
       C.enemyCap * 2 + enemyTuning.devorador.cap,
       0.79,
     );
-    this.dash = this.mark(new T.PlaneGeometry(1, 1), C.enemyCap, 0.46);
+    this.dash = this.mark(new T.PlaneGeometry(1, 1), C.enemyCap*4+rules.trailCap, 0.46);
+    this.brush = this.mark(new T.PlaneGeometry(1,1), C.enemyCap+rules.trailCap,.87);
+    const ctx=archiveCanvas(256,64), rng=archiveRandom(327);
+    ctx.fillStyle="white";
+    for(let i=0;i<80;i++){
+      ctx.globalAlpha=.25+rng()*.64;
+      ctx.beginPath();
+      ctx.ellipse(8+rng()*240,32+Math.sin(i)*14,12+rng()*27,3+rng()*10,rng()*.26-.13,0,Math.PI*2);
+      ctx.fill();
+    }
+    this.brush.material.map=archiveTexture(ctx);
     this.glob = this.mark(
       new T.IcosahedronGeometry(1, 0),
       enemyTuning.devorador.cap,
@@ -158,6 +173,9 @@ export class EnemyView {
   private batch(url: string) {
     const cached = this.batches.get(url);
     if (cached) return cached;
+    const single=url===thorn||url===petal;
+    const columns=single?1:gardenArt.includes(url)?4:3;
+    const rows=single?1:2;
     const geometry = new T.PlaneGeometry(1, 1);
     const atlas = new T.InstancedBufferAttribute(
       new Float32Array(Math.max(C.enemyCap, C.shotCap) * 4),
@@ -200,11 +218,11 @@ export class EnemyView {
           `
           #include <uv_vertex>
           ${boss ? "bossUV = vMapUv;" : ""}
-          float column = mod(atlasPose.x, 3.0);
-          float row = floor(atlasPose.x / 3.0);
+          float column = mod(atlasPose.x, ${columns}.0);
+          float row = floor(atlasPose.x / ${columns}.0);
           vec2 tile = vec2(mix(vMapUv.x, 1.0 - vMapUv.x, atlasPose.y), vMapUv.y);
           tile = mix(vec2(0.5 / 512.0), vec2(1.0 - 0.5 / 512.0), tile);
-          vMapUv = (tile + vec2(column, ${rows-1}.0 - row)) / vec2(3.0, ${rows}.0);
+          vMapUv = (tile + vec2(column, ${rows-1}.0 - row)) / vec2(${columns}.0, ${rows}.0);
           poseColor = atlasPose.zw;
         `,
         );
@@ -273,6 +291,11 @@ export class EnemyView {
     if (absorption < .41) {
       for (const source of sources) {
         const f = melt(source, absorption);
+        const plant=gardenEntry(source.kind);
+        if(plant){
+          if(f<1)this.gardenSprite(plant.id,gardenPose(plant.id,source.walk),camera,source.x,source.z,source.facing,-f,1-f);
+          continue;
+        }
         const spec = art[source.kind];
         if (f >= 1 || !spec) continue;
         const walk = this.batch(spec.walk);
@@ -323,8 +346,26 @@ export class EnemyView {
     return true;
   }
 
+  private gardenSprite(id:number,pose:number,camera:T.Camera,x:number,z:number,facing:number,flash=0,opacity=1,lift=0){
+    const batch=this.batch(gardenArt[id]);
+    if(!batch.ready)return;
+    const size=rules.size[id];
+    const height=size*(1-.14*Math.max(0,flash));
+    this.object.position.set(x,.04+lift,z).addScaledVector(this.up,(gardenSole(id,pose)-.5)*height);
+    this.object.quaternion.copy(camera.quaternion);
+    this.object.scale.set(size,height,1);
+    this.sprite(batch,pose,facing<0,flash,opacity);
+  }
+
   body(e: Enemy, scenario: ScenarioId, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
     if (e.kind === Kind.boss) return this.boss(e, scenario, camera, x, z, low);
+    const plant=gardenEntry(e.kind);
+    if(plant){
+      const pose=gardenPose(plant.id,e.walk,e.attack?.age,e.kind===K.scarecrow&&!e.phase);
+      const lift=pose===7&&e.kind===K.scarecrow&&!low?Math.sin(Math.PI*clamp((e.attack!.age-plant.aviso)/plant.activo,0,1))*.85:0;
+      this.gardenSprite(plant.id,pose,camera,x,z,e.facing,Math.min(.6,e.flash*4),1,lift);
+      return true;
+    }
     const spec = art[e.kind];
     if (!spec) return false;
     const walk = this.batch(spec.walk);
@@ -367,6 +408,11 @@ export class EnemyView {
       if (!dead) continue;
       const progress = Math.max(0, (time - cue.at) / .155);
       if (progress >= 1) continue;
+      const plant=gardenEntry(dead.kind);
+      if(plant){
+        this.gardenSprite(plant.id,gardenPose(plant.id,dead.walk),camera,cue.x,cue.z,dead.facing,.6,1-progress);
+        remaining--; continue;
+      }
       const spec = art[dead.kind];
       if (!spec) continue;
       const batch = this.batch(spec.walk);
@@ -401,7 +447,67 @@ export class EnemyView {
     mesh.setColorAt(index, this.tint.setHex(color));
   }
 
-  hazards(g: Game, camera: T.Camera, blend: number) {
+  private gardenHazards(g:Game,camera:T.Camera,low:boolean){
+    for(const shell of g.garden.shells){
+      this.gardenSprite(4,7,camera,shell.x,shell.z,1,0,Math.min(.8,shell.ends-g.time));
+    }
+    for(const t of g.garden.trails){
+      const dx=t.tx-t.x,dz=t.tz-t.z,angle=Math.atan2(dz,dx);
+      const dangerous=t.kind===K.runner;
+      this.groundMark(this.brush,t.x+dx/2,t.z+dz/2,Math.hypot(dx,dz)+.55,rules.trailWidth*2.5,dangerous?0x56152a:0x344128,angle);
+      const batch=this.batch(dangerous?thorn:petal);
+      if(!batch.ready)continue;
+      for(let i=0;i<=5;i++){
+        this.object.position.set(t.x+dx*i/5,.22,t.z+dz*i/5+Math.sin(i*5)*.12);
+        this.object.quaternion.copy(camera.quaternion);
+        this.object.rotateZ(1.35+Math.sin(i*4)*.48);
+        if(dangerous)this.object.scale.set(1.55,.90,1);
+        else this.object.scale.setScalar(.56);
+        this.sprite(batch,0,false,0,Math.min(1,(t.ends-g.time)*5));
+      }
+    }
+    for(const e of g.enemies){
+      const a=e.attack,s=gardenEntry(e.kind);
+      if(!a||!s)continue;
+      const angle=Math.atan2(a.dz,a.dx);
+      if(!a.fired){
+        if(e.kind===K.graft){
+          for(const delta of rules.spread){
+            const r=4.6;
+            this.groundMark(this.dash,e.x+r*Math.cos(angle+delta),e.z+r*Math.sin(angle+delta),2*r,.07,0x9b1834,angle+delta);
+          }
+        }else if(e.kind===K.bud){
+          const radius=.55+.85*a.age/s.aviso;
+          this.groundMark(this.telegraphs,e.x,e.z,radius,radius,0x9a1e39);
+        }else{
+          const length=Math.hypot(a.targetX-a.x,a.targetZ-a.z);
+          this.groundMark(this.dash,(a.x+a.targetX)/2,(a.z+a.targetZ)/2,length+.55,e.radius*2,0xab263c,angle);
+          this.groundMark(this.telegraphs,a.targetX,a.targetZ,e.radius+.15,e.radius+.15,0x971e2f);
+        }
+      }else if(e.kind===K.runner||e.kind===K.vine){
+        this.groundMark(this.brush,(a.x+e.x)/2,(a.z+e.z)/2,Math.hypot(e.x-a.x,e.z-a.z),.61,0x291623,angle);
+      }else if(!low&&(e.kind===K.blot||e.kind===K.scarecrow)){
+        const t=(a.age-s.aviso)/.38;
+        if(t>=1)continue;
+        const batch=this.batch(petal);
+        if(!batch.ready)continue;
+        for(let i=-2;i<=2;i++){
+          const r=.45+t*.78,dir=angle+i*.58;
+          this.object.position.set(e.x+Math.cos(dir)*r,.48+.42*Math.sin(t*Math.PI),e.z+Math.sin(dir)*r);
+          this.object.quaternion.copy(camera.quaternion);
+          this.object.rotateZ(dir+t*3);this.object.scale.setScalar(.38);
+          this.sprite(batch,0,false,0,1-t);
+        }
+      }
+    }
+  }
+
+  hazards(g: Game, camera: T.Camera, blend: number,low=false) {
+    if(g.scenarioId==="jardin_de_tinta"){
+      this.batch(thorn);
+      this.batch(petal);
+      this.gardenHazards(g,camera,low);
+    }
     for (const e of g.enemies) {
       const a = e.attack;
       if (!a || a.fired) continue;
@@ -485,8 +591,9 @@ export class EnemyView {
       );
     }
     for (const shot of g.shots) {
-      if (shot.style !== "errata") continue;
-      const batch = this.batch(projectile);
+      const needle=shot.style==="thorn";
+      if (!needle && shot.style !== "errata") continue;
+      const batch = this.batch(needle?thorn:projectile);
       if (!batch.ready) continue;
       this.direction.set(shot.vx, 0, shot.vz).applyQuaternion(this.inverse);
       this.roll.setFromAxisAngle(
@@ -495,13 +602,18 @@ export class EnemyView {
       );
       this.object.position.set(renderX(shot, blend), 0.72, renderZ(shot, blend));
       this.object.quaternion.copy(camera.quaternion).multiply(this.roll);
+      if(needle){
+        this.object.scale.set(3.5,2.04,1);
+        this.sprite(batch,0,false);
+        continue;
+      }
       this.object.scale.set(1.68, 1.42, 1);
       this.sprite(batch, Math.floor((shot.age ?? 0) * 10) % 6, false);
     }
   }
 
-  projectileReady() {
-    return this.batch(projectile).ready;
+  projectileReady(needle=false) {
+    return this.batch(needle?thorn:projectile).ready;
   }
 
   commit() {
@@ -509,7 +621,7 @@ export class EnemyView {
       if (!mesh.count) continue;
       mesh.instanceMatrix.needsUpdate = atlas.needsUpdate = true;
     }
-    for (const mesh of [this.telegraphs, this.dash, this.glob]) {
+    for (const mesh of [this.telegraphs, this.dash, this.brush, this.glob]) {
       if (!mesh.count) continue;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -518,13 +630,14 @@ export class EnemyView {
 
   dispose() {
     this.entrance.dispose();
+    this.brush.material.map?.dispose();
     for (const { mesh, texture } of this.batches.values()) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();
       texture.dispose();
     }
-    for (const mesh of [this.telegraphs, this.dash, this.glob]) {
+    for (const mesh of [this.telegraphs, this.dash, this.brush, this.glob]) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();
