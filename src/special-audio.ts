@@ -4,6 +4,21 @@ type Voice = [shape: "sine" | "triangle" | "paper", from: number, to: number,
   duration: number, gain: number, swell?: number];
 
 const sounds: Record<SpecialCueKind, Voice[]> = {
+  "binding-pull": [
+    ["paper", 260, 1250, .42, .105, .86],
+    ["triangle", 48, 83, .39, .06, .78],
+  ],
+  "binding-slam": [
+    ["sine", 136, 33, .5, .26],
+    ["triangle", 188, 53, .22, .115],
+    ["paper", 3200, 310, .31, .25],
+    ["sine", 560, 172, .15, .045, .32],
+  ],
+  "paper-land": [
+    ["paper", 1640, 240, .24, .18],
+    ["sine", 187, 56, .28, .14],
+    ["sine", 340, 710, .14, .036, .28],
+  ],
   "page-gather": [
     ["sine", 59, 132, .25, .085, .74],
     ["paper", 330, 1350, .24, .10, .70],

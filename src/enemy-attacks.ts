@@ -1,3 +1,4 @@
+import { techniques } from "./boss-config";
 import { clamp, dist } from "./config";
 import {
   Kind,
@@ -72,7 +73,7 @@ export function advanceAttack(
     switch (e.kind) {
       case Kind.borron:
         if (dist(e, p) <= enemyTuning.borron.range)
-          g.takeDamage(enemyTuning.borron.damage);
+          g.takeDamage(e.page ? techniques[2].damage : enemyTuning.borron.damage,false,e);
         break;
       case Kind.recorte:
         if (dist(a, p) <= enemyTuning.recorte.radius)

@@ -1,6 +1,7 @@
 import { criticalMultiplier } from "./passive-config";
 import { inkStatus, inkWeapons } from "./ink-config";
 import { PISTOL_SPEED } from "./pistol-pose";
+import { bossRules } from "./boss-config";
 import { enemyTuning, segmentDistanceSq } from "./enemy-clips";
 import { C, W, P, clamp, dist } from "./config";
 import { moveAroundStacks } from "./archive-layout";
@@ -69,6 +70,7 @@ export function shoot(
   style?: Shot["style"],
   width = 0.22,
   criticalChance = 0,
+  ownerId?: number,
 ) {
   if (g.shots.length >= C.shotCap) return false;
   const s = g.shotPool.pop() ?? {
@@ -87,7 +89,7 @@ export function shoot(
   s.vx = dx;
   s.vz = dz;
   s.life =
-    style === "errata"
+    style === "ivory" || style === "crimson" ? bossRules.petalLife : style === "errata"
       ? enemyTuning.errata.projectileLife
       : hostile
         ? 7
@@ -97,6 +99,7 @@ export function shoot(
   s.style = style;
   s.width = width;
   s.criticalChance = criticalChance;
+  s.ownerId = ownerId;
   s.damage = damage;
   s.hostile = hostile;
   s.hits.length = 0;
@@ -289,7 +292,7 @@ export function updateShots(
         startZ + (s.z - startZ) * protectedFraction - vulnerableFrom.z,
         s.x - g.player.x, s.z - g.player.z, 0, 0,
       ) < 0.65 ** 2) {
-        g.takeDamage(s.damage);
+        g.takeDamage(s.damage, false, g.enemies.find(e=>e.id===s.ownerId));
         s.life = 0;
       }
       continue;

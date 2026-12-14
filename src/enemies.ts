@@ -1,17 +1,19 @@
+import { advanceBossWalk, bossStride, sketchSite, type GroundView, type InkSource } from "./boss-motion";
 import { C, W, AI, clamp, dist } from "./config";
 import type { Game } from "./model";
 import type { Enemy } from "./types";
-import { shoot } from "./combat";
+import { bossRules } from "./boss-config";
+import type { Point } from "./player-abilities";
 import { narrativeDuring, enemyTravelTime } from "./narrative-pause";
 import { Kind, enemySpecs, enemyTuning } from "./enemy-clips";
 import { advanceAttack, beginAttack, canBeginAttack } from "./enemy-attacks";
 import { clearOfStacks, moveAroundStacks } from "./archive-layout";
-export function spawnEnemy(g: Game, kind: number) {
+export function spawnEnemy(g: Game, kind: number, page?: Point) {
   if (g.enemies.length >= C.enemyCap) return;
   const spec = enemySpecs[kind];
-  let x = 0,
-    z = 0;
-  for (let attempt = 0; attempt < 32; attempt++) {
+  const site = kind === Kind.boss ? g.bossSketch : page;
+  let x = site?.x ?? 0, z = site?.z ?? 0;
+  for (let attempt = 0; !site && attempt < 32; attempt++) {
     const a = g.rng() * Math.PI * 2 + attempt * 2.399963;
     const r = AI.spawnBaseDistance + g.rng() * 5;
     x = clamp(g.player.x + Math.cos(a) * r, -22, 22);
@@ -23,7 +25,7 @@ export function spawnEnemy(g: Game, kind: number) {
       break;
     if (attempt === 31) return;
   }
-  const hp = spec.hp * (kind === Kind.boss ? 1 : 1 + g.time / AI.hpGrowthTime);
+  const hp = page ? bossRules.pageHp : spec.hp * (kind === Kind.boss ? 1 : 1 + g.time / AI.hpGrowthTime);
   const e = g.enemyPool.pop() ?? ({} as Enemy);
   Object.assign(e, {
     id: ++g.id,
@@ -46,18 +48,50 @@ export function spawnEnemy(g: Game, kind: number) {
     ink: undefined,
     inkSlow: 0,
     slowImmune: undefined,
+    page: !!page,
     ultimateKill: undefined,
     facing: g.player.x >= x ? 1 : -1,
     walk: g.rng() * 0.84,
   });
+  if (kind === Kind.boss) e.walk = 0;
   g.enemies.push(e);
 }
-export function updateHordes(g: Game, dt: number) {
+// Save poses, never pooled combat objects. The quill earns no kills or drops.
+function absorbHorde(g: Game, view?: GroundView) {
+  const sources: InkSource[] = [];
+  g.enemies = g.enemies.filter(e => {
+    if (e.hp <= 0 || e.kind === Kind.boss) return true;
+    if (view && (Math.abs(e.x - view.x) > view.halfWidth + e.radius ||
+                 Math.abs(e.z - view.z) > view.halfDepth + e.radius)) {
+      if(g.scenarioId!=="jardin_de_tinta")return true;
+      g.enemyPool.push(e);
+      return false;
+    }
+    const { id, kind, x, z, facing, walk } = e;
+    sources.push({ id, kind, x, z, facing, walk });
+    g.enemyPool.push(e);
+    return false;
+  });
+  return sources;
+}
+
+export function updateHordes(g: Game, dt: number, view?: GroundView) {
+  const drawAt = C.bossAt - AI.bossDrawing;
+  if (!g.bossSpawned && !g.bossSketch && g.time >= drawAt - AI.bossAbsorption) {
+    const site = sketchSite(g.player, enemySpecs[Kind.boss].radius, g.scenario.obstacles);
+    if (site) {
+      g.bossSketch = { ...site, sources: absorbHorde(g, view) };
+      g.feedback.special("quill-write", g.time);
+    }
+  }
+  if (g.bossSketch && g.time < C.bossAt) return;
   if (!g.bossSpawned && g.time >= C.bossAt) {
     spawnEnemy(g, Kind.boss);
     if (g.enemies.some((e) => e.kind === Kind.boss)) {
       g.bossSpawned = true;
       g.bossEnteredAt = g.time;
+      g.bossSketch = undefined;
+      g.feedback.special("margin-seal", g.time);
     }
   }
   g.spawn -= dt;
@@ -128,40 +162,12 @@ export function updateEnemies(
       }
     }
     if (e.kind === Kind.boss) {
-      move = d > 5 ? 1 : 0;
-      e.phase = e.timer < AI.bossWarning ? 1 : 0;
-      if (e.timer <= 0) {
-        e.phase = 0;
-        e.timer = AI.bossCooldown;
-        if (g.bossPattern % 2 === 0) {
-          for (let i = 0; i < AI.bossRingCount; i++) {
-            const a =
-              (i / AI.bossRingCount) * Math.PI * 2 + g.bossPattern * 0.2;
-            shoot(
-              g,
-              e.x,
-              e.z,
-              Math.cos(a) * AI.bossRingSpeed,
-              Math.sin(a) * AI.bossRingSpeed,
-              18,
-              true,
-            );
-          }
-        } else {
-          const a = Math.atan2(p.z - e.z, p.x - e.x);
-          for (let i = -2; i <= 2; i++)
-            shoot(
-              g,
-              e.x,
-              e.z,
-              Math.cos(a + i * 0.17) * AI.bossFanSpeed,
-              Math.sin(a + i * 0.17) * AI.bossFanSpeed,
-              20,
-              true,
-            );
-        }
-        g.bossPattern++;
-      }
+      if (g.bossAttacks.update(g, e, dt, point => spawnEnemy(g, Kind.borron, point))) continue;
+      const stride = bossStride(g.scenarioId, d, g.bossAttacks.cast ? AI.bossCooldown - .5 : e.timer, g.bossPattern);
+      const rx = d < .001 ? -e.facing : p.x - e.x, rz = p.z - e.z;
+      tx = e.x + rx * stride.forward - rz * stride.side;
+      tz = e.z + rz * stride.forward + rx * stride.side;
+      move = stride.pace;
     }
     const targetD = Math.hypot(tx - e.x, tz - e.z) || 1;
     const speed = e.speed * move;
@@ -169,10 +175,12 @@ export function updateEnemies(
     const dz = (tz - e.z) / targetD;
     const step = speed * enemyTravelTime(field, e, dx * speed, dz * speed, dt, g.time - dt);
     moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true, g.scenario.obstacles);
-    const facingX = e.kind === Kind.errata ? p.x - e.x : dx * move;
+    const facingX = e.kind === Kind.errata || e.kind === Kind.boss ? p.x - e.x : dx * move;
     if (Math.abs(facingX) > 0.08) e.facing = Math.sign(facingX);
-    if (move || e.kind === Kind.errata) e.walk += dt;
+    if (e.kind === Kind.boss) advanceBossWalk(e, dt);
+    else if (move || e.kind === Kind.errata) e.walk += dt;
     const bodyDamage = enemySpecs[e.kind].contact;
+    if (e.kind === Kind.boss && g.bossEnteredAt !== undefined && g.time - g.bossEnteredAt < AI.bossContactGrace) continue;
     if (bodyDamage && dist(e, p) < e.radius + 0.45) g.takeDamage(bodyDamage);
   }
 }

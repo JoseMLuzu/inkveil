@@ -1,3 +1,5 @@
+import { BossAttacks } from "./boss-attacks";
+import type { GroundView, InkSource } from "./boss-motion";
 import { scenarios, type ScenarioId } from "./archive-layout";
 import { attackIntervalScale, passiveValue } from "./passive-config";
 import {
@@ -100,9 +102,11 @@ export class Game {
   burstCooldown = 0;
   ultimateCharge: number = 0;
   bossSpawned = false;
+  bossSketch?: Point & { sources?: InkSource[] };
   bossEnteredAt: number | undefined;
   bossDead = false;
   bossPattern = 0;
+  bossAttacks = new BossAttacks();
   hitSerial = 0;
   blankPage?: BlankPage;
   constructor(public rng = Math.random) {}
@@ -141,6 +145,7 @@ export class Game {
     this.orbitTimer = 0;
     this.trailTimer = 0;
     this.bossSpawned = false;
+    this.bossSketch = undefined;
     this.bossEnteredAt = undefined;
     this.bossDead = false;
     this.bossPattern = 0;
@@ -190,6 +195,7 @@ export class Game {
       this.effects.push({ x, z, radius, life, maxLife: life, kind, angle });
   }
   private clearAbilityState() {
+    this.bossAttacks = new BossAttacks();
     this.abilities.reset();
     this.blankPage = undefined;
     this.burstCooldown = this.player.invincible = 0;
@@ -384,7 +390,7 @@ export class Game {
     }
     return true;
   }
-  step(dt: number, axis: { x: number; z: number }) {
+  step(dt: number, axis: Point, view?: GroundView) {
     if (this.state !== "playing") return;
     this.time += dt;
     this.feedback.expire(this.time);
@@ -401,7 +407,7 @@ export class Game {
       e.life -= dt;
       return e.life > 0;
     });
-    updateHordes(this, dt);
+    updateHordes(this, dt, view);
     updatePaint(this);
     updateEnemies(this, dt, this.previousPlayer);
     updateEnemyHazards(this, dt);
@@ -428,12 +434,14 @@ export class Game {
         this.time,
       );
       // Keep only pose data: the enemy itself can return to the pool immediately.
-      if (e.kind !== Kind.boss) death.defeated = { kind: e.kind, facing: e.facing, walk: e.walk };
+      if (e.kind !== Kind.boss && !e.page) death.defeated = { kind: e.kind, facing: e.facing, walk: e.walk };
       if (e.kind === Kind.boss) {
         this.bossDead = true;
-        p.flame = 100;
+        this.bossAttacks = new BossAttacks();
+        this.shots = this.shots.filter(s => s.style !== "ivory" && s.style !== "crimson");
       }
-      if (e.kind === Kind.recorte && !this.manuscript && !this.pickups.some((o) => o.kind === "manuscript"))
+      const elite=e.kind===Kind.recorte || e.kind===GardenKind.scarecrow;
+      if (elite && !this.manuscript && !this.pickups.some((o) => o.kind === "manuscript"))
         this.drop(e.x - 0.4, e.z, "manuscript", 1);
       this.drop(
         e.x,
@@ -483,6 +491,7 @@ export class Game {
     // Show the results before processing a queued choice.
     if (p.hp <= 0) {
       p.hp = 0;
+      this.bossSketch = undefined;
       this.clearEnemyHazards();
       this.clearPlayerInk();
       for (const enemy of this.enemies) {
