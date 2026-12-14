@@ -1,3 +1,4 @@
+import { gardenRooted } from "./garden-config";
 import { moveAroundStacks, stackRayDistance } from "./archive-layout";
 import {
   dashTuning, narrativeTuning, playerRadius, tachaduraImpact, tachaduraTravelEnd, ultimateHitCueCap,
@@ -258,7 +259,7 @@ export class PlayerAbilities {
       if (enemy.hp <= 0 || !narrativeContains(field, enemy.x, enemy.z)) continue;
       const style = enemy.kind === Kind.boss || cues++ < ultimateHitCueCap ? "ink-hit" : "quiet";
       hurt(g, enemy, damage, style, false, 0, true);
-      if (!final || enemy.hp <= 0 || enemy.kind === Kind.boss) continue;
+      if (!final || enemy.hp <= 0 || enemy.kind === Kind.boss || gardenRooted(enemy)) continue;
       const x = enemy.x - field.x;
       const z = enemy.z - field.z;
       const length = Math.hypot(x, z);

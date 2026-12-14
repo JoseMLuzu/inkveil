@@ -1,3 +1,5 @@
+import { GardenState } from "./garden-combat";
+import { GardenKind, gardenRules } from "./garden-config";
 import { RelicCombat } from "./relic-combat";
 import { combine, relicCards, rank, relicFusionRank, recipes, canCombine } from "./relics";
 import { BossAttacks } from "./boss-attacks";
@@ -70,6 +72,7 @@ export class Game {
   get character() {
     return characters[this.player.characterId];
   }
+  garden = new GardenState();
   relic = new RelicCombat();
   stat(id: "range"|"knockback"|"persistence"|"critical") {
     return passiveValue(this.build.passives,id) + this.legacy.bonus(id)/100;
@@ -226,6 +229,7 @@ export class Game {
       this.effects.push({ x, z, radius, life, maxLife: life, kind, angle });
   }
   private clearAbilityState() {
+    this.garden = new GardenState();
     this.relic = new RelicCombat();
     this.bossAttacks = new BossAttacks();
     this.abilities.reset();
@@ -277,7 +281,7 @@ export class Game {
       return false;
     this.player.hp -= this.relic.absorb(this, amount, source);
     if (this.player.hp === 0) this.abilities.narrativeField = undefined;
-    if (!periodic) this.player.invincible = this.bossSpawned && !this.bossDead ? bossRules.protection : playerHitProtection;
+    if (!periodic) this.player.invincible = this.bossSpawned && !this.bossDead ? bossRules.protection : this.scenarioId==="jardin_de_tinta" ? gardenRules.protection : playerHitProtection;
     this.hitSerial++;
     this.feedback.emit("hurt", this.player.x, this.player.z, this.time);
     this.effect("hit", this.player.x, this.player.z, 1, 0.3);
@@ -447,7 +451,7 @@ export class Game {
     this.previousPlayer.x = p.x;
     this.previousPlayer.z = p.z;
     const movementLocked = this.abilities.advanceMovement(this, dt);
-    const speed = this.character.movement * p.movementBonus * (1 + passiveValue(this.build.passives, "movement"));
+    const speed = this.garden.slow * this.character.movement * p.movementBonus * (1 + passiveValue(this.build.passives, "movement"));
     updatePlayer(p, dt, axis, speed, movementLocked, this.scenario.obstacles);
     if (!movementLocked) this.abilities.remember(p.x - this.previousPlayer.x, p.z - this.previousPlayer.z);
     this.burstCooldown = Math.max(0, this.burstCooldown - dt);
@@ -459,6 +463,7 @@ export class Game {
     this.relic.tick(this);
     updatePaint(this);
     updateEnemies(this, dt, this.previousPlayer);
+    this.garden.update(this);
     updateEnemyHazards(this, dt);
     const waveRadius = updateBlankPage(this, dt);
     this.grid.rebuild(this.enemies);
@@ -474,6 +479,7 @@ export class Game {
     updateInkStatuses(this);
     this.enemies = this.enemies.filter((e) => {
       if (e.hp > 0) return true;
+      if(e.spent){this.enemyPool.push(e);return false;}
       this.kills++;
       this.relic.kill(this,e);
       const vitality = this.legacy.bonus("vitalInk") || this.build.passives.vitalInk;
@@ -493,7 +499,7 @@ export class Game {
         this.bossAttacks = new BossAttacks();
         this.shots = this.shots.filter(s => s.style !== "ivory" && s.style !== "crimson");
       }
-      const elite=e.kind===Kind.recorte;
+      const elite=e.kind===Kind.recorte || e.kind===GardenKind.scarecrow;
       if (elite && !this.manuscript && !this.pickups.some((o) => o.kind === "manuscript"))
         this.drop(e.x - 0.4, e.z, "manuscript", 1);
       this.drop(
@@ -504,7 +510,7 @@ export class Game {
           ? 150
           : elite
             ? 22
-            : e.kind === Kind.devorador
+            : e.kind === Kind.devorador || e.kind===GardenKind.bud
               ? 12
               : 5,
       );

@@ -1,3 +1,4 @@
+import { gardenSpecs } from "./garden-config";
 import { C, clamp } from "./config";
 import { stackRayDistance, type Obstacles } from "./archive-layout";
 import locomotion from "./assets/enemy-animations.json";
@@ -94,6 +95,7 @@ export const enemySpecs = [
     radius: 0.88,
     contact: stats.recorte.contactDamage,
   },
+  ...gardenSpecs,
 ];
 
 function move(id: string) {

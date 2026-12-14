@@ -1,3 +1,4 @@
+import { gardenRooted } from "./garden-config";
 import { passiveValue } from "./passive-config";
 import { moveAroundStacks } from "./archive-layout";
 import { hurt } from "./combat";
@@ -62,7 +63,7 @@ export function updateBlankPage(g: Game, dt: number) {
     if (distance > radius + e.radius) continue;
     page.hits.add(e.id);
     hurt(g, e, C.burstDamage, "hit", false);
-    if (e.hp <= 0 || e.kind === Kind.boss) continue;
+    if (e.hp <= 0 || e.kind === Kind.boss || gardenRooted(e)) continue;
     const push = C.burstPush * (page.pushScale ?? 1) * (e.kind === Kind.recorte ? C.burstElitePushRatio : 1);
     const nx = distance > 0 ? dx / distance : 1;
     const nz = distance > 0 ? dz / distance : 0;

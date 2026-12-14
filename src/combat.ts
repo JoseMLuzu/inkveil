@@ -1,3 +1,4 @@
+import { gardenRules } from "./garden-config";
 import { Relic as R, rank, value } from "./relics";
 import { tuning } from "./relic-combat";
 import { criticalMultiplier } from "./passive-config";
@@ -99,7 +100,7 @@ export function shoot(
   s.vx = dx;
   s.vz = dz;
   s.life =
-    style === "ivory" || style === "crimson" ? bossRules.petalLife : style === "errata"
+    style === "thorn" ? gardenRules.needleLife : style === "ivory" || style === "crimson" ? bossRules.petalLife : style === "errata"
       ? enemyTuning.errata.projectileLife
       : hostile
         ? 7
@@ -301,7 +302,7 @@ export function updateShots(
         startX + (s.x - startX) * protectedFraction - vulnerableFrom.x,
         startZ + (s.z - startZ) * protectedFraction - vulnerableFrom.z,
         s.x - g.player.x, s.z - g.player.z, 0, 0,
-      ) < 0.65 ** 2) {
+      ) < (s.style==="thorn"?.46:.65) ** 2) {
         g.takeDamage(s.damage, false, g.enemies.find(e=>e.id===s.ownerId));
         s.life = 0;
       }

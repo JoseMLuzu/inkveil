@@ -46,6 +46,7 @@ export interface Enemy extends MovingPoint {
   ink?: InkEnemyState;
   inkSlow: number;
   page?: boolean;
+  spent?: boolean;
   ultimateKill?: boolean;
   slowImmune?: boolean;
 }
@@ -62,7 +63,7 @@ export interface Shot extends MovingPoint {
   criticalChance?: number;
   ownerId?: number;
   age?: number;
-  style?: "errata" | "ember-chain" | "ivory" | "crimson" | "blot";
+  style?: "thorn" | "errata" | "ember-chain" | "ivory" | "crimson" | "blot";
 }
 export interface Pickup extends MovingPoint {
   kind: "xp" | "coin" | "manuscript";
