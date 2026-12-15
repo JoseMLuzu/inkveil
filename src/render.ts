@@ -312,9 +312,9 @@ export class View {
 
     this.character.updateAura(
       p,
-      t,
+      time,
       aura && g.state !== "title" && reveal >= 1,
-      this.low,
+      reducedSpecials,
     );
     let shake = 0;
     if (!this.low && !this.reducedMotion.matches) {
