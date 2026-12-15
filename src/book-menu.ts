@@ -212,7 +212,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     };
     const help = {
       sound: "Activa los sonidos del menú, el ambiente y los golpes en combate.",
-      image: "Reduce los efectos para aligerar el combate. El aura solo cambia el aspecto del Peregrino.",
+      image: "Reduce los efectos para aligerar el combate. El aura añade gotas de tinta o fragmentos de papel al caminar de lado.",
       diagnostics: "Prueba un arma al máximo o una fusión desde el inicio. Elige Partida normal para volver al equipo de tu personaje.",
       controls: "",
     };
