@@ -52,8 +52,10 @@ export class AtlasCharacter {
       }
       const texture = new T.Texture(image);
       texture.colorSpace = T.SRGBColorSpace;
-      texture.magFilter = texture.minFilter = T.LinearFilter;
-      texture.generateMipmaps = false;
+      const profile = clip === "walk_right" || clip === "walk_left";
+      texture.magFilter = T.LinearFilter;
+      texture.minFilter = profile ? T.LinearMipmapLinearFilter : T.LinearFilter;
+      texture.generateMipmaps = profile;
       texture.needsUpdate = true;
       const echo = id === "el_borrado" || id === "el_cartografo" ? texture.clone() : undefined;
       const sheet = { body: texture, echo };

@@ -164,8 +164,8 @@ export class Character {
     );
     texture.colorSpace = T.SRGBColorSpace;
     texture.magFilter = T.LinearFilter;
-    texture.minFilter = T.LinearFilter;
-    texture.generateMipmaps = false;
+    texture.minFilter = sheet === "side" ? T.LinearMipmapLinearFilter : T.LinearFilter;
+    texture.generateMipmaps = sheet === "side";
     return texture;
   }
 
