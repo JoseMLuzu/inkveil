@@ -28,6 +28,7 @@ export class AtlasCharacter {
   private pace = 0;
   private lastX = 0;
   private lastZ = 0;
+  walkHeading = 0;
   private dashId = -1;
   private readonly echoSize = new T.Vector3();
   private displayedClip?: AtlasClip;
@@ -77,6 +78,7 @@ export class AtlasCharacter {
     ranged: RangedInk,
   ) {
     const id = p.characterId;
+    this.walkHeading = 0;
     this.gesture.visible = false;
     if (id === "peregrino" || !visible) {
       this.body.visible = this.echo.visible = false;
@@ -155,6 +157,7 @@ export class AtlasCharacter {
       size * proportions.height * (1 - spring * .027 + breath),
       1,
     );
+    if (!casting && (clip === "walk_left" || clip === "walk_right")) this.walkHeading = clip === "walk_left" ? -1 : 1;
     this.body.visible = true;
     if (casting && p.hp > 0) this.drawGesture(casting);
 

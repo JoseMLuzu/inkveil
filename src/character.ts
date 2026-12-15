@@ -1,3 +1,4 @@
+import { WalkAura } from "./walk-aura";
 import { AtlasCharacter } from "./atlas-character";
 import type { CharacterId } from "./character-config";
 import * as T from "three";
@@ -45,6 +46,7 @@ export class Character {
   private readonly scarfSide = { value: 1 };
   private readonly shadowTime = { value: 0 };
   private readonly shadowAura = { value: 0 };
+  private readonly trail: WalkAura;
   private readonly aura: PeregrinoAura;
   private player?: Player;
   private readonly textures: Record<Sheet, T.Texture>;
@@ -94,6 +96,7 @@ export class Character {
 
   constructor(cameraUpY: number) {
     this.illustrated = new AtlasCharacter(this.root, Math.sqrt(1 - cameraUpY ** 2));
+    this.trail = new WalkAura(cameraUpY, this.root);
     this.aura = new PeregrinoAura(cameraUpY);
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.position.y = 0.04;
@@ -294,7 +297,14 @@ export class Character {
   }
 
   updateAura(player: Player, time: number, enabled: boolean, reduced: boolean) {
-    const visible = enabled && player.hp > 0 && this.sprite.visible;
+    const pilgrim = player.characterId === "peregrino";
+    const heading = pilgrim
+      ? (this.moving && this.sprite.visible && facingArt[this.facing].sheet === "side" ? (this.facing === "left" ? -1 : 1) : 0)
+      : this.illustrated.walkHeading;
+    const active = enabled && player.hp > 0;
+    if (this.player !== player) this.trail.draw(player.characterId, time, 0);
+    this.trail.draw(player.characterId, time, active && !reduced ? heading : 0);
+    const visible = active && this.sprite.visible && !heading;
     if (player !== this.player || (this.aura.root.visible && !visible))
       this.aura.reset(time);
     this.player = player;
@@ -312,6 +322,7 @@ export class Character {
   }
 
   dispose() {
+    this.trail.dispose();
     this.aura.dispose();
     this.illustrated.dispose();
     for (const texture of Object.values(this.textures)) texture.dispose();
