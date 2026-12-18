@@ -1,0 +1,10 @@
+{
+  "personaje": "La Flor Marchita",
+  "archivo": "Flor_Marchita_Base.png",
+  "estado": "pose base estática",
+  "lienzoPx": [1024, 1536],
+  "anclaSueloPx": [506, 1521],
+  "origen": "esquina superior izquierda",
+  "cajaVisibleAlfa32Px": [48, 18, 963, 1521],
+  "altoVisiblePx": 1503
+}
