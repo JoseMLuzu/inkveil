@@ -1,0 +1,126 @@
+{
+  "atlas": "Atlas_Jardin.png",
+  "coordenadas": "origen arriba a la izquierda",
+  "enemigos": [
+    {
+      "id": "borron_marchito",
+      "nombre": "Borrón marchito",
+      "archivo": "sprites/borron_marchito.png",
+      "celda": {
+        "x": 0,
+        "y": 0,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 336.1460957178841,
+        "alto": 425
+      },
+      "altoVisibleAnterior": 1.77
+    },
+    {
+      "id": "tachon_espinoso",
+      "nombre": "Tachón espinoso",
+      "archivo": "sprites/tachon_espinoso.png",
+      "celda": {
+        "x": 512,
+        "y": 0,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 440,
+        "alto": 273.0701754385965
+      },
+      "altoVisibleAnterior": 1.71
+    },
+    {
+      "id": "injerto",
+      "nombre": "El Injerto",
+      "archivo": "sprites/injerto.png",
+      "celda": {
+        "x": 1024,
+        "y": 0,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 410.86698337292165,
+        "alto": 425
+      },
+      "altoVisibleAnterior": 2.2
+    },
+    {
+      "id": "enredadera",
+      "nombre": "La Enredadera",
+      "archivo": "sprites/enredadera.png",
+      "celda": {
+        "x": 0,
+        "y": 512,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 343.1619256017505,
+        "alto": 425
+      },
+      "altoVisibleAnterior": 2.43
+    },
+    {
+      "id": "capullo",
+      "nombre": "El Capullo",
+      "archivo": "sprites/capullo.png",
+      "celda": {
+        "x": 512,
+        "y": 512,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 346.7849223946785,
+        "alto": 425
+      },
+      "altoVisibleAnterior": 2.5
+    },
+    {
+      "id": "espantapajaros",
+      "nombre": "El Espantapájaros",
+      "archivo": "sprites/espantapajaros.png",
+      "celda": {
+        "x": 1024,
+        "y": 512,
+        "ancho": 512,
+        "alto": 512
+      },
+      "anclaPx": [
+        256,
+        463
+      ],
+      "cajaVisiblePx": {
+        "ancho": 440,
+        "alto": 386.9120654396728
+      },
+      "altoVisibleAnterior": 2.52
+    }
+  ]
+}
