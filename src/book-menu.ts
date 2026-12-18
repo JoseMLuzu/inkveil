@@ -10,7 +10,7 @@ import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import { mountCharacterPreview } from "./character-preview";
 import { titleArtwork, titleScreen } from "./title-screen";
-import { codexArtwork } from "./codex-art";
+import { codexArtwork, soundEmblem } from "./codex-art";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionPortrait } from "./fusion-art";
 import { manuscriptSource, fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
@@ -86,6 +86,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     <div class="book-room" aria-hidden="true"></div><div class="book-motes" aria-hidden="true"></div>
     <div class="book-content"></div><p class="book-status" role="status" aria-live="polite"></p>
   </section>`;
+  if (!import.meta.env.DEV) ui.g.practice = "";
   const menu = host.querySelector<HTMLElement>(".book-menu")!;
   const content = menu.querySelector<HTMLElement>(".book-content")!;
   const status = menu.querySelector<HTMLElement>(".book-status")!;
@@ -212,8 +213,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       controls: "",
     };
     const emblem = tab === "image" ? `<img src="${heroes[0].art}" alt=""><span class="aura-sample" aria-hidden="true"></span>`
-      : tab === "diagnostics" ? practicePreview() : optionIcon(tab);
-    return spread(`<nav class="book-options-tabs" aria-label="Secciones de opciones">${(Object.keys(optionsTabs) as OptionsTab[]).map(key =>
+      : tab === "diagnostics" ? practicePreview() : tab === "sound" ? soundEmblem() : optionIcon(tab);
+    return spread(`<nav class="book-options-tabs" aria-label="Secciones de opciones">${(Object.keys(optionsTabs) as OptionsTab[]).filter(key => key !== "diagnostics" || import.meta.env.DEV).map(key =>
       `<button type="button" class="book-control" data-option="${key}" aria-pressed="${key === tab}">${optionIcon(key)}${optionsTabs[key]}<span aria-hidden="true">›</span></button>`
     ).join("")}</nav>`, `
       <h2>${optionsTabs[tab]}</h2>
@@ -299,6 +300,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (next === "chapter" && page !== "choose-character") heroFirst = page === "characters" && inspected.status === "playable";
     if (next === "choose-character") heroFirst = false;
     if ((next === "cover" || next === "chapter") && inspected.status !== "playable") inspected = heroes[0];
+    if (next === "options" && nextOptions === "diagnostics" && !import.meta.env.DEV) return;
     if (next === page && (next === "options" || next === "archive")) {
       archiveTab = nextArchive;
       optionsTab = nextOptions;
@@ -477,7 +479,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   });
   content.addEventListener("change", (event) => {
     if (changing || !(event.target instanceof HTMLSelectElement)) return;
-    if (event.target.matches("[data-practice]")) {
+    if (import.meta.env.DEV && event.target.matches("[data-practice]")) {
       ui.g.practice = event.target.value;
       const preview = content.querySelector('[data-emblem="diagnostics"]');
       if (preview) preview.innerHTML = practicePreview();
