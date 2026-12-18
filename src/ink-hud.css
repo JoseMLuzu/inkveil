@@ -70,6 +70,9 @@
   aspect-ratio:1;padding:0;color:inherit;border-radius:9px;font-size:22px;pointer-events:auto;
 }
 .tools button[aria-pressed="true"] { border-color: #dcab80; color: #ffecbc; }
+.tools svg { width: 1em; height: 1em; }
+.tools button:is(:hover,:focus-visible) { background: var(--seal-paint); border-color:#ffe2ab; }
+.tools button:active { box-shadow: inset 0 2px 5px #290e0b,0 1px 3px #170b09aa; }
 .pause-icon { width: 12px; height: 14px; border-inline: 3px solid currentColor; }
 .sound-icon { position: relative; width: 20px; height: 18px; }
 .sound-icon i { position: absolute; inset: 1px 8px 1px 0; background: currentColor; clip-path: polygon(0 32%, 37% 32%, 100% 0, 100% 100%, 37% 68%, 0 68%); }
@@ -295,14 +298,15 @@
 }
 #ui:not([data-screen="playing"]) #boss-signature { visibility: hidden; }
 #ui[data-screen="playing"] #boss-signature:not([hidden]) + #boss {
-  margin-top: calc(var(--signature-width) * .2);
+  top: clamp(92px, 9vw, 115px);
+  margin-top: calc(var(--signature-width) * .22);
   width: calc(var(--signature-width) * .68);
   padding: 0;
 }
 #boss-signature:not([hidden]) + #boss #boss-name { display: none; }
 #boss-signature:not([hidden]) + #boss .bar { margin: 0; }
 @media (max-width: 560px) {
-  #boss-signature { top: 132px; }
+  #boss-signature, #ui[data-screen="playing"] #boss-signature:not([hidden]) + #boss { top: 132px; }
 }
 
 .hud-passive .hud-pips i {

@@ -40,7 +40,10 @@ export const inkHud = `
   <div class="night"><small class="hud-sr" id="arena-caption">El Archivo Olvidado</small><strong id="clock"></strong><div class="timeline"><i id="time-fill"></i></div></div>
   <div class="tools">
     <button type="button" id="sound" aria-label="Sonido" title="Sonido"><span class="sound-icon" aria-hidden="true"><i></i></span></button>
-    <button type="button" id="settings" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true">⚙</span></button>
+    <button type="button" id="settings" aria-label="Ajustes" title="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8">
+        <path d="M10 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5Z"/>
+        <circle cx="12" cy="12" r="3.5"/>
+      </svg></button>
     <button type="button" id="pause" aria-label="Pausa (Escape)" title="Pausa (Esc)"><span class="pause-icon" aria-hidden="true"></span></button>
   </div>
 </header>
