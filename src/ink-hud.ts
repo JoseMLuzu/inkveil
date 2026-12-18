@@ -1,3 +1,4 @@
+import { cardCopy } from "./card-copy";
 import { relics } from "./relics";
 import { relicArt } from "./relic-art";
 
@@ -111,25 +112,22 @@ export function upgradeCard(card: Card, index: number, g: Game) {
   const owned = g.build.weapons[id] ?? 0;
   const item = card.relic===undefined ? undefined : relics[card.relic];
   const kind = item ? item.receta ? "fusion" : "passive" : card.fusion ? "fusion" : card.category === "Evolución" ? "evolution" : weapon ? "weapon" : "restoration";
-  const category = card.completes ? "Completa fusión" : kind === "weapon" ? owned ? "Mejora de arma" : "Nueva arma" : card.category;
-  const advancement = /^(\d+) → (\d+) \/ (\d+)$/.exec(card.level);
-  const level = item && advancement ? ["Nivel I / III", "Nivel II / III", "Nivel III / III"][Number(advancement[1])] : advancement ? `Nivel ${card.level}` : card.level;
-  const pips = advancement ? Array.from({ length: Number(advancement[3]) }, (_, i) => {
-    const index = i + 1;
-    const state = index === Number(advancement[2]) ? "next" : index <= Number(advancement[1]) ? "owned" : "";
-    return `<i class="${state}"></i>`;
-  }).join("") : "";
-  const primary = card.completes ? "✦ " + card.completes : item?.receta ? item.receta.map(i=>relics[i].nombre).join(" + ") : card.fusion ? `${fusionRecipes[card.fusion].damage} de daño base` : "";
-  const effect = item ? null : /^(\d+ de daño[^.]*|\+[^.;]+|Recupera [^.]+)[.;]\s*/.exec(card.description);
-  const description = effect ? card.description.slice(effect[0].length) : card.description;
-  return `<button type="button" class="card${item?" relic-card":""}" data-kind="${kind}" data-choice="${index}">
+  const category = kind === "fusion" ? "Fusión" : item ? "Reliquia" : kind === "weapon" ? "Arma" : card.category;
+  const [level, effect, description] = cardCopy(card);
+  const pair = card.fusion ? fusionRecipes[card.fusion].pair : undefined;
+  const ingredients = item?.receta?.map(relicIcon) ?? pair?.map(w => weaponArtwork(w, g.build.weapons[w]));
+  const recipe = item?.receta?.map(i => relics[i].nombre).join(" + ") ?? card.level;
+  const label = [category, card.name, card.level, ingredients && item ? recipe : "", card.description, card.completes, index + 1].filter(Boolean).join(". ");
+  return `<button type="button" class="card" data-kind="${kind}" data-choice="${index}" aria-label="${label}" title="${card.description}">
     <span class="card-top"><small>${category}</small></span>
     <span class="card-art">${item ? relicIcon(item.id) : card.fusion ? fusionPortrait(card.fusion) : weapon ? weaponArtwork(id, owned + 1) : `<span class="card-seal" aria-hidden="true"><i>${mark(card.id)}</i></span>`}</span>
     <span class="card-name">${card.name}</span>
-    <em>${level}</em>
-    ${pips ? `<span class="card-pips" aria-hidden="true">${pips}</span>` : ""}
-    ${primary || effect ? `<strong class="card-stat">${primary || effect?.[1]}</strong>` : ""}
+    <span class="card-rule" aria-hidden="true"></span>
+    ${level ? `<em>${level}</em>` : ""}
+    ${effect ? `<strong class="card-stat">${effect}</strong>` : ""}
     ${description ? `<span class="card-description">${description}</span>` : ""}
-    <span class="card-action">Elegir <kbd>${index + 1}</kbd></span>
+    ${card.completes ? `<span class="card-completes">✦ Completa ${card.completes}</span>` : ""}
+    ${ingredients ? `<span class="card-pair" title="${recipe}" aria-label="${recipe}">${ingredients.join("")}</span>` : ""}
+    <kbd>${index + 1}</kbd>
   </button>`;
 }

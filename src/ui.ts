@@ -282,12 +282,10 @@ export class UI {
       const fusing = g.state === "fusion";
       const token = g.choiceToken;
       overlay.innerHTML = `<section class="overlay upgrade-overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="selection">
-        <span class="selection-ornament" aria-hidden="true">◇</span>
         <h1 id="upgrade-title">${fusing ? g.cards.every(c=>c.relic!==undefined) ? "El Relicario" : "Fusiones" : "Escribe tu siguiente trazo"}</h1>
-        <p class="selection-state">${fusing ? "Elige una fusión" : `Nivel ${g.level} · Partida en pausa${g.pending > 1 ? " · " + g.pending + " elecciones pendientes" : ""}`}</p>
+        ${!fusing && g.pending > 1 ? `<p class="selection-state">${g.pending} elecciones pendientes</p>` : ""}
         <div class="cards">${g.cards.map((card, index) => upgradeCard(card, index, g)).join("")}</div>
         ${fusing ? '<p class="fusion-note">La fusión consume ambas piezas y libera un espacio. Las reliquias se fusionan gratis.</p><button type="button" class="fusion-later">Más tarde <kbd>Esc</kbd></button>' : `<details><summary>Ver requisitos de fusión</summary><p>${fusionRequirements}</p><p><b>Relicario · Dos piezas desde nivel ${relicFusionLabel} · Gratis</b><br>${relicRequirements.join("<br>")}</p></details>`}
-        <p class="hint">Ratón · Flechas y Enter · Teclas ${g.cards.map((_,i)=>`<kbd>${i+1}</kbd>`).join(" ")}</p>
       </div></section>`;
       const cards = Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-choice]"));
       let highlighted: HTMLButtonElement | undefined;

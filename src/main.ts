@@ -1,6 +1,7 @@
 import { specialKey } from "./character-config";
 import "./style.css";
 import "./ink-hud.css";
+import "./choices.css";
 import "./book-menu.css";
 import "./book-selector.css";
 import "./chapter-select.css";
