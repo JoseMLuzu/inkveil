@@ -1,11 +1,12 @@
+import { paintInkLine, paintWarningDrops, warningInk, warningIvory } from "./attack-marks";
 import { archiveRandom } from "./archive-paper";
 import { bossRules as rules } from "./boss-config";
 import { C, clamp } from "./config";
 
 type Brush = CanvasRenderingContext2D;
-const black = "#1a1019",
-  ivory = "#ffe8bb",
-  wine = "#882039";
+const black = warningInk,
+  ivory = warningIvory,
+  stain = "#39333d";
 
 function line(ctx: Brush, color: string, width: number) {
   ctx.lineWidth = width;
@@ -23,9 +24,7 @@ export function bindingSeam(ctx: Brush, length: number, age: number) {
   ctx.moveTo(0, 0);
   ctx.lineTo(length, 0);
   if (age < 0) {
-    line(ctx, "#96153266", 2 * rules.threadRadius);
-    line(ctx, wine, 0.16);
-    line(ctx, ivory, 0.045);
+    paintInkLine(ctx, {x:0,z:0}, {x:length,z:0}, rules.threadRadius, 1+age);
   } else {
     ctx.globalAlpha = Math.min(1, wet * 3);
     ctx.beginPath();
@@ -42,7 +41,7 @@ export function bindingSeam(ctx: Brush, length: number, age: number) {
       const x = length * random(),
         y = (random() - 0.5) * 2.4;
       const r = 0.035 + 0.11 * random() ** 2;
-      ctx.fillStyle = i % 6 ? black : wine;
+      ctx.fillStyle = i % 6 ? black : stain;
       ctx.beginPath();
       ctx.ellipse(x, y, r * 1.55, r, y, 0, 2 * Math.PI);
       ctx.fill();
@@ -50,7 +49,7 @@ export function bindingSeam(ctx: Brush, length: number, age: number) {
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(length, 0);
-    line(ctx, wine, 0.22);
+    line(ctx, stain, 0.22);
     line(ctx, ivory, 0.09 * wet);
   }
   // Crossed sutures emerge from the wound along the aim axis.
@@ -59,7 +58,7 @@ export function bindingSeam(ctx: Brush, length: number, age: number) {
     ctx.beginPath();
     ctx.moveTo(x - 0.22, -span);
     ctx.quadraticCurveTo(x + 0.15, -0.09, x + 0.22, span);
-    line(ctx, age < 0 ? wine : black, age < 0 ? 0.075 : 0.24);
+    line(ctx, age < 0 ? stain : black, age < 0 ? 0.075 : 0.24);
     if (age < 0) continue;
     line(ctx, ivory, 0.07 * wet);
     ctx.fillStyle = ivory;
@@ -74,7 +73,7 @@ export function closingPage(ctx: Brush, width: number, age: number) {
   const edge = width * (1 - clamp(1 + age / 0.36, 0, 1) ** 3);
   const wet = clamp(1 - age / 0.65, 0, 1);
   ctx.globalAlpha = Math.min(1, wet * 2.8);
-  ctx.fillStyle = "#94153555";
+  ctx.fillStyle = "#211b2942";
   ctx.fillRect(0, -C.arena, width, C.arena * 2);
   // All paper, bleed and gloss stay on the dangerous side of the margin.
   if (edge < width) {
@@ -85,8 +84,8 @@ export function closingPage(ctx: Brush, width: number, age: number) {
     ctx.clip();
     const page = ctx.createLinearGradient(0, 0, 6, 0);
     page.addColorStop(0, black);
-    page.addColorStop(0.13, "#481523ef");
-    page.addColorStop(0.22, "#8b462eaf");
+    page.addColorStop(0.13, "#332c36ef");
+    page.addColorStop(0.22, "#5d5658af");
     page.addColorStop(0.33, "#ffe5aebd");
     page.addColorStop(1, "#e6c28e77");
     ctx.fillStyle = page;
@@ -104,7 +103,7 @@ export function closingPage(ctx: Brush, width: number, age: number) {
           x += .22;
         }
       }
-      line(ctx, "#42142078", .058);
+      line(ctx, "#25202a78", .058);
       ctx.beginPath();
       ctx.moveTo(0, z - .39);
       const bleed = .5 + random() ** 3 * 2.55;
@@ -138,5 +137,11 @@ export function closingPage(ctx: Brush, width: number, age: number) {
   ctx.lineTo(0, C.arena);
   line(ctx, black, 0.31);
   line(ctx, ivory, 0.18);
-  line(ctx, wine, 0.08);
+  line(ctx, stain, 0.08);
+  if (age < 0) {
+    const progress = clamp(1 + age / 1.5,0,1);
+    // The ink bleeds into the dangerous page, leaving the corridor clear.
+    for (let z = -C.arena; z < C.arena; z += .72)
+      paintWarningDrops(ctx,.03,z,0,.87,progress,Math.floor(z/.72));
+  }
 }

@@ -1,3 +1,4 @@
+import { paintTarget, paintInkArc, paintWarningDrops, warningInk, warningIvory } from "./attack-marks";
 import { bindingSeam, closingPage } from "./binding-ink";
 import { BossInk } from "./boss-ink";
 import * as T from "three";
@@ -162,17 +163,14 @@ export class BossAttackView {
     }
     const { id, age: t, origin } = c;
     const hit = techniques[id].hit;
-    const tick =
-      id === 0
-        ? Math.floor(Math.max(0, t - hit) * 16) + Number(t >= hit)
-        : id === 5 && t >= hit && t < rules.thornEnd
-          ? 1
-          : 2 + Math.floor(t * (low ? 10 : 20));
+    const tick = id === 5 && t >= hit && t < rules.thornEnd
+      ? 1
+      : 2 + Math.floor(t * (low ? 10 : 20));
     const floorEnd = [
       hit + 0.62,
       hit + 0.65,
       rules.land,
-      hit,
+      hit + rules.waveGap * (rules.petalWaves - 1),
       hit + rules.stepGap * 2 + rules.jump + rules.bloom,
       rules.thornEnd + 0.3,
     ][id];
@@ -245,24 +243,11 @@ function paintWarnings(ctx: CanvasRenderingContext2D, c: BossCast) {
   ctx.clearRect(0, 0, half * 2, half * 2);
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, half, half);
-  const ink = "#23151f",
-    red = "#a51e36",
-    ivory = "#ffedbc";
+  const ink = warningInk, ivory = warningIvory;
   function stroke(color: string, width: number) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.stroke();
-  }
-  function warning(p: Point, radius: number, progress: number) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.z, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#88152c30";
-    ctx.fill();
-    stroke(ink, 0.15);
-    stroke(ivory, 0.065);
-    ctx.beginPath();
-    ctx.arc(p.x, p.z, radius, -Math.PI / 2, Math.PI * 2 * unit(progress) - Math.PI / 2);
-    stroke(red, 0.16);
   }
   if (id === 0 && t < hit + 0.62) {
     ctx.translate(o.x, o.z);
@@ -279,35 +264,52 @@ function paintWarnings(ctx: CanvasRenderingContext2D, c: BossCast) {
       ctx.restore();
     }
   }
-  if (id === 2 && t < rules.land) for (const p of c.points) warning(p, 0.85, t / rules.land);
-  if (id === 3 && t < hit) warning(o, 1.5 + t, t / hit);
+  if (id === 2 && t < rules.land) for (const p of c.points) paintTarget(ctx, p, 0.85, t / rules.land);
+  if (id === 3) {
+    // The waltz fires outward, leaving safe wedges between the petals.
+    const wave = t < hit ? 0 : 1 + Math.floor((t - hit) / rules.waveGap);
+    const start = wave ? hit + (wave - 1) * rules.waveGap : 0;
+    const charge = unit((t - start) / (wave ? rules.waveGap : hit));
+    ctx.save();
+    ctx.translate(o.x, o.z);
+    ctx.rotate(c.angle + wave * rules.petalTurn);
+    for (let i = 0; i < rules.petals; i++) {
+      ctx.beginPath();
+      ctx.moveTo(1, 0);
+      ctx.quadraticCurveTo(2.7, -.63, 3.9, 0);
+      ctx.quadraticCurveTo(2.7, .63, 1, 0);
+      ctx.fillStyle = "#25202a80";
+      ctx.fill();
+      stroke(ink, .11);
+      stroke(ivory, .045);
+      ctx.beginPath();
+      ctx.moveTo(1, 0);
+      ctx.lineTo(1 + 2.9 * charge, 0);
+      stroke(ivory, .095);
+      for (let j = 0; j < 3; j++) {
+        const x = 1.4+j*.88;
+        const spread = .29*Math.sin((x-1)*Math.PI/2.9);
+        paintWarningDrops(ctx,x,spread,Math.PI/2,.63,charge,j+i*3);
+        paintWarningDrops(ctx,x,-spread,-Math.PI/2,.63,charge,j+i*3+5);
+      }
+      ctx.rotate(Math.PI * 2 / rules.petals);
+    }
+    ctx.restore();
+  }
   if (id === 4)
     c.points.forEach((p, i) => {
       const age = t - hit - i * rules.stepGap - rules.jump;
-      if (age < rules.bloom) warning(p, rules.flowerRadius, age / rules.bloom);
+      if (age < rules.bloom) paintTarget(ctx, p, rules.flowerRadius, age / rules.bloom);
     });
   if (id === 5 && t < rules.thornEnd + 0.3) {
     ctx.globalAlpha = unit((rules.thornEnd + 0.3 - t) / 0.3);
     for (const { angle, radius } of c.arcs) {
-      ctx.beginPath();
-      ctx.arc(o.x, o.z, radius, angle, angle + rules.arcSpan);
-      stroke("#96162c4f", 2 * rules.thornRadius);
-      stroke(t < hit ? red : ink, t < hit ? 0.14 : 0.46);
-      stroke(t < hit ? ivory : "#c45d59", 0.08);
-      if (t < hit) {
-        // Echo the distant arcs in a small brush stroke at the supporting toe.
-        const tip = angle + rules.arcSpan * (t / hit);
+      paintInkArc(ctx,o,radius,angle,rules.arcSpan,2*rules.thornRadius,t/hit);
+      if (t >= hit) {
         ctx.beginPath();
-        ctx.arc(o.x, o.z, .78, angle, tip);
-        stroke(ink, .12);
-        ctx.beginPath();
-        ctx.arc(o.x, o.z, radius, angle, tip);
-        stroke(ink, .21);
-        stroke(ivory, .065);
-        ctx.beginPath();
-        ctx.arc(o.x + Math.cos(tip)*radius, o.z + Math.sin(tip)*radius, .21, 0, Math.PI*2);
-        ctx.fillStyle = ink;
-        ctx.fill();
+        ctx.arc(o.x,o.z,radius,angle,angle+rules.arcSpan);
+        stroke(ink,.46);
+        stroke("#dad3c3",.08);
       }
       for (let i = 0; i < 30; i++) {
         const a = angle + (rules.arcSpan * i) / 30;
@@ -319,7 +321,7 @@ function paintWarnings(ctx: CanvasRenderingContext2D, c: BossCast) {
         ctx.moveTo(0, -0.24);
         ctx.quadraticCurveTo(0.38 * h, -0.18, h, 0.25);
         ctx.quadraticCurveTo(h * 0.42, 0.07, 0, 0.21);
-        ctx.fillStyle = i % 4 ? ink : red;
+        ctx.fillStyle = ink;
         ctx.fill();
         if (t >= hit) {
           ctx.fillStyle = ivory;
