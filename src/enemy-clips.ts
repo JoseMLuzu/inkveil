@@ -28,6 +28,7 @@ export const enemyTuning = {
   },
   tachon: {
     from: 30,
+    hitPadding: 0.45,
     trigger: 8.5,
     cooldown: ms(stats.tachon.cooldownMs),
     speed: C.speed * stats.tachon.dashSpeedRatio,

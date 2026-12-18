@@ -1,3 +1,4 @@
+import { AttackMarks } from "./attack-marks";
 import { archiveCanvas, archiveTexture, archiveRandom } from "./archive-paper";
 import { gardenAtlas, thorn, petal } from "./garden-art";
 import { gardenFrames, GardenMotion } from "./garden-motion";
@@ -6,7 +7,7 @@ import { garden, gardenEntry, GardenKind as K, gardenRules as rules } from "./ga
 import binder from "/assets/enemies/bosses/Encuadernador/Encuadernador_Base.png?url";
 import flower from "/assets/enemies/bosses/Flor_Marchita/Flor_Marchita_Base.png?url";
 import type { ScenarioId } from "./archive-layout";
-import { bossRules } from "./boss-config";
+import { bossRules, volleyAngle, volleySize } from "./boss-config";
 import { FlowerPose, flowerRig } from "./flower-motion";
 import type { BossCast } from "./boss-attacks";
 import { BinderPose, binderRig } from "./binder-motion";
@@ -117,11 +118,7 @@ export class EnemyView {
   private readonly up = new T.Vector3();
   private readonly direction = new T.Vector3();
   private readonly inverse = new T.Quaternion();
-  private readonly telegraphs: T.InstancedMesh<
-    T.BufferGeometry,
-    T.MeshBasicMaterial
-  >;
-  private readonly dash: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
+  private readonly marks: AttackMarks;
   private readonly brush: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly glob: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly tint = new T.Color();
@@ -135,12 +132,7 @@ export class EnemyView {
 
   constructor(private readonly scene: T.Scene) {
     this.entrance = new BossEntrance(scene);
-    this.telegraphs = this.mark(
-      new T.RingGeometry(0.96, 1, 56),
-      C.enemyCap * 2 + enemyTuning.devorador.cap,
-      0.79,
-    );
-    this.dash = this.mark(new T.PlaneGeometry(1, 1), C.enemyCap*4+rules.trailCap, 0.46);
+    this.marks = new AttackMarks(scene);
     this.brush = this.mark(new T.PlaneGeometry(1,1), C.enemyCap+rules.trailCap,.87);
     const ctx=archiveCanvas(256,64), rng=archiveRandom(327);
     ctx.fillStyle="white";
@@ -281,7 +273,8 @@ export class EnemyView {
     this.time = time;
     this.entrance.reset();
     for (const { mesh } of this.batches.values()) mesh.count = 0;
-    this.telegraphs.count = this.dash.count = this.brush.count = this.glob.count = 0;
+    this.marks.begin();
+    this.brush.count = this.glob.count = 0;
     this.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     this.inverse.copy(camera.quaternion).invert();
   }
@@ -507,7 +500,7 @@ export class EnemyView {
     for(const t of g.garden.trails){
       const dx=t.tx-t.x,dz=t.tz-t.z,angle=Math.atan2(dz,dx);
       const dangerous=t.kind===K.runner;
-      this.groundMark(this.brush,t.x+dx/2,t.z+dz/2,Math.hypot(dx,dz)+.55,rules.trailWidth*2.5,dangerous?0x56152a:0x344128,angle);
+      this.groundMark(this.brush,t.x+dx/2,t.z+dz/2,Math.hypot(dx,dz)+.55,rules.trailWidth*2.5,dangerous?0x201822:0x34312d,angle);
       const batch=this.batch(dangerous?thorn:petal);
       if(!batch.ready)continue;
       for(let i=0;i<=5;i++){
@@ -524,13 +517,14 @@ export class EnemyView {
       if(!a||!s)continue;
       const angle=Math.atan2(a.dz,a.dx);
       if(!a.fired){
+        const progress = a.age / s.aviso;
         if(e.kind===K.graft){
           const needles = this.batch(thorn);
           const draw = clamp((a.age / s.aviso - .3) / .7, 0, 1);
           for (const delta of rules.spread) {
             const dir = angle + delta, dx = Math.cos(dir), dz = Math.sin(dir);
-            const r = 4.6;
-            this.groundMark(this.dash, e.x+r*dx, e.z+r*dz, 2*r, .07, 0x9b1834, dir);
+            this.marks.draw(e.x + dx*.94, e.z + dz*.94, rules.needleRadius, progress,
+              rules.needleLife * rules.needleSpeed, dir);
             if (!low && draw && needles.ready) {
               const reach = .42 + .52 * draw;
               this.object.position.set(e.x + reach*dx, 1.65 - .93*draw, e.z + reach*dz);
@@ -542,12 +536,10 @@ export class EnemyView {
             }
           }
         }else if(e.kind===K.bud){
-          const radius=.55+.85*a.age/s.aviso;
-          this.groundMark(this.telegraphs,e.x,e.z,radius,radius,0x9a1e39);
+          this.marks.draw(e.x, e.z, 1.4, progress, 0, 0, true);
         }else{
-          const length=Math.hypot(a.targetX-a.x,a.targetZ-a.z);
-          this.groundMark(this.dash,(a.x+a.targetX)/2,(a.z+a.targetZ)/2,length+.55,e.radius*2,0xab263c,angle);
-          this.groundMark(this.telegraphs,a.targetX,a.targetZ,e.radius+.15,e.radius+.15,0x971e2f);
+          const length = Math.hypot(a.targetX - a.x, a.targetZ - a.z);
+          this.marks.draw(a.x, a.z, e.radius + rules.hitPadding, progress, length, angle);
         }
       }else if(e.kind===K.runner||e.kind===K.vine){
         this.groundMark(this.brush,(a.x+e.x)/2,(a.z+e.z)/2,Math.hypot(e.x-a.x,e.z-a.z),.61,0x291623,angle);
@@ -574,42 +566,34 @@ export class EnemyView {
     } else this.prepareWave(g.time);
     for (const e of g.enemies) {
       const a = e.attack;
+      if (e.kind === Kind.boss && e.phase === 1) {
+        const count = volleySize(g.bossPattern);
+        const ring = g.bossPattern % 2 === 0;
+        for (let i = 0; i < count; i++) {
+          const angle = volleyAngle(g.bossPattern, e.dx, i);
+          const offset = ring ? 1.6 : 2.5;
+          this.marks.draw(e.x + Math.cos(angle)*offset, e.z + Math.sin(angle)*offset,
+            .315, 1 - e.timer / AI.bossWarning, ring ? 1.65 : 3.35, angle);
+        }
+      }
       if (!a || a.fired) continue;
+      const clip = attackClips[e.kind];
+      if (!clip) continue;
+      const progress = a.age / clip.event;
       if (e.kind === Kind.recorte) {
-        this.groundMark(
-          this.telegraphs,
-          a.x,
-          a.z,
-          enemyTuning.recorte.radius,
-          enemyTuning.recorte.radius,
-          0xff627b,
-        );
-        const progress = a.age / attackClips[e.kind]!.event;
-        const r = Math.max(0.22, progress * enemyTuning.recorte.radius);
-        this.groundMark(this.telegraphs, a.x, a.z, r, r, 0xa94458);
+        this.marks.draw(a.x, a.z, enemyTuning.recorte.radius, progress);
       } else if (e.kind === Kind.borron) {
-        this.groundMark(
-          this.telegraphs,
-          a.x,
-          a.z,
-          enemyTuning.borron.range,
-          enemyTuning.borron.range,
-          0xf6a378,
-        );
+        this.marks.draw(e.x, e.z, enemyTuning.borron.range, progress);
       } else if (e.kind === Kind.tachon) {
-        const distance = dashTravel(a, g.scenario.obstacles);
-        this.groundMark(
-          this.dash,
-          a.x + (a.dx * distance) / 2,
-          a.z + (a.dz * distance) / 2,
-          distance,
-          2 * (e.radius + 0.45),
-          0xeb6577,
-          Math.atan2(a.dz, a.dx),
-        );
+        this.marks.draw(a.x, a.z, e.radius + enemyTuning.tachon.hitPadding, progress,
+          dashTravel(a, g.scenario.obstacles), Math.atan2(a.dz, a.dx));
+      } else if (e.kind === Kind.errata) {
+        // Errata tracks its target until release, so only preview the muzzle direction.
+        const target = g.relic.decoy ?? g.player;
+        this.marks.draw(e.x, e.z, .32, progress, 3.1, Math.atan2(target.z-e.z, target.x-e.x));
       } else if (e.kind === Kind.devorador) {
-        const r = enemyTuning.devorador.radius;
-        this.groundMark(this.telegraphs, a.targetX, a.targetZ, r, r, 0xe0bc73);
+        const {radius, flight} = enemyTuning.devorador;
+        this.marks.draw(a.targetX, a.targetZ, radius, a.age / (clip.event + flight), 0, 0, true);
       }
     }
     for (const zone of g.inkHazards) {
@@ -631,7 +615,8 @@ export class EnemyView {
         this.glob.setMatrixAt(this.glob.count, this.object.matrix);
         this.glob.setColorAt(this.glob.count++, this.tint.setHex(0xa8ac67));
         const r = enemyTuning.devorador.radius;
-        this.groundMark(this.telegraphs, zone.x, zone.z, r, r, 0xe0bc73);
+        const total = attackClips[Kind.devorador]!.event + enemyTuning.devorador.flight;
+        this.marks.draw(zone.x, zone.z, r, 1 + age / total, 0, 0, true);
         continue;
       }
       const radius = puddleRadius(age);
@@ -645,14 +630,7 @@ export class EnemyView {
         this.object.scale.setScalar((2 * radius) / coverage);
         this.sprite(batch, frame, false, 0, 0.91);
       }
-      this.groundMark(
-        this.telegraphs,
-        zone.x,
-        zone.z,
-        radius,
-        radius,
-        0xc9b971,
-      );
+      this.marks.draw(zone.x, zone.z, radius, 1, 0, 0, true);
     }
     for (const shot of g.shots) {
       const needle=shot.style==="thorn";
@@ -681,12 +659,13 @@ export class EnemyView {
   }
 
   commit() {
+    this.marks.commit();
     for (const { mesh, atlas, motion } of this.batches.values()) {
       if (!mesh.count) continue;
       mesh.instanceMatrix.needsUpdate = atlas.needsUpdate = true;
       if (motion) motion.needsUpdate = true;
     }
-    for (const mesh of [this.telegraphs, this.dash, this.brush, this.glob]) {
+    for (const mesh of [this.brush, this.glob]) {
       if (!mesh.count) continue;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -694,6 +673,7 @@ export class EnemyView {
   }
 
   dispose() {
+    this.marks.dispose();
     this.entrance.dispose();
     this.brush.material.map?.dispose();
     for (const { mesh, texture } of this.batches.values()) {
@@ -702,7 +682,7 @@ export class EnemyView {
       mesh.material.dispose();
       texture.dispose();
     }
-    for (const mesh of [this.telegraphs, this.dash, this.brush, this.glob]) {
+    for (const mesh of [this.brush, this.glob]) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();

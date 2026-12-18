@@ -1,3 +1,5 @@
+import { AI } from "./config";
+
 export const techniques = [
   { name: "Puntada mortal", duration: 2.3, hit: 1, damage: 20, cooldown: 5 },
   { name: "Cierre de capítulo", duration: 3.4, hit: 1.5, damage: 28, cooldown: 10 },
@@ -22,6 +24,8 @@ export const bossRules = {
   petalSpeed: 5.3,
   waveGap: 0.55,
   petals: 8,
+  petalWaves: 3,
+  petalTurn: 0.24,
   jump: 0.44,
   stepGap: 0.7,
   bloom: 1.2,
@@ -31,3 +35,14 @@ export const bossRules = {
   thornGap: 1,
   arcSpan: 3.3,
 };
+
+// Both the shot simulation and the ink marks use the exact same bearings.
+export function volleySize(pattern: number) {
+  return pattern % 2 === 0 ? AI.bossRingCount : 5;
+}
+
+export function volleyAngle(pattern: number, bearing: number, index: number) {
+  return pattern % 2 === 0
+    ? (index * Math.PI * 2) / AI.bossRingCount + pattern * .2
+    : bearing + (index - 2) * .17;
+}

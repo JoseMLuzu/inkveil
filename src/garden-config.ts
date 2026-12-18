@@ -12,6 +12,8 @@ export function gardenRooted(enemy: Enemy) {
 export const gardenEntry = (kind: number) => garden[kind - firstGardenKind];
 const diameter = 2 * playerRadius;
 export const gardenRules = {
+  hitPadding: playerRadius + 0.07,
+  needleRadius: 0.46,
   protection: 0.6,
   maxBuds: 2,
   trailCap: 32,

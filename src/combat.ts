@@ -302,7 +302,7 @@ export function updateShots(
         startX + (s.x - startX) * protectedFraction - vulnerableFrom.x,
         startZ + (s.z - startZ) * protectedFraction - vulnerableFrom.z,
         s.x - g.player.x, s.z - g.player.z, 0, 0,
-      ) < (s.style==="thorn"?.46:.65) ** 2) {
+      ) < (s.style === "thorn" ? gardenRules.needleRadius : .65) ** 2) {
         g.takeDamage(s.damage, false, g.enemies.find(e=>e.id===s.ownerId));
         s.life = 0;
       }

@@ -79,7 +79,6 @@ export class View {
   bodies: T.InstancedMesh[] = [];
   eyes: T.InstancedMesh;
   shadows: T.InstancedMesh<T.PlaneGeometry, T.MeshBasicMaterial>;
-  warnings: T.InstancedMesh;
   shots: T.InstancedMesh;
   pickups: T.InstancedMesh;
   pickupView: PickupView;
@@ -143,17 +142,6 @@ export class View {
         depthWrite: false,
       }),
       C.enemyCap,
-    );
-    this.warnings = this.instances(
-      new T.PlaneGeometry(0.7, 6),
-      new T.MeshBasicMaterial({
-        color: 0xffad83,
-        transparent: true,
-        opacity: 0.5,
-        depthWrite: false,
-        side: T.DoubleSide,
-      }),
-      C.enemyCap + 8,
     );
     this.shots = this.instances(
       new T.IcosahedronGeometry(0.18, 0),
@@ -390,7 +378,6 @@ export class View {
     this.enemyView.sketch(g, this.camera, reducedSpecials);
     const counts = [0, 0, 0, 0, 0];
     let eye = 0,
-      warning = 0,
       shadow = 0;
     const colors = [0x524d72, 0x745586, 0x65519c, 0x4d7274, 0x51406e];
     for (const e of g.enemies) {
@@ -408,24 +395,6 @@ export class View {
         0,
         true,
       );
-      if (e.kind === Kind.boss && e.phase === 1 && g.bossPattern % 2 === 1) {
-        const angle = e.dx;
-        for (let j = -1; j <= 1; j++) {
-          const a = angle + j * 0.34;
-          this.matrix(
-            this.warnings,
-            warning++,
-            e.x + Math.cos(a) * 3,
-            0.08,
-            e.z + Math.sin(a) * 3,
-            0.6,
-            1,
-            1,
-            Math.PI / 2 - a,
-            true,
-          );
-        }
-      }
       if (e.page && this.bossView.page(e, this.camera, ex, ez)) continue;
       if (this.enemyView.body(e, g.scenarioId, this.camera, reducedSpecials, ex, ez, t - time, g.bossAttacks.cast)) continue;
       const kind = e.kind === Kind.recorte ? Kind.borron : e.kind;
@@ -477,7 +446,6 @@ export class View {
     this.bodies.forEach((m, i) => this.commit(m, counts[i]));
     this.commit(this.eyes, eye);
     this.commit(this.shadows, shadow);
-    this.commit(this.warnings, warning);
     let plainShots = 0;
     g.shots.forEach((s) => {
       if (this.bossView.projectile(s, this.camera, blend)) return;
@@ -537,12 +505,6 @@ export class View {
             : 0xffc17d,
       );
     }
-    for (const e of g.enemies)
-      if (e.phase === 1 && e.kind !== 1 && fx < C.effectsCap) {
-        const r = e.kind === 4 ? 2.5 : 1;
-        this.matrix(this.effects, fx, e.x, 0.1, e.z, r, r, r, 0, true);
-        this.paint(this.effects, fx++, 0xff94ca);
-      }
     this.commit(this.effects, fx);
     this.commit(this.cones, cone);
     const range = 1 + (g.build.passives.range ?? 0) * P.range,

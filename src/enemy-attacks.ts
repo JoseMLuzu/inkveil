@@ -142,7 +142,7 @@ export function advanceAttack(
           0,
           0,
         ) <=
-        (e.radius + 0.45) ** 2;
+        (e.radius + tuning.hitPadding) ** 2;
       if (!a.hit && hit) {
         a.hit = true;
         if (g.takeDamage(tuning.damage,false,e)) {

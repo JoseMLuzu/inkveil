@@ -193,7 +193,7 @@ export function gardenAction(
         0,
         0,
       ) <=
-        (e.radius + playerRadius + 0.07) ** 2
+        (e.radius + rules.hitPadding) ** 2
     ) {
       a.hit = true;
       g.takeDamage(spec.danio, false, e);

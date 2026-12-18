@@ -6,7 +6,7 @@ import type { Game } from "./model";
 import type { Enemy } from "./types";
 import type { Point } from "./player-abilities";
 
-import { bossRules as rules, techniques } from "./boss-config";
+import { bossRules as rules, techniques, volleyAngle, volleySize } from "./boss-config";
 
 export type Arc = { radius: number; angle: number };
 export type BossCast = {
@@ -103,10 +103,10 @@ export class BossAttacks {
         }
         if (e.timer <= 0) {
           const ring = g.bossPattern % 2 === 0;
-          const count = ring ? AI.bossRingCount : 5;
+          const count = volleySize(g.bossPattern);
           const speed = ring ? AI.bossRingSpeed : AI.bossFanSpeed;
           for (let i = 0; i < count; i++) {
-            const a = ring ? (i * Math.PI * 2) / count + g.bossPattern * 0.2 : e.dx + (i - 2) * 0.17;
+            const a = volleyAngle(g.bossPattern, e.dx, i);
             shoot(g, e.x, e.z, Math.cos(a) * speed, Math.sin(a) * speed, ring ? 18 : 20, true, 0, undefined, "blot", .22, 0, e.id);
           }
           e.phase = 0;
@@ -155,10 +155,10 @@ export class BossAttacks {
       c.points.forEach(summon);
     }
     if (c.id === 3) {
-      for (let wave = 0; wave < 3; wave++) {
+      for (let wave = 0; wave < rules.petalWaves; wave++) {
         if (!crossed(spec.hit + wave * rules.waveGap)) continue;
         for (let i = 0; i < rules.petals; i++) {
-          const a = c.angle + (i * Math.PI * 2) / rules.petals + wave * 0.24;
+          const a = c.angle + (i * Math.PI * 2) / rules.petals + wave * rules.petalTurn;
           const dx = Math.cos(a),
             dz = Math.sin(a);
           shoot(
