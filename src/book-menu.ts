@@ -7,8 +7,8 @@ import { isCharacterId, specialKey } from "./character-config";
 import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import { mountCharacterPreview } from "./character-preview";
-import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
 import { titleArtwork, titleScreen } from "./title-screen";
+import { codexArtwork } from "./codex-art";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionPortrait } from "./fusion-art";
 import { manuscriptSource, fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
@@ -33,8 +33,8 @@ const optionsTabs = { sound: "Sonido", image: "Imagen", controls: "Controles", d
 type OptionsTab = keyof typeof optionsTabs;
 const bestiary: {name:string;kind:number;threat:string;scenario?:ScenarioId}[] = [
   { name: "Borrón", kind: Kind.borron, threat: "Se acerca en grupo y golpea cuerpo a cuerpo." },
-  { name: "Tachón", kind: Kind.tachon, threat: "Anuncia una embestida que provoca sangrado." },
-  { name: "Recorte", kind: Kind.recorte, threat: "Golpea el suelo y daña a quienes quedan dentro del aviso." },
+  { name: "Tachón", kind: Kind.tachon, threat: "Las flechas marcan su embestida. Sal de la franja de lado antes de que se llene o sufrirás sangrado." },
+  { name: "Recorte", kind: Kind.recorte, threat: "Golpea el suelo cuando la tinta alcanza el borde del círculo. Sal del sello antes del impacto." },
   { name: "Errata", kind: Kind.errata, threat: "Mantiene la distancia y dispara tinta." },
   { name: "Devorador de brasas", kind: Kind.devorador, threat: "Consume sellos de tinta y deja charcos corrosivos." },
   ...Object.values(chapters).map(chapter => ({
@@ -87,13 +87,12 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   const menu = host.querySelector<HTMLElement>(".book-menu")!;
   const content = menu.querySelector<HTMLElement>(".book-content")!;
   const status = menu.querySelector<HTMLElement>(".book-status")!;
-  menu.style.setProperty("--book-desk", `url("${deskArt}")`);
 
   let page: Page = "cover";
   let archiveWeapon: InkWeaponId = pilgrimStarter;
   let weaponLevel = 1;
   let storyId: ScenarioId = "archivo_olvidado";
-  let archiveTab: ArchiveTab = "enemies";
+  let archiveTab: ArchiveTab = "weapons";
   let optionsTab: OptionsTab = "sound";
   let relicIndex=0, relicLevel=0;
   let enemyIndex = 0;
@@ -101,6 +100,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let scenarioId: ScenarioId = ui.g.scenarioId;
   let inspected = roster[0];
   let rosterPage = 0;
+  let heroFirst = false;
   let changing = false;
 
   const heroes = roster.filter(hero => hero.status === "playable");
@@ -220,25 +220,37 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (next === "cover") return cover();
     const forRun = next === "choose-character";
     const picking = next === "chapter" || forRun;
+    const back = forRun ? "chapter" : next === "chapter" && heroFirst ? "characters" : "cover";
     const side = picking ? `<ol class="book-run-steps" aria-label="Preparar partida">
-      <li${forRun ? "" : ' aria-current="step"'}>Escenario</li>
-      <li${forRun ? ' aria-current="step"' : ""}>Personaje</li>
+      ${(heroFirst ? ["Personaje","Escenario"] : ["Escenario","Personaje"]).map(step =>
+        `<li${step === (forRun ? "Personaje" : "Escenario") ? ' aria-current="step"' : ""}>${step}</li>`).join("")}
     </ol>` : `<nav class="codex-links" aria-label="Menú principal">${(["chapter", "characters", "archive", "options"] as const)
       .filter(key => key !== next).map(key => `<button data-page="${key}">${pages[key]}</button>`).join("")}</nav>`;
     const top = `<header class="stage-header">
-      <button class="selector-back" type="button" data-page="${forRun ? "chapter" : "cover"}">‹ &nbsp;Volver</button>
+      <button class="selector-back" type="button" data-page="${back}"><span aria-hidden="true">←</span> Volver</button>
       <h1>${next === "chapter" ? "Elige tu escenario" : forRun ? "Elige tu personaje" : pages[next]}</h1>
       ${side}
     </header>`;
-    if (next === "chapter") return selectorBook(top, scenarioSelection(scenarioId, inspected), "scenario");
+    const background = codexArtwork[coverScene];
+    if (next === "chapter") return selectorBook(top, scenarioSelection(scenarioId, heroFirst ? inspected.name : undefined), "scenario", background);
     if (next === "characters" || forRun)
-      return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId, ui.g.legacy.bonus("vitality")), "characters");
-    return selectorBook(top, next === "archive" ? archive(nextArchive) : options(nextOptions), next);
+      return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId, ui.g.legacy.bonus("vitality")), "characters", background);
+    return selectorBook(top, next === "archive" ? archive(nextArchive) : options(nextOptions), next, background);
   }
 
-  function commit(html: string) {
+  function commit(html: string, detailOnly = false) {
     menu.classList.toggle("reduced-effects", ui.low);
-    content.innerHTML = html;
+    if (detailOnly) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const index = content.querySelector(".codex-index")!;
+      const next = template.content.querySelector(".codex-index")!;
+      if (index.querySelector("[data-weapon]") && next.querySelector("[data-weapon]")) {
+        for (const button of Array.from(index.querySelectorAll<HTMLButtonElement>("[data-weapon]")))
+          button.setAttribute("aria-pressed", String(button.dataset.weapon === archiveWeapon));
+      } else index.replaceWith(next);
+      content.querySelector(".codex-detail")!.replaceWith(template.content.querySelector(".codex-detail")!);
+    } else content.innerHTML = html;
     animateGardenPreview(content, ui.low || matchMedia("(prefers-reduced-motion: reduce)").matches);
     const preview = content.querySelector<HTMLElement>("[data-atlas-preview]");
     const id = preview?.dataset.atlasPreview;
@@ -255,9 +267,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (changing) return;
     changing = true;
     const previous = document.activeElement;
-    status.textContent = "Preparando…";
+    status.textContent = "";
+    const prepare = async () => {
+      const waiting = window.setTimeout(() => { status.textContent = "Preparando…"; }, 600);
+      try { await options.prepare?.(); }
+      finally { clearTimeout(waiting); status.textContent = ""; }
+    };
     try {
-      if (await ui.navigate(change, options)) {
+      if (await ui.navigate(change, { ...options, prepare })) {
         status.textContent = "";
         if (focus) content.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
       }
@@ -273,31 +290,46 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   function go(next: Page, nextArchive = archiveTab, nextOptions = optionsTab, focus?: string) {
     if (changing ||
       (page === next && archiveTab === nextArchive && optionsTab === nextOptions)) return;
+    if (next === "chapter" && page !== "choose-character") heroFirst = page === "characters" && inspected.status === "playable";
+    if (next === "choose-character") heroFirst = false;
     if ((next === "cover" || next === "chapter") && inspected.status !== "playable") inspected = heroes[0];
     if (next === page && (next === "options" || next === "archive")) {
       archiveTab = nextArchive;
       optionsTab = nextOptions;
       refreshDetail(focus ?? ".codex-index button");
+      turnPage();
       return;
     }
     const html = next === "cover" ? cover(ui.titleRotation.next) : markup(next, nextArchive, nextOptions);
     const template = document.createElement("template");
     template.innerHTML = html;
     const images = Array.from(template.content.querySelectorAll("img"), (img) => img.getAttribute("src")!);
+    const opening = page === "cover";
     void navigate(() => {
       page = next;
       if (next === "cover") coverScene = ui.titleRotation.enter();
       archiveTab = nextArchive;
       optionsTab = nextOptions;
       commit(html);
-    }, { prepare: async () => { await Promise.all([...new Set(images)].map(preloadImage)); } },
+      if (!opening) turnPage();
+    }, { duration: opening ? 600 : 0, prepare: async () => { await Promise.all([...new Set(images)].map(preloadImage)); } },
     focus ?? (next === "cover" ? ".book-open-story" : next === "chapter" ? '[data-chapter][aria-pressed="true"]'
       : next === "choose-character" || next === "characters" ? '.selector-portrait[aria-pressed="true"]' : '.codex-index button[aria-pressed="true"]'));
   }
 
+  function turnPage() {
+    if (ui.low || reduced.matches) return;
+    content.querySelector(".selector-pages")?.animate([
+      { transform: "perspective(1000px) rotateY(-8deg)", opacity: .64 },
+      { transform: "perspective(1000px) rotateY(0)", opacity: 1 }
+    ], {duration: 210, easing: "ease-out"});
+  }
+
   function refreshDetail(focus: string) {
     const top = menu.scrollTop;
-    commit(markup(page));
+    commit(markup(page), page === "archive" || page === "options");
+    if (!ui.low && !reduced.matches)
+      content.querySelector(".codex-detail,.hero-plate")?.animate([{opacity:.75,translate:"0 3px"},{opacity:1,translate:"0"}], {duration:155});
     menu.scrollTop = top;
     content.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
@@ -311,8 +343,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       if (option && document.activeElement !== option) option.focus({ preventScroll: true });
     }
     if (ui.low || reduced.matches || event.pointerType !== "mouse") return;
-    if (page === "chapter" && event.target instanceof Element) {
-      const card = event.target.closest<HTMLElement>("[data-chapter]");
+    if (event.target instanceof Element && (page === "chapter" || page === "characters" || page === "choose-character")) {
+      const card = event.target.closest<HTMLElement>("[data-chapter],.selector-portrait");
       if (!card) return;
       const rect = card.getBoundingClientRect();
       card.style.setProperty("--dx", String((event.clientX - rect.left) / rect.width - .5));
@@ -337,10 +369,16 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (!changing && event.target instanceof HTMLButtonElement && event.target.matches(":focus-visible"))
       ui.onMenuCue(false);
   });
+  function startSelected() {
+    const character = inspected.id;
+    if (inspected.status === "playable" && isCharacterId(character))
+      void navigate(() => ui.onStart(character, scenarioId), { duration: 1000, prepare: () => ui.prepareArena(character, scenarioId) });
+  }
   content.addEventListener("click", (event) => {
     if (changing || !(event.target instanceof Element)) return;
     const b = event.target.closest<HTMLButtonElement>("button");
     if (!b) return;
+    // WebKit can leave focus on the document after pointer activation.
     if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (!b.dataset.setting) ui.onMenuCue(true);
     if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
@@ -380,12 +418,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       refreshDetail(`[data-recipe="${recipeId}"]`);
     } else if (page === "chapter" && b.dataset.chapter && Object.hasOwn(chapters, b.dataset.chapter)) {
       scenarioId = b.dataset.chapter as ScenarioId;
-      content.querySelector<HTMLElement>("[data-stage-boss]")!.textContent = chapters[scenarioId].boss;
+      const confirmation = content.querySelector("[data-confirm-run]");
+      if (confirmation) confirmation.textContent = inspected.name + " · " + chapters[scenarioId].name;
       for (const card of Array.from(content.querySelectorAll<HTMLButtonElement>("[data-chapter]")))
         card.setAttribute("aria-pressed", String(card.dataset.chapter === scenarioId));
       content.querySelector<HTMLElement>('[data-action="choose-scenario"]')!.dataset.scenario = scenarioId;
     } else if (b.dataset.action === "choose-scenario" && page === "chapter" && b.dataset.scenario === scenarioId) {
-      go("choose-character");
+      if (heroFirst) startSelected();
+      else go("choose-character");
     } else if (b.dataset.character && (page === "characters" || page === "choose-character")) {
       const character = roster.find(({ id }) => id === b.dataset.character);
       if (!character || character === inspected) return;
@@ -398,8 +438,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       refreshDetail("[data-character]");
     } else if (b.dataset.action === "start" && page === "choose-character" &&
       inspected.status === "playable" && isCharacterId(inspected.id)) {
-      const character = inspected.id;
-      void navigate(() => ui.onStart(character, scenarioId), { duration: 1000, prepare: () => ui.prepareArena(character, scenarioId) });
+      startSelected();
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
       if (b.dataset.setting === "sound") {
         ui.toggleSound();
@@ -409,7 +448,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         }
       } else ui.toggleQuality();
       const scroll = menu.scrollTop;
-      commit(markup(page));
+      commit(markup(page), page === "archive" || page === "options");
       menu.scrollTop = scroll;
       content.querySelector<HTMLElement>(`[data-setting="${b.dataset.setting}"]`)?.focus({ preventScroll: true });
     }
@@ -427,26 +466,24 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (changing || event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLSelectElement) return;
     const active = event.target;
     if (active instanceof HTMLButtonElement) {
+      if (event.repeat && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); return; }
       const horizontal = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
       const vertical = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
-      const group = active.closest(".book-tabs,.book-options-tabs,.book-bestiary,.book-recipe-list,.story-index,.level-picker");
+      const group = active.closest(".book-tabs,.book-options-tabs,.book-bestiary,.book-recipe-list,.relic-grid,.story-index,.level-picker");
       if (group && (horizontal || vertical)) {
         event.preventDefault();
         const items = Array.from(group.querySelectorAll<HTMLButtonElement>("button"));
-        const columns = group.matches(".book-bestiary,.book-recipe-list") ||
-          (group.matches(".book-tabs,.book-options-tabs") && matchMedia("(max-width:730px)").matches) ? 2 : 1;
+        const mobile = matchMedia("(max-width:730px)").matches;
+        const columns = group.matches(".relic-grid") ? 4
+          : mobile && group.matches(".book-tabs") ? 3
+          : group.matches(".book-bestiary,.book-recipe-list") || (mobile && group.matches(".book-options-tabs")) ? 2 : 1;
         const leaveTabs = group.matches(".book-tabs") && columns === 1 && vertical;
         const target = leaveTabs ? undefined : items[items.indexOf(active) + (horizontal || vertical * columns)];
-        if (target) target.click();
+        if (target) { target.focus(); target.click(); }
         else if (vertical === 1 && group.matches(".book-tabs"))
           content.querySelector<HTMLButtonElement>(".codex-index > div button[aria-pressed=true]")?.focus();
         else if (vertical === -1)
           content.querySelector<HTMLButtonElement>(".book-tabs [aria-pressed=true]")?.focus();
-        return;
-      }
-      if (page === "cover" && event.key === "Enter") {
-        event.preventDefault();
-        if (!event.repeat) active.click();
         return;
       }
       if (page === "cover" && event.key === "Enter") {
@@ -463,19 +500,20 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       }
       if (active.dataset.chapter && (horizontal || vertical)) {
         event.preventDefault();
-        const other = content.querySelector<HTMLButtonElement>('[data-chapter][aria-pressed="false"]')!;
+        const cards = Array.from(content.querySelectorAll<HTMLButtonElement>("[data-chapter]"));
+        const other = cards[(cards.indexOf(active) + (horizontal || vertical) + cards.length) % cards.length];
         other.focus();
         other.click();
         return;
       }
       if (event.key === "Enter" && !event.repeat && (active.dataset.chapter ||
-          (page === "choose-character" && active.dataset.character)) && active.getAttribute("aria-pressed") === "true") {
+          ((page === "choose-character" || page === "characters") && active.dataset.character)) && active.getAttribute("aria-pressed") === "true") {
         event.preventDefault();
         content.querySelector<HTMLButtonElement>(".selector-primary:enabled")?.click();
         return;
       }
     }
-    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
+    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 };
     const step = offsets[event.key];
     if (step && event.target instanceof HTMLButtonElement && event.target.matches("[data-character]")) {
       const portraits = Array.from(content.querySelectorAll<HTMLButtonElement>("button[data-character]"));
@@ -490,7 +528,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     }
     if (event.key === "Escape" && page !== "cover") {
       event.preventDefault();
-      go(page === "choose-character" ? "chapter" : "cover");
+      content.querySelector<HTMLButtonElement>(".selector-back")?.click();
     }
   });
 }
