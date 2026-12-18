@@ -13,6 +13,7 @@ import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudRelics, hudPortraits, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
 import { mountBookMenu } from "./book-menu";
+import { TitleRotation, titleSessionStorage } from "./title-rotation";
 import { runPanel } from "./run-panel";
 import type { Game } from "./model";
 import { canFuse, xpNeeded, weaponSlots } from "./progression";
@@ -44,6 +45,7 @@ export class UI {
   dashAxis: () => Point | undefined = () => undefined;
   specialAim: () => Point | undefined = () => undefined;
   private readonly signatureArt: BossSignature;
+  readonly titleRotation = new TitleRotation(titleSessionStorage());
   private hudCharacter?: CharacterId;
   menuPreview?: ReturnType<typeof mountCharacterPreview>;
   navigate = async (change: () => void, options?: InkTransitionOptions) => {

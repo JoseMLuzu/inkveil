@@ -8,7 +8,7 @@ import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
 import { mountCharacterPreview } from "./character-preview";
 import deskArt from "/assets/menu/mesa-del-archivo.jpg?url";
-import { titleScreen } from "./title-screen";
+import { titleArtwork, titleScreen } from "./title-screen";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { fusionPortrait } from "./fusion-art";
 import { manuscriptSource, fusionIds, fusionLevel, fusionRecipes, type FusionId } from "./fusion-config";
@@ -104,17 +104,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let changing = false;
 
   const heroes = roster.filter(hero => hero.status === "playable");
-  const cover = () => titleScreen(inspected.status === "playable" ? inspected : heroes[0], ui.soundEnabled, ui.g.legacy.balance);
-
-  function cycleHero(step: number) {
-    const index = Math.max(0, heroes.indexOf(inspected));
-    inspected = heroes[(index + step + heroes.length) % heroes.length];
-    const art = content.querySelector<HTMLImageElement>(".title-hero img")!;
-    art.src = inspected.art!;
-    content.querySelector(".title-cycle strong")!.textContent = inspected.name;
-    if (!ui.low && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      art.animate([{ opacity: .25, translate: "22px 0" }, { opacity: 1, translate: "0 0" }], { duration: 220 });
-  }
+  let coverScene = ui.titleRotation.enter();
+  const cover = (scene = coverScene) => titleScreen(scene, ui.soundEnabled, ui.g.legacy.balance);
 
   function archive(tab: ArchiveTab) {
     const enemy = bestiary[enemyIndex];
@@ -257,6 +248,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     const aura = content.querySelector<HTMLButtonElement>("[data-aura]");
     if (aura) ui.bindAuraButton(aura);
     menu.scrollTop = 0;
+    if (page === "cover") void preloadImage(titleArtwork[ui.titleRotation.next]).catch(() => {});
   }
 
   async function navigate(change: () => void, options: { duration?: number; prepare?: () => Promise<void> }, focus?: string) {
@@ -288,12 +280,13 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       refreshDetail(focus ?? ".codex-index button");
       return;
     }
-    const html = markup(next, nextArchive, nextOptions);
+    const html = next === "cover" ? cover(ui.titleRotation.next) : markup(next, nextArchive, nextOptions);
     const template = document.createElement("template");
     template.innerHTML = html;
     const images = Array.from(template.content.querySelectorAll("img"), (img) => img.getAttribute("src")!);
     void navigate(() => {
       page = next;
+      if (next === "cover") coverScene = ui.titleRotation.enter();
       archiveTab = nextArchive;
       optionsTab = nextOptions;
       commit(html);
@@ -313,6 +306,10 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   content.querySelector<HTMLButtonElement>(".book-open-story")?.focus({ preventScroll: true });
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   content.addEventListener("pointermove", event => {
+    if (page === "cover" && event.pointerType === "mouse" && event.target instanceof Element) {
+      const option = event.target.closest<HTMLButtonElement>(".title-action");
+      if (option && document.activeElement !== option) option.focus({ preventScroll: true });
+    }
     if (ui.low || reduced.matches || event.pointerType !== "mouse") return;
     if (page === "chapter" && event.target instanceof Element) {
       const card = event.target.closest<HTMLElement>("[data-chapter]");
@@ -333,6 +330,10 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) ui.onMenuCue(false);
   });
   content.addEventListener("focusin", event => {
+    if (page === "cover" && event.target instanceof HTMLButtonElement && event.target.matches(".title-action")) {
+      content.querySelector("[data-title-selected]")?.removeAttribute("data-title-selected");
+      event.target.setAttribute("data-title-selected", "");
+    }
     if (!changing && event.target instanceof HTMLButtonElement && event.target.matches(":focus-visible"))
       ui.onMenuCue(false);
   });
@@ -340,9 +341,9 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (changing || !(event.target instanceof Element)) return;
     const b = event.target.closest<HTMLButtonElement>("button");
     if (!b) return;
+    if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (!b.dataset.setting) ui.onMenuCue(true);
-    if (b.dataset.cycle) cycleHero(Number(b.dataset.cycle));
-    else if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
+    if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
     else if (b.dataset.archive && Object.hasOwn(archiveTabs, b.dataset.archive))
       go("archive", b.dataset.archive as ArchiveTab, optionsTab, `[data-archive="${b.dataset.archive}"]`);
     else if (b.dataset.option && Object.hasOwn(optionsTabs, b.dataset.option))
@@ -400,8 +401,13 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       const character = inspected.id;
       void navigate(() => ui.onStart(character, scenarioId), { duration: 1000, prepare: () => ui.prepareArena(character, scenarioId) });
     } else if (b.dataset.setting === "sound" || b.dataset.setting === "quality") {
-      if (b.dataset.setting === "sound") ui.toggleSound();
-      else ui.toggleQuality();
+      if (b.dataset.setting === "sound") {
+        ui.toggleSound();
+        if (page === "cover") {
+          b.setAttribute("aria-pressed", String(ui.soundEnabled));
+          return;
+        }
+      } else ui.toggleQuality();
       const scroll = menu.scrollTop;
       commit(markup(page));
       menu.scrollTop = scroll;
@@ -443,16 +449,16 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         if (!event.repeat) active.click();
         return;
       }
-      if (page === "cover" && (horizontal || vertical)) {
+      if (page === "cover" && event.key === "Enter") {
         event.preventDefault();
-        if (horizontal) {
-          ui.onMenuCue(false);
-          cycleHero(horizontal);
-        } else {
-          const actions = Array.from(content.querySelectorAll<HTMLButtonElement>(".title-action"));
-          const index = actions.indexOf(active);
-          actions[index < 0 ? 0 : (index + vertical + actions.length) % actions.length].focus();
-        }
+        if (!event.repeat) active.click();
+        return;
+      }
+      if (page === "cover" && active.matches(".title-action") && (horizontal || vertical)) {
+        event.preventDefault();
+        const actions = Array.from(content.querySelectorAll<HTMLButtonElement>(".title-action"));
+        const index = actions.indexOf(active);
+        actions[(index + (vertical || horizontal) + actions.length) % actions.length].focus();
         return;
       }
       if (active.dataset.chapter && (horizontal || vertical)) {
