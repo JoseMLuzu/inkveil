@@ -5,6 +5,7 @@ import { readFile, writeFile, unlink } from "node:fs/promises";
 await build({
   entryPoints: ["src/main.ts"],
   bundle: true,
+  define: { "import.meta.env.DEV": "false" },
   format: "iife",
   outfile: "dist/file-preview.js",
   minify: true,
