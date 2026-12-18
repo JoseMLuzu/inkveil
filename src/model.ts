@@ -242,7 +242,10 @@ export class Game {
     this.state = "title";
   }
   canBurst() {
-    if (this.state !== "playing" || this.player.hp <= 0 || this.abilities.dashActive(this.time))
+    return this.state === "playing" && this.burstReady();
+  }
+  burstReady() {
+    if (this.player.hp <= 0 || this.abilities.dashActive(this.time))
       return false;
     const special = this.character.special;
     if (special.type === "ultimate")
@@ -251,7 +254,7 @@ export class Game {
     return this.burstCooldown <= 1e-7;
   }
   dash(axis?: Point) {
-    if (this.blankPage || !this.abilities.activateDash(this, axis)) return false;
+    if (!this.abilities.activateDash(this, axis)) return false;
     this.relic.dash(this);
     return true;
   }

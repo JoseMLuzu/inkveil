@@ -103,10 +103,13 @@ export class PlayerAbilities {
     this.facing = normalized({ x: dx, z: dz }) ?? this.facing;
   }
 
+  canDash(g: Game) {
+    return g.state === "playing" && g.player.hp > 0 && !g.blankPage &&
+      g.time + epsilon >= this.dashReady && !this.dashActive(g.time) && !this.movementLocked(g.time);
+  }
+
   activateDash(g: Game, axis?: Point) {
-    if (g.state !== "playing" || g.player.hp <= 0 ||
-        g.time + epsilon < this.dashReady || this.dashActive(g.time) || this.movementLocked(g.time))
-      return false;
+    if (!this.canDash(g)) return false;
 
     const origin = { x: g.player.x, z: g.player.z };
     const direction = normalized(axis) ?? this.facing;
@@ -115,6 +118,10 @@ export class PlayerAbilities {
     this.dash = { id: ++this.serial, started: g.time, origin, direction, distance };
     this.dashReady = g.time + dashTuning.cooldown;
     return true;
+  }
+
+  dashProgress(time: number) {
+    return clamp(1 - (this.dashReady - time) / dashTuning.cooldown, 0, 1);
   }
 
   dashActive(time: number) {
