@@ -1,0 +1,133 @@
+[
+  {
+    "id": "mano",
+    "nombre": "Mano de madera",
+    "fase": 1,
+    "archivo": "mano.png",
+    "frames": 31,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.08225806451612902,
+    "duracionSegundos": 2.55,
+    "impactosSegundos": [
+      1.04
+    ],
+    "anclaInicio": [
+      192,
+      148
+    ]
+  },
+  {
+    "id": "decorado",
+    "nombre": "Cambio de decorado",
+    "fase": 1,
+    "archivo": "decorado.png",
+    "frames": 38,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.08289473684210526,
+    "duracionSegundos": 3.15,
+    "impactosSegundos": [
+      1.04,
+      1.25
+    ],
+    "anclaInicio": [
+      190,
+      160
+    ]
+  },
+  {
+    "id": "mascaras",
+    "nombre": "Caída de máscaras",
+    "fase": 1,
+    "archivo": "mascaras.png",
+    "frames": 43,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.08372093023255814,
+    "duracionSegundos": 3.6,
+    "impactosSegundos": [
+      1.11,
+      1.47,
+      1.83
+    ],
+    "anclaInicio": [
+      189,
+      138
+    ]
+  },
+  {
+    "id": "zancada",
+    "nombre": "Zancada torcida",
+    "fase": 2,
+    "archivo": "zancada.png",
+    "frames": 32,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.0828125,
+    "duracionSegundos": 2.65,
+    "impactosSegundos": [
+      0.94,
+      1.17,
+      1.43
+    ],
+    "anclaInicio": [
+      115,
+      128
+    ]
+  },
+  {
+    "id": "barrido",
+    "nombre": "Barrido a ras",
+    "fase": 2,
+    "archivo": "barrido.png",
+    "frames": 28,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.08214285714285714,
+    "duracionSegundos": 2.3,
+    "impactosSegundos": [
+      0.89
+    ],
+    "anclaInicio": [
+      192,
+      148
+    ]
+  },
+  {
+    "id": "rodante",
+    "nombre": "Máscara desprendida",
+    "fase": 2,
+    "archivo": "rodante.png",
+    "frames": 38,
+    "columnas": 4,
+    "celda": [
+      384,
+      216
+    ],
+    "segundosPorFrame": 0.08289473684210526,
+    "duracionSegundos": 3.15,
+    "impactosSegundos": [
+      2.04
+    ],
+    "anclaInicio": [
+      115,
+      160
+    ]
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "archivo": "entrada.png",
+    "frames": 34,
+    "columnas": 8,
+    "celda": [
+      256,
+      384
+    ],
+    "duracionSegundos": 2.8,
+    "segundosPorFrame": 0.08235294117647059,
+    "ancla": [
+      128,
+      355
+    ],
+    "bucle": false
+  },
+  {
+    "archivo": "reposo.png",
+    "frames": 29,
+    "columnas": 8,
+    "celda": [
+      256,
+      384
+    ],
+    "duracionSegundos": 2.4,
+    "segundosPorFrame": 0.08275862068965517,
+    "ancla": [
+      128,
+      355
+    ],
+    "bucle": true
+  },
+  {
+    "archivo": "andar.png",
+    "frames": 15,
+    "columnas": 8,
+    "celda": [
+      256,
+      384
+    ],
+    "duracionSegundos": 1.2,
+    "segundosPorFrame": 0.08,
+    "ancla": [
+      128,
+      355
+    ],
+    "bucle": true
+  },
+  {
+    "archivo": "sin_hilos.png",
+    "frames": 17,
+    "columnas": 8,
+    "celda": [
+      256,
+      384
+    ],
+    "duracionSegundos": 1.4,
+    "segundosPorFrame": 0.08235294117647059,
+    "ancla": [
+      128,
+      355
+    ],
+    "bucle": false
+  }
+]
