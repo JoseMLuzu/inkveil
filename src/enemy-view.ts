@@ -156,7 +156,7 @@ export class EnemyView {
       enemyTuning.devorador.cap,
       1,
     );
-    // Preload Borrón while the menu is open. Load the other enemies when they spawn.
+    // The first wave starts immediately.
     this.batch(borronWalk);
     this.batch(borronAttack);
   }
@@ -187,7 +187,7 @@ export class EnemyView {
     const single = boss || url === thorn || url === petal;
     const plant = url === gardenAtlas;
     const columns = single ? 1 : 3;
-    const rows=single?1:2;
+    const rows = single ? 1 : 2;
     const geometry = boss ? new T.PlaneGeometry(1, 1, 32, 48) : plant ? new T.PlaneGeometry(1, 1, 18, 16) : new T.PlaneGeometry(1, 1);
     const atlas = new T.InstancedBufferAttribute(
       new Float32Array(Math.max(C.enemyCap, C.shotCap) * 4),
@@ -218,7 +218,7 @@ export class EnemyView {
       toneMapped: false,
       fog: false,
     });
-    material.customProgramCacheKey = () => plant ? "garden-rig" : url === flower ? "flower-atlas" : boss ? "binder-atlas" : "enemy-atlas-"+columns;
+    material.customProgramCacheKey = () => plant ? "garden-rig" : url === flower ? "flower-atlas" : boss ? "binder-atlas" : "enemy-atlas-"+columns+"x"+rows;
     material.onBeforeCompile = (shader) => {
       if (plant) {
         shader.vertexShader = "attribute vec4 gardenMotion; varying vec3 budCell;\n" +
@@ -299,6 +299,28 @@ export class EnemyView {
     this.object.updateMatrix();
     mesh.setMatrixAt(index, this.object.matrix);
     atlas.setXYZW(index, frame, Number(flip), flash, opacity);
+  }
+
+  // Warm up the next wave off camera rather than loading every sheet at startup.
+  private prepareWave(time: number) {
+    const until = time + 8;
+    const warm = (kind: number) => {
+      const entry = art[kind]!;
+      if (!this.batches.has(entry.walk)) {
+        this.batch(entry.walk);
+        this.batch(entry.attack);
+      }
+    };
+    if (until >= enemyTuning.tachon.from) warm(Kind.tachon);
+    if (until >= enemyTuning.errata.from) {
+      warm(Kind.errata);
+      this.batch(projectile);
+    }
+    if (until >= enemyTuning.recorte.from) warm(Kind.recorte);
+    if (until >= enemyTuning.devorador.from) {
+      warm(Kind.devorador);
+      this.batch(puddle);
+    }
   }
 
   prepareGarden() {
@@ -549,7 +571,7 @@ export class EnemyView {
     if(g.scenarioId==="jardin_de_tinta"){
       this.prepareGarden();
       this.gardenHazards(g,camera,low);
-    }
+    } else this.prepareWave(g.time);
     for (const e of g.enemies) {
       const a = e.attack;
       if (!a || a.fired) continue;

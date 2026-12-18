@@ -121,10 +121,10 @@ export function updateHordes(g: Game, dt: number, view?: GroundView) {
       spawnEnemy(g,gardenWave(g,r));
       return;
     }
-    if (g.time > 30 && r < 0.23) kind = 1;
-    if (g.time > 85 && r > 0.65) kind = 2;
-    if (g.time > 145 && r > 0.88) kind = Kind.devorador;
-    if (g.time > 105 && r > 0.5 && r < 0.6) kind = Kind.recorte;
+    if (g.time > enemyTuning.tachon.from && r < 0.23) kind = 1;
+    if (g.time > enemyTuning.errata.from && r > 0.65) kind = 2;
+    if (g.time > enemyTuning.devorador.from && r > 0.88) kind = Kind.devorador;
+    if (g.time > enemyTuning.recorte.from && r > 0.5 && r < 0.6) kind = Kind.recorte;
     spawnEnemy(g, kind);
   }
 }

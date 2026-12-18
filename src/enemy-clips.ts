@@ -27,6 +27,7 @@ export const enemyTuning = {
     cooldown: ms(stats.borron.cooldownMs),
   },
   tachon: {
+    from: 30,
     trigger: 8.5,
     cooldown: ms(stats.tachon.cooldownMs),
     speed: C.speed * stats.tachon.dashSpeedRatio,
@@ -37,6 +38,7 @@ export const enemyTuning = {
     bleedEvery: ms(stats.tachon.bleedIntervalMs),
   },
   errata: {
+    from: 85,
     trigger: 11,
     keepAway: 8,
     speed: C.speed * stats.errata.projectileSpeedRatio,
@@ -45,6 +47,7 @@ export const enemyTuning = {
     cooldown: ms(stats.errata.cooldownMs),
   },
   devorador: {
+    from: 145,
     trigger: 7,
     cooldown: ms(stats.devorador.cooldownMs),
     flight: 0.38,
@@ -55,6 +58,7 @@ export const enemyTuning = {
     cap: 20,
   },
   recorte: {
+    from: 105,
     trigger: 4.15,
     radius: PLAYER_VISUAL_HEIGHT * stats.recorte.areaRadiusInPlayerHeights,
     damage: stats.recorte.areaDamage,
