@@ -123,7 +123,7 @@
 .selector-portraits {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   flex: 1;
   gap: clamp(5px, .8cqw, 13px);
   min-height: 0;
@@ -144,18 +144,25 @@
 .selector-portrait img {
   position: absolute;
   z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  top: var(--crop-top, 0%);
+  left: var(--crop-center, 50%);
+  translate: -50% 0;
+  height: var(--crop-height, 128%);
+  width: auto;
+  max-width: none;
+  transform-origin: center 25%;
 }
+/* Match the head sizes across different canvas margins and silhouettes. */
+.selector-portrait[data-character="peregrino"] { --crop-height: 122%; --crop-top: -1%; }
+.selector-portrait[data-character="el_borrado"] { --crop-height: 140%; --crop-center: 46%; }
+.selector-portrait[data-character="la_cronista"] { --crop-height: 134%; }
+.selector-portrait[data-character="el_cartografo"] { --crop-height: 144%; --crop-center: 42%; }
 .selector-portrait[data-availability="locked"] {
-  border-radius: 3px;
   filter: sepia(.35);
   opacity: .78;
+  --crop-height: 94%;
+  --crop-top: -6%;
 }
-.selector-portrait[data-availability="locked"] img { object-position: center 66%; }
 .selector-portrait[aria-pressed="true"] {
   border-color: #722014;
   box-shadow: 0 0 0 2px #772619, 0 4px 9px #441a1677;
@@ -163,6 +170,7 @@
 .selector-portrait-name {
   width: 100%;
   padding: .45em 0;
+  white-space: nowrap;
   background: #f0d6b4f7;
   font: italic 750 clamp(12px, 1.42cqw, 22px) / 1.12 var(--display);
 }
@@ -171,7 +179,7 @@
   color: #fff1d1;
 }
 .selector-portrait:hover { filter: brightness(1.1); opacity: 1; }
-.selector-portrait[data-availability="locked"] .selector-portrait-name { font-size: .78em; }
+.selector-portrait[data-availability="locked"] .selector-portrait-name { font-size: clamp(11px, 1.25cqw, 20px); padding-block: .58em; }
 @media (prefers-reduced-motion: no-preference) {
   .selector-portrait img { transition: transform .35s ease; }
   .selector-portrait:hover img { transform: scale(1.035); }
@@ -229,6 +237,10 @@
   }
   .selector-page { gap: 9px; }
   .selector-portraits { flex: none; height: clamp(242px, 72vw, 322px); }
+  .selector-portrait[data-availability="locked"] {
+    --crop-height: 84%;
+    --crop-top: -8%;
+  }
 
   .selector-portrait-name { font-size: clamp(11px,3vw,14px); }
   .selector-profile { min-height: 138px; }
