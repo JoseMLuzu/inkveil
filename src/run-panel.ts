@@ -34,13 +34,14 @@ export function runPanel(g: Game, elapsed: string) {
         </dl>
         ${paused ? "" : `<div class="run-reward"><strong>${g.practice ? "Prueba · Sin recompensas" : "+" + g.coins + " sellos" + (won ? " (incluye " + g.relic.coins(g,economy.victory) + " por victoria)" : "")}</strong>${shopButton(g.legacy.balance)}</div>`}
         <div class="run-loadout">
+          <strong>${g.character.name}</strong>
           <div class="run-items" aria-label="Armas equipadas">${hudLoadout(g)}</div>
           <div class="run-items" aria-label="Reliquias equipadas">${hudRelics(g)}</div>
         </div>
         ${paused ? `<details id="pause-settings"><summary>Ajustes</summary><div class="pause-settings">
-          <button type="button" class="aura-setting" data-pause-sound></button>
-          <button type="button" class="aura-setting" data-pause-quality></button>
-          <button type="button" class="aura-setting" data-aura></button>
+          <button type="button" class="aura-setting book-setting" data-pause-sound></button>
+          <button type="button" class="aura-setting book-setting" data-pause-quality></button>
+          <button type="button" class="aura-setting book-setting" data-aura></button>
         </div></details>
         <details><summary>Controles</summary><div class="instructions">
           <span><kbd>WASD</kbd> / flechas · Mover</span><span><kbd>${specialKey.label}</kbd> · ${g.character.special.name}</span><span><kbd>Mayús</kbd> · Dash</span>

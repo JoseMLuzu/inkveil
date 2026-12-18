@@ -74,3 +74,48 @@
   .run-actions { justify-content: stretch; }
   .run-actions button { flex: 1; }
 }
+
+.run-copy {
+  font-family: var(--display);
+  box-shadow: inset 9px 0 17px -10px #502719b0, inset 0 0 0 6px #ffebbe52, inset 0 0 0 7px #945a334f;
+}
+.run-stats dt,.run-caption { font-family: var(--display); font-weight: 700; }
+.run-stats dd { color:#75231b; }
+.run-loadout { justify-content: start; }
+.run-loadout strong { color: #662119; margin-right: auto; }
+.run-loadout .hud-weapon .hud-pips { display: none; }
+.run-copy summary {
+  display: flex; align-items: center; gap: .65em; cursor: pointer; list-style: none;
+  font-size: 16px; min-height: 28px; color:#48271b;
+}
+.run-copy summary::-webkit-details-marker { display: none; }
+.run-copy summary::before {
+  content:""; width:.5em; height:.5em; transform:rotate(45deg);
+  border:1px solid #77301d; box-shadow:inset 0 0 0 2px #f6daab; background:#883628;
+}
+.run-copy summary::after { content:"+"; margin-left:auto; font-size:1.25em; }
+.run-copy details[open] summary::after { content:"−"; }
+.run-copy summary:hover,.run-copy details[open] summary { color:#912717; }
+.run-copy .pause-settings { display: grid; gap: 4px; }
+.run-copy .aura-setting {
+  padding: .45em .75em; min-height:38px;
+  background:#fff0cb85; border:1px solid #a373476b; font: 600 15px var(--display);
+}
+.run-copy .aura-setting:hover { border-color: #89361b; }
+.run-copy .aura-setting[aria-pressed=true] { box-shadow:none; color:#742217; }
+.run-actions .book-control { font-weight:700; border-radius:3px 9px; }
+.run-actions .book-primary {
+  border:0; position:relative; isolation:isolate; background:none; box-shadow:none;
+  color:#fff0ce; text-shadow:0 2px 2px #4d160d;
+}
+.run-actions .book-primary::before {
+  content:""; position:absolute; inset:0; z-index:-1; clip-path:var(--brush-edge);
+  background:var(--paper-grain),linear-gradient(100deg,#551210,#942a20,#4b1111);
+}
+.run-actions .book-primary:only-child { flex:1; }
+.run-actions .book-primary:focus-visible { outline-offset:2px; }
+.run-actions .book-primary:hover::before { background:#9b3021; }
+@media(max-width:650px) {
+  .run-actions .book-control { padding-inline:8px; font-size:15px; }
+  .run-copy summary { min-height:32px; }
+}
