@@ -399,7 +399,7 @@ export function updateInkWeapons(g: Game, dt: number) {
       events: timing.events,
       duration: timing.duration,
     };
-    for (const echo of g.relic.plan(g)) {
+    for (const echo of g.relic.plan(g, target)) {
       const original = g.inkCasts[weapon]!;
       const copy = { ...original, starts:g.time+echo.delay, criticalChance:secondaryHit,
         damage:original.damage*echo.ratio, damageScale:original.damageScale*echo.ratio };

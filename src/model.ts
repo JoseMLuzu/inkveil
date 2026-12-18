@@ -541,7 +541,7 @@ export class Game {
         if (o.kind === "xp") gained += o.value;
         else if (o.kind === "manuscript") this.manuscript = collectedManuscript = true;
         else {
-          this.relic.collectCoin(this, o.value);
+          this.relic.collectCoin(this, o.value, o);
           collectedCoin = true;
         }
         return false;

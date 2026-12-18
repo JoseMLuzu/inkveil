@@ -247,7 +247,7 @@ function castBow(g: Game, level: number, sizeScale: number, intervalScale: numbe
       hits: new Set<number>(),
     };
     state.arrows.push(arrow);
-    for(const echo of (cast.copies ??= g.relic.plan(g))){
+    for(const echo of (cast.copies ??= g.relic.plan(g, targetWithId(g, cast.target)))){
       const copy = {...arrow,previous:{...from},hits:new Set<number>(),criticalChance:secondaryHit,damage:arrow.damage*echo.ratio};
       g.relic.after(g,echo,0,()=>{
         if(g.build.weapons.bow && state.arrows.length<spec.arrowCap)state.arrows.push(copy);
@@ -286,7 +286,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
   const angle = Math.atan2(target.z - p.z, target.x - p.x);
   const reach = clamp(dist(p, target) + 2.8, 4.7, spec.range);
   const side = C.arena - 0.45;
-  const copies=g.relic.plan(g);
+  const copies=g.relic.plan(g, target);
   for (let i = 0; i < stats.count; i++) {
     const direction =
       angle + (stats.count === 2 ? (i === 0 ? -1 : 1) * spec.spread : 0);

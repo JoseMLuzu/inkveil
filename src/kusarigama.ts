@@ -35,7 +35,7 @@ export function updateKusarigama(
   function strike(enemy: import("./types").Enemy, amount:number) {
     hurt(g,enemy,amount,"ink-hit",true,criticalChance);
     const id=enemy.id;
-    for (const copy of (g.relic.orbitCopies ??= g.relic.plan(g))) {
+    for (const copy of (g.relic.orbitCopies ??= g.relic.plan(g, enemy))) {
       g.relic.after(g,copy,0,()=>{
         if(enemy.id===id && enemy.hp>0 && g.build.weapons.kusarigama)
           hurt(g,enemy,amount*copy.ratio,"ink-hit");

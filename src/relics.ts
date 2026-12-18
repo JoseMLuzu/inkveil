@@ -23,6 +23,7 @@ export const Relic = {
   Martyr: 17,
 } as const;
 
+export const inkwellHealing = 2;
 export const relics = catalog.reliquias;
 export const relicSlots = 4,
   legendaryLimit = 2;

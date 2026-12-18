@@ -183,7 +183,7 @@ export class FusionCombat {
       if (!cast) continue;
       this.debuts.delete(id);
       this.casts.set(id, cast);
-      for(const echo of g.relic.plan(g)){
+      for(const echo of g.relic.plan(g, cast)){
         const copy = {...cast, started:cast.started+echo.delay, damage:cast.damage*echo.ratio,
           damageScale:cast.damageScale*echo.ratio,criticalChance:secondaryHit};
         for(const pulse of copy.pulses)

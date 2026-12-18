@@ -5,11 +5,12 @@ import { Kind } from "./enemy-clips";
 import { dist } from "./config";
 import { hurt } from "./combat";
 import { addBleed } from "./ink-status";
-import { Relic as R, rank, value, relics } from "./relics";
+import { Relic as R, inkwellHealing, rank, value, relics } from "./relics";
+import { relicAnimationDuration } from "./relic-animation";
 
 type Point = { x: number; z: number };
 export type Echo = { id: number; delay: number; ratio: number };
-type Cue = Point & { id: number; level: number; at: number; target?: number; links?: number[] };
+type Cue = Point & { id: number; level: number; at: number; target?: number; targetPoint?: Point; links?: number[] };
 export const tuning = {
   near: 6 * playerRadius,
   link: 8 * playerRadius,
@@ -43,10 +44,10 @@ export class RelicCombat {
 
   private executions: number[] = [];
   private aura = false;
-  private cue(g: Game, id: number, p: Point = g.player, target?: number, links?: number[]) {
+  private cue(g: Game, id: number, p: Point = g.player, target?: number, links?: number[], targetPoint?: Point) {
     if (this.cues.some((c) => c.id === id && g.time - c.at < 0.16)) return;
     if (this.cues.length >= tuning.maxCues) this.cues.shift();
-    this.cues.push({ ...point(p), id, level: rank(g.build, id) || 3, at: g.time, target, links });
+    this.cues.push({ ...point(p), id, level: rank(g.build, id) || 3, at: g.time, target, links, targetPoint });
   }
   equip(g: Game, id: number) {
     const b = g.build;
@@ -60,9 +61,9 @@ export class RelicCombat {
   coins(g: Game, n: number) {
     return n * (1 + (rank(g.build, R.Price) ? top(R.Seal) : value(g.build, R.Seal)) / 100);
   }
-  collectCoin(g: Game, n: number) {
+  collectCoin(g: Game, n: number, source: Point = g.player) {
     g.coins += this.coins(g, n);
-    if (rank(g.build, R.Seal)) this.cue(g, R.Seal);
+    if (rank(g.build, R.Seal) || rank(g.build, R.Price)) this.cue(g, R.Seal, source);
   }
   private heal(g: Game, n: number) {
     const p = g.player;
@@ -80,7 +81,7 @@ export class RelicCombat {
         ? (e.ink?.bleed?.ends ?? -1) >= g.time
         : rank(g.build, R.Inkwell) && g.rng() < value(g.build, R.Inkwell) / 100
     ) {
-      if (this.heal(g, pact || 2)) {
+      if (this.heal(g, pact || inkwellHealing)) {
         this.healAt = g.time + 1;
         this.cue(g, pact ? R.Pact : R.Inkwell, e);
       }
@@ -107,7 +108,7 @@ export class RelicCombat {
     const lost = Math.min(g.player.hp, damage - absorbed);
     if (lost > 0 && source && value(g.build, R.Thorns)) {
       hurt(g, source, (lost * value(g.build, R.Thorns)) / 100, "ink-hit", false);
-      this.cue(g, R.Thorns);
+      this.cue(g, R.Thorns, g.player, source.id, undefined, point(source));
     }
     return lost;
   }
@@ -127,7 +128,7 @@ export class RelicCombat {
       const bleed = e.ink?.bleed;
       if (bleed && bleed.ends > g.time) bleed.ends = Math.max(bleed.ends, g.time + 3);
       else addBleed(e, g.time);
-      if (rank(b, R.Quill)) this.cue(g, R.Quill);
+      if (rank(b, R.Quill)) this.cue(g, R.Quill, e, e.id);
     }
     if (rank(b, R.Eye) && e.hp < e.maxHp * tuning.weakened) this.cue(g, R.Eye, e, e.id);
     const linked = this.decoy?.links;
@@ -139,7 +140,7 @@ export class RelicCombat {
       if (other !== e && links.includes(other.id))
         hurt(g, other, (dealt * (thread || top(R.Thread))) / 100, "ink-hit", false);
   }
-  plan(g: Game) {
+  plan(g: Game, target?: Point & { id?: number }) {
     const copies: Echo[] = [];
     if (rank(g.build, R.Scroll) && g.rng() < value(g.build, R.Scroll) / 100)
       copies.push({ id: R.Scroll, delay: 0.25, ratio: 0.5 });
@@ -149,7 +150,9 @@ export class RelicCombat {
     }
     if (rank(g.build, R.Author))
       copies.push({ id: R.Author, delay: 0.3, ratio: value(g.build, R.Author) / 100 });
-    for (const copy of copies) this.after(g, copy, 0, () => this.cue(g, copy.id));
+    const targetPoint = target && point(target);
+    const targetId = target?.id;
+    for (const copy of copies) this.after(g, copy, 0, () => this.cue(g, copy.id, g.player, targetId, undefined, targetPoint));
     return copies;
   }
   after(g: Game, copy: Echo, offset: number, run: () => void) {
@@ -184,7 +187,7 @@ export class RelicCombat {
   }
   tick(g: Game) {
     const t = g.time + 1e-8;
-    if (this.cues.length) this.cues = this.cues.filter((c) => t - c.at < 16 / 12);
+    if (this.cues.length) this.cues = this.cues.filter((c) => t - c.at < relicAnimationDuration(c.id, tuning.witherSeconds));
     if (this.decoy && t >= this.decoy.ends) this.decoy = undefined;
 
     if (this.aura && !g.enemies.some((e) => dist(e, g.player) <= tuning.near)) this.aura = false;
@@ -208,7 +211,7 @@ export class RelicCombat {
           blast: id === R.Wither,
         };
         this.timers[id] += value(g.build, id);
-        this.cue(g, id);
+        this.cue(g, id, g.player, undefined, g.enemies.filter(e => e.hp > 0 && dist(e, g.player) <= tuning.near).slice(0, 3).map(e => e.id));
       }
     }
   }
