@@ -31,7 +31,6 @@ export const gardenRules = {
   trigger: [1.13, 5.4, 9, 4.2, Infinity, 5 * diameter],
   weights: [0, 0.21, 0.16, 0.14, 0.065, 0.095],
   radius: [0.49, 0.52, 0.54, 0.62, 0.69, 0.65],
-  size: [2.32, 2.95, 2.62, 2.74, 2.96, 3.1],
 };
 export const gardenSpecs = garden.map((s, i) => ({
   hp: s.vida,

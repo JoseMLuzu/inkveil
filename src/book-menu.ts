@@ -1,8 +1,8 @@
-import { animateGardenPreview, gardenPreview, gardenArt } from "./garden-art";
+import { animateGardenPreview, gardenPreview, gardenPortrait } from "./garden-art";
 import { garden, gardenEntry, firstGardenKind } from "./garden-config";
 import { relicFusionLabel, recipes, relics } from "./relics";
 import { relicArt } from "./relic-art";
-import { bosses, flowerMatte } from "./boss-motion";
+import { bosses } from "./boss-motion";
 import { isCharacterId, specialKey } from "./character-config";
 import type { ScenarioId } from "./archive-layout";
 import { chapters, characterSelection, roster, rosterPageCount, scenarioSelection, selectorBook } from "./book-selector";
@@ -48,7 +48,7 @@ const bestiary: {name:string;kind:number;threat:string;scenario?:ScenarioId}[] =
 
 function enemyPortrait(entry: typeof bestiary[number]) {
   const plant=gardenEntry(entry.kind);
-  if(plant)return `<span class="book-atlas garden-tile" aria-hidden="true"><img src="${gardenArt[plant.id]}" alt=""></span>`;
+  if (plant) return gardenPortrait(plant.id);
   const id = "scenario" in entry ? entry.scenario : undefined;
   const art = id ? bossArt[id] : enemyWalkArt(entry.kind);
   const duration = id ? bosses[id].clip.durationMs / 1000 : 6 / walkFps[entry.kind];
@@ -80,11 +80,6 @@ function optionIcon(id: OptionsTab) {
 
 export function mountBookMenu(host: HTMLElement, ui: UI) {
   host.innerHTML = `<section class="book-menu" aria-label="Menú de Inkveil">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-      <filter id="flower-matte"><feComponentTransfer>
-        <feFuncA type="linear" slope="${flowerMatte.slope}" intercept="${flowerMatte.intercept}"/>
-      </feComponentTransfer></filter>
-    </svg>
     <div class="book-room" aria-hidden="true"></div><div class="book-motes" aria-hidden="true"></div>
     <div class="book-content"></div><p class="book-status" role="status" aria-live="polite"></p>
   </section>`;

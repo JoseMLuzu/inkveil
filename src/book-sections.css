@@ -84,7 +84,7 @@
   max-width: 100%;
   aspect-ratio: 1;
 }
-.book-atlas[data-boss="jardin_de_tinta"] { filter: url(#flower-matte) drop-shadow(0 3px 2px #42291b5d); }
+.book-atlas:not([data-boss=""]) img { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 99%; }
 .book-stats, .book-controls { display: grid; gap: .4em; }
 .book-stats div, .book-controls div, .level-row {
   display: flex;
@@ -165,8 +165,12 @@
   .codex-detail h2, .selector-character h2 { animation: reveal-entry .2s ease-out; }
   .book-weapon-preview > span, .option-emblem svg { animation: reveal-entry .23s ease-out, exhibit-float 3s ease-in-out infinite alternate; }
   .book-enemy-art .book-atlas img { animation: enemy-preview var(--cycle) steps(1) infinite; }
+  .book-enemy-art .book-atlas[data-boss="jardin_de_tinta"] img { animation: flower-poise 2s ease-in-out infinite alternate; }
+  .book-enemy-art .book-atlas[data-boss="archivo_olvidado"] img { animation: binder-poise 1.7s ease-in-out infinite alternate; }
   .book-options-tabs button:hover { transform: translateX(2%); }
 }
+@keyframes binder-poise { from { transform: scale(.96,.93); } to { transform: scale(.94,.98); } }
+@keyframes flower-poise { from { transform: rotate(-2deg) scaleY(.97); } to { transform: rotate(2deg); } }
 @keyframes reveal-entry { from { opacity: 0; translate: 0 .4em; } }
 @keyframes exhibit-float { from { transform: rotate(-3deg) translateY(-2%); } to { transform: rotate(2deg) translateY(2%); } }
 @keyframes enemy-preview {
@@ -279,7 +283,7 @@
 
 .garden-tabs {margin-top:.45em}
 .garden-tabs button {justify-content:center}
-.garden-tile img {width:400%;max-width:none}
+.garden-tile img {max-width:none}
 .garden-preview {
   position:relative;
   aspect-ratio:360/210;
@@ -291,5 +295,7 @@
 }
 .garden-preview span {position:absolute;aspect-ratio:1;overflow:hidden}
 .garden-preview img {position:absolute;left:0;top:0;width:600%;max-width:none;pointer-events:none}
-.garden-preview span img {width:400%;height:200%}
+.garden-preview span img {width:300%;height:200%}
+.garden-preview .husks:first-child {clip-path:polygon(0 0,54% 0,45% 47%,53% 70%,46% 100%,0 100%)}
+.garden-preview .husks:nth-child(2) {clip-path:polygon(54% 0,100% 0,100% 100%,46% 100%,53% 70%,45% 47%)}
 @media(max-width:720px){.garden-preview {width:min(100%,350px);min-height:125px}}

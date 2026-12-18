@@ -31,6 +31,7 @@ try {
   const intro = new OpeningIntro(ui.root, () => sound.introImpact());
   const ink = new InkTransition(ui.root);
   ui.prepareArena = async (id, scenario) => {
+    if (scenario === "jardin_de_tinta") view.enemyView.prepareGarden();
     const special = id === "el_borrado" ? view.tachadura : id === "la_cronista" ? view.narrative : undefined;
     await Promise.all([view.archive.prepare(scenario), view.character.prepare(id), special?.prepare()]);
   };

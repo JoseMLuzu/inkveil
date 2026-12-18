@@ -426,8 +426,8 @@ export class View {
           );
         }
       }
-      if ((e.page || e.kind === Kind.boss) && this.bossView.body(e, this.camera, ex, ez, g.bossAttacks.cast, reducedSpecials)) continue;
-      if (this.enemyView.body(e, g.scenarioId, this.camera, reducedSpecials, ex, ez, t - time)) continue;
+      if (e.page && this.bossView.page(e, this.camera, ex, ez)) continue;
+      if (this.enemyView.body(e, g.scenarioId, this.camera, reducedSpecials, ex, ez, t - time, g.bossAttacks.cast)) continue;
       const kind = e.kind === Kind.recorte ? Kind.borron : e.kind;
       const i = counts[kind]++;
       const mesh = this.bodies[kind];

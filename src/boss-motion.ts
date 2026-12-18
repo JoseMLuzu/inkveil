@@ -3,9 +3,6 @@ import { clearOfStacks, type Obstacles, type ScenarioId } from "./archive-layout
 import { AI, clamp } from "./config";
 import type { Enemy } from "./types";
 
-// Remove the pale translucent backing in both the WebGL and book previews.
-export const flowerMatte = { slope: 9, intercept: -7.5 };
-
 function motion(id: string, name: string, size: number, soles: number[]) {
   const clip = manifest.clips.find(item => item.id === id);
   if (!clip || soles.length !== clip.frameCount) throw new Error("Invalid boss clip: " + id);

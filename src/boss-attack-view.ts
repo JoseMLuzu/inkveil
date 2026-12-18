@@ -1,9 +1,6 @@
 import { bindingSeam, closingPage } from "./binding-ink";
 import { BossInk } from "./boss-ink";
-import { bossGesture } from "./boss-gesture";
 import * as T from "three";
-import archive from "/assets/enemies/bosses/attacks/archivo.png?url";
-import garden from "/assets/enemies/bosses/attacks/jardin.png?url";
 import sheet from "/assets/enemies/bosses/attacks/ink-v2/hoja.png?url";
 import flower from "/assets/enemies/bosses/attacks/ink-v2/flor.png?url";
 import ivory from "/assets/enemies/bosses/attacks/ink-v2/petalo_marfil.png?url";
@@ -28,33 +25,7 @@ const clips = {
   crimson: clip("petalo_rojo"),
   impact: clip("impacto"),
 };
-const pivots = [
-  [188, 185, 179, 184],
-  [184, 182, 183, 184],
-  [183, 183, 182, 184],
-  [202, 184, 173, 180],
-  [191, 182, 181, 177],
-  [174, 136, 143, 132],
-];
-const feet = [351, 333, 337, 353, 350, 353];
 const unit = (n: number) => clamp(n, 0, 1);
-
-function pose(id: number, t: number) {
-  switch (id) {
-    case 0:
-      return t < 0.32 ? 0 : t < 1 ? 1 : t < 1.43 ? 2 : t < 1.88 ? 3 : 0;
-    case 1:
-      return t < 0.48 ? 0 : t < 1.5 ? 1 : t < 1.9 ? 2 : 3;
-    case 2:
-      return t < 0.31 ? 0 : t < 0.8 ? 1 : t < 1.16 ? 2 : 3;
-    case 3:
-      return t < 0.4 ? 3 : t < 0.8 || t >= 2.6 ? 0 : Math.floor((t - 0.8) / 0.15) % 4;
-    case 4:
-      return t < 0.6 ? 0 : t >= 2.68 ? 3 : (t - 0.6) % rules.stepGap < rules.jump ? 1 : 2;
-    default:
-      return t < 0.37 ? 0 : t < 0.84 ? 1 : t < 1.3 ? 2 : t < 1.9 ? 3 : 0;
-  }
-}
 
 // One pooled quad per visible layer. UVs belong to the quad, not the shared atlas.
 type Quad = T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
@@ -89,7 +60,7 @@ export class BossAttackView {
   }
 
   prepare(book: boolean) {
-    for (const url of book ? [archive, sheet, impact] : [garden, flower, ivory, crimson, impact])
+    for (const url of book ? [sheet, impact] : [flower, ivory, crimson, impact])
       this.load(url);
   }
 
@@ -103,7 +74,6 @@ export class BossAttackView {
     frame: number,
     columns: number,
     rows: number,
-    flip = false,
   ) {
     let q = this.quads[this.used++];
     if (!q) {
@@ -130,7 +100,7 @@ export class BossAttackView {
     const uv = q.geometry.attributes.uv;
     const inset = columns === 1 ? 0 : 0.5 / (columns === 4 ? 362 : 128);
     for (let i = 0; i < 4; i++) {
-      const u = ((frame % columns) + ((i % 2 === 1) !== flip ? 1 - inset : inset)) / columns;
+      const u = ((frame % columns) + (i % 2 === 1 ? 1 - inset : inset)) / columns;
       const v = 1 - (Math.floor(frame / columns) + (i < 2 ? inset : 1 - inset)) / rows;
       uv.setXY(i, u, v);
     }
@@ -173,31 +143,12 @@ export class BossAttackView {
     return true;
   }
 
-  body(e: Enemy, camera: T.Camera, x: number, z: number, c: BossCast | undefined, low: boolean) {
-    if (e.page && this.load(sheet).image) {
-      // Hold the last airborne cell so the summon keeps its landing orientation.
-      const landed = rules.land - techniques[2].hit - 1e-8;
-      const q = this.fx("sheet", camera, { x, z }, landed, 2.16, 0.78);
-      if (e.flash > 0 || e.attack) q.material.color.setHex(0xff9075);
-      return true;
-    }
-    if (!c || c.age >= rules.resumeWalk[c.id]) return false;
-    const { id, age, facing } = c;
-    const tex = this.load(id < 3 ? archive : garden);
-    if (!tex.image) return false;
-    const col = pose(id, age),
-      size = id < 3 ? 6.25 : 5.22;
-    const flip = facing < 0;
-    const q = this.quad(tex, camera, x, 0, z, size, (id % 3) * 4 + col, 4, 3, flip);
-    // Rotate and compress around the painted soles, keeping the contact point fixed.
-    const gesture = low ? undefined : bossGesture(id, age, facing);
-    const stretch = gesture?.stretch ?? 0;
-    q.scale.set(size * (1 - 0.56 * stretch), size * (1 + stretch), 1);
-    q.translateY(gesture?.lift ?? 0);
-    q.rotateZ(gesture?.lean ?? 0);
-    q.translateX((0.5 - pivots[id][col] / 362) * q.scale.x * (flip ? -1 : 1));
-    q.translateY((feet[id] / 362 - 0.5) * q.scale.y);
-    if (!low && e.flash > 0) q.material.color.setHex(0xffbfa7);
+  page(e: Enemy, camera: T.Camera, x: number, z: number) {
+    if (!this.load(sheet).image) return false;
+    // Hold the last airborne cell so the summon keeps its landing orientation.
+    const landed = rules.land - techniques[2].hit - 1e-8;
+    const q = this.fx("sheet", camera, { x, z }, landed, 2.16, 0.78);
+    if (e.flash > 0 || e.attack) q.material.color.setHex(0xff9075);
     return true;
   }
 
@@ -214,8 +165,8 @@ export class BossAttackView {
     const tick =
       id === 0
         ? Math.floor(Math.max(0, t - hit) * 16) + Number(t >= hit)
-        : id === 5 && t < rules.thornEnd
-          ? Number(t >= hit)
+        : id === 5 && t >= hit && t < rules.thornEnd
+          ? 1
           : 2 + Math.floor(t * (low ? 10 : 20));
     const floorEnd = [
       hit + 0.62,
@@ -343,6 +294,21 @@ function paintWarnings(ctx: CanvasRenderingContext2D, c: BossCast) {
       stroke("#96162c4f", 2 * rules.thornRadius);
       stroke(t < hit ? red : ink, t < hit ? 0.14 : 0.46);
       stroke(t < hit ? ivory : "#c45d59", 0.08);
+      if (t < hit) {
+        // Echo the distant arcs in a small brush stroke at the supporting toe.
+        const tip = angle + rules.arcSpan * (t / hit);
+        ctx.beginPath();
+        ctx.arc(o.x, o.z, .78, angle, tip);
+        stroke(ink, .12);
+        ctx.beginPath();
+        ctx.arc(o.x, o.z, radius, angle, tip);
+        stroke(ink, .21);
+        stroke(ivory, .065);
+        ctx.beginPath();
+        ctx.arc(o.x + Math.cos(tip)*radius, o.z + Math.sin(tip)*radius, .21, 0, Math.PI*2);
+        ctx.fillStyle = ink;
+        ctx.fill();
+      }
       for (let i = 0; i < 30; i++) {
         const a = angle + (rules.arcSpan * i) / 30;
         ctx.save();

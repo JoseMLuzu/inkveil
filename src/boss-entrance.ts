@@ -103,6 +103,7 @@ export class BossEntrance {
     low: boolean,
     sources: InkSource[],
     absorption: number,
+    width = size,
   ) {
     const t = clamp((progress - 0.08) / 0.84, 0, 1);
     const angle = t * Math.PI * 6;
@@ -120,7 +121,7 @@ export class BossEntrance {
     this.feather.visible = true;
     const retreat = clamp((progress - 0.88) / 0.12, 0, 1);
     this.feather.position.copy(center).addScaledVector(up, (v - 0.5) * size + retreat * 0.8);
-    this.feather.position.x += (u - 0.5) * size + retreat + rise * size * 0.34;
+    this.feather.position.x += (u - 0.5) * width + retreat + rise * size * 0.34;
     if (gathering) this.feather.position.addScaledVector(up, size * (0.55 * rise + 0.22 * (1 - absorption)));
     if (absorption < 1.12 && sources.length) this.ink.draw(sources, absorption, this.feather.position, up);
     this.feather.scale.set(3.45, (3.45 * quill.size[1]) / quill.size[0], 1);

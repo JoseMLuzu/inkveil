@@ -1,10 +1,15 @@
 import { archiveCanvas, archiveTexture, archiveRandom } from "./archive-paper";
-import { gardenArt, gardenPose, gardenSole, thorn, petal } from "./garden-art";
-import { gardenEntry, GardenKind as K, gardenRules as rules } from "./garden-config";
-import binder from "/assets/enemies/bosses/Encuadernador/caminar_atlas.png?url";
-import flower from "/assets/enemies/bosses/Flor_Marchita/caminar_atlas.png?url";
+import { gardenAtlas, thorn, petal } from "./garden-art";
+import { gardenFrames, GardenMotion } from "./garden-motion";
+import { gardenRig, gardenSeam } from "./garden-rig";
+import { garden, gardenEntry, GardenKind as K, gardenRules as rules } from "./garden-config";
+import binder from "/assets/enemies/bosses/Encuadernador/Encuadernador_Base.png?url";
+import flower from "/assets/enemies/bosses/Flor_Marchita/Flor_Marchita_Base.png?url";
 import type { ScenarioId } from "./archive-layout";
-import { flowerMatte, bosses, bossAnchor, bossFrame } from "./boss-motion";
+import { bossRules } from "./boss-config";
+import { FlowerPose, flowerRig } from "./flower-motion";
+import type { BossCast } from "./boss-attacks";
+import { BinderPose, binderRig } from "./binder-motion";
 import { renderX, renderZ } from "./render-motion";
 import * as T from "three";
 import { AI, C, clamp } from "./config";
@@ -94,6 +99,7 @@ export const enemyWalkArt = (kind: number) => art[kind]?.walk;
 type SpriteBatch = {
   mesh: T.InstancedMesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   atlas: T.InstancedBufferAttribute;
+  motion?: T.InstancedBufferAttribute;
   texture: T.Texture;
   ready: boolean;
 };
@@ -120,8 +126,12 @@ export class EnemyView {
   private readonly glob: T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>;
   private readonly tint = new T.Color();
 
+  private readonly pose = new GardenMotion();
   private readonly entrance: BossEntrance;
   private time = 0;
+  private readonly book = new BinderPose();
+  private readonly dancer = new FlowerPose();
+  private readonly bossPose = { value: new T.Vector4() };
 
   constructor(private readonly scene: T.Scene) {
     this.entrance = new BossEntrance(scene);
@@ -173,16 +183,20 @@ export class EnemyView {
   private batch(url: string) {
     const cached = this.batches.get(url);
     if (cached) return cached;
-    const single=url===thorn||url===petal;
-    const columns=single?1:gardenArt.includes(url)?4:3;
+    const boss = url === flower || url === binder;
+    const single = boss || url === thorn || url === petal;
+    const plant = url === gardenAtlas;
+    const columns = single ? 1 : 3;
     const rows=single?1:2;
-    const geometry = new T.PlaneGeometry(1, 1);
+    const geometry = boss ? new T.PlaneGeometry(1, 1, 32, 48) : plant ? new T.PlaneGeometry(1, 1, 18, 16) : new T.PlaneGeometry(1, 1);
     const atlas = new T.InstancedBufferAttribute(
       new Float32Array(Math.max(C.enemyCap, C.shotCap) * 4),
       4,
     );
     atlas.setUsage(T.DynamicDrawUsage);
     geometry.setAttribute("atlasPose", atlas);
+    const motion = plant ? new T.InstancedBufferAttribute(new Float32Array(atlas.count * 4), 4) : undefined;
+    if (motion) geometry.setAttribute("gardenMotion", motion.setUsage(T.DynamicDrawUsage));
     const texture = this.loader.load(
       url,
       () => {
@@ -193,8 +207,9 @@ export class EnemyView {
         console.error("No se pudo cargar una animación de enemigo.", error),
     );
     texture.colorSpace = T.SRGBColorSpace;
-    texture.magFilter = texture.minFilter = T.LinearFilter;
-    texture.generateMipmaps = false;
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = plant || boss ? T.LinearMipmapLinearFilter : T.LinearFilter;
+    texture.generateMipmaps = plant || boss;
     const material = new T.MeshBasicMaterial({
       map: texture,
       transparent: true,
@@ -203,11 +218,19 @@ export class EnemyView {
       toneMapped: false,
       fog: false,
     });
-    // The flower sheet has a translucent matte between the stems.
-    const boss = url === flower || url === binder;
-    material.customProgramCacheKey = () => url === flower ? "flower-atlas" : boss ? "binder-atlas" : "enemy-atlas-"+columns;
+    material.customProgramCacheKey = () => plant ? "garden-rig" : url === flower ? "flower-atlas" : boss ? "binder-atlas" : "enemy-atlas-"+columns;
     material.onBeforeCompile = (shader) => {
-      if (boss) shader.uniforms.pen = this.entrance.pen;
+      if (plant) {
+        shader.vertexShader = "attribute vec4 gardenMotion; varying vec3 budCell;\n" +
+          shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + gardenRig);
+        shader.fragmentShader = "varying vec3 budCell;\n" + shader.fragmentShader;
+      }
+      if (boss) {
+        shader.uniforms.pen = this.entrance.pen;
+        shader.uniforms.bossPose = this.bossPose;
+        shader.vertexShader = "uniform vec4 bossPose;\n" +
+          shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + (url === flower ? flowerRig : binderRig));
+      }
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
@@ -235,8 +258,8 @@ export class EnemyView {
           "#include <map_fragment>",
           `
           #include <map_fragment>
-          ${url === flower ? `diffuseColor.a = clamp(diffuseColor.a * ${flowerMatte.slope}.0 + (${flowerMatte.intercept}), 0.0, 1.0);` : ""}
           ${boss ? drawBossInk : ""}
+          ${plant ? gardenSeam : ""}
           diffuseColor.rgb = poseColor.x < 0.0
             ? mix(diffuseColor.rgb, vec3(.008, .003, .008), -poseColor.x)
             : mix(diffuseColor.rgb, vec3(1.0, 0.7, 0.56), poseColor.x);
@@ -248,7 +271,7 @@ export class EnemyView {
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    const batch = { mesh, atlas, texture, ready: false };
+    const batch = { mesh, atlas, motion, texture, ready: false };
     this.scene.add(mesh);
     this.batches.set(url, batch);
     return batch;
@@ -278,6 +301,12 @@ export class EnemyView {
     atlas.setXYZW(index, frame, Number(flip), flash, opacity);
   }
 
+  prepareGarden() {
+    this.batch(gardenAtlas);
+    this.batch(thorn);
+    this.batch(petal);
+  }
+
   prepareBoss(id: ScenarioId) {
     this.batch(bossArt[id]);
     this.entrance.prepare(this.loader);
@@ -293,7 +322,7 @@ export class EnemyView {
         const f = melt(source, absorption);
         const plant=gardenEntry(source.kind);
         if(plant){
-          if(f<1)this.gardenSprite(plant.id,gardenPose(plant.id,source.walk),camera,source.x,source.z,source.facing,-f,1-f);
+          if(f<1)this.gardenSprite(plant.id,this.pose.sample(plant.id,source.walk),camera,source.x,source.z,source.facing,-f,1-f);
           continue;
         }
         const spec = art[source.kind];
@@ -313,57 +342,57 @@ export class EnemyView {
     const id = g.scenarioId;
     const batch = this.batch(bossArt[id]);
     if (!batch.ready) return;
-    const size = bosses[id].size;
     const progress = clamp(elapsed / AI.bossDrawing, 0, 1);
-    this.object.position.set(x, .035, z).addScaledVector(this.up, (bossAnchor(id, 0) - .5) * size);
-    this.object.quaternion.copy(camera.quaternion);
-    this.object.scale.set(size, size, 1);
-    this.entrance.draw(x, z, this.object.position, this.up, size, progress, low, sources, absorption);
+    const pose = id === "jardin_de_tinta" ? this.dancer : this.book;
+    this.placeBoss(camera, x, z, pose.sample(0, 0, g.player.x < x ? -1 : 1, true));
+    this.entrance.draw(x, z, this.object.position, this.up, this.object.scale.y, progress, low, sources, absorption, this.object.scale.x);
     if (elapsed >= 0) this.sprite(batch, 0, g.player.x < x);
   }
 
-  private boss(e: Enemy, id: ScenarioId, camera: T.Camera, x: number, z: number, low: boolean) {
+  private placeBoss(camera: T.Camera, x: number, z: number, pose: FlowerPose | BinderPose) {
+    this.bossPose.value.set(pose.stride, pose.reach, pose.flare, pose.sweep);
+    this.object.quaternion.copy(camera.quaternion).multiply(this.roll.setFromAxisAngle(this.front, pose.angle));
+    this.object.position.set(x, .035, z).addScaledVector(this.up, pose.lift);
+    this.object.translateX(pose.x).translateY(pose.y);
+    this.object.scale.set(pose.sx, pose.sy, 1);
+  }
+
+  private boss(e: Enemy, id: ScenarioId, camera: T.Camera, x: number, z: number, low: boolean, cast?: BossCast) {
     const batch = this.batch(bossArt[id]);
     if (!batch.ready) return false;
-    const frame = bossFrame(id, e.walk);
-    const size = bosses[id].size;
-    const flower = id === "jardin_de_tinta";
-    const windup = e.phase === 1 ? clamp(1 - e.timer / AI.bossWarning, 0, 1) : 0;
-    const recoil = clamp(1 - (AI.bossCooldown - e.timer) / .36, 0, 1) ** 2;
-    const sway = Math.sin(this.time * (flower ? 3.7 : 2.8));
-    const step = Math.sin(e.walk * Math.PI * 2 / (bosses[id].clip.durationMs / 1000));
-    const lean = low ? 0 : (flower ? sway * .068 : step * .044) + e.facing * (windup * .115 - recoil * .16);
-    const stretch = low ? 0 : sway * .018 + (flower ? .09 : -.12) * windup + (flower ? -.1 : .14) * recoil;
-    const height = size * (1 + stretch);
-    const lift = !low && flower ? .13 * (1 + sway) : 0;
-    this.object.quaternion.copy(camera.quaternion).multiply(this.roll.setFromAxisAngle(this.front, lean));
-    this.direction.set(0, 1, 0).applyQuaternion(this.object.quaternion);
-    this.object.position.set(x, .035, z).addScaledVector(this.direction, (bossAnchor(id, frame) - .5) * height)
-      .addScaledVector(this.up, lift);
-    this.object.scale.set(size * (1 - stretch * .55), height, 1);
+    const facing = cast && cast.age < bossRules.resumeWalk[cast.id] ? cast.facing : e.facing;
+    const pose = id === "jardin_de_tinta"
+      ? this.dancer.sample(this.time, e.walk, facing, low, cast?.id, cast?.age)
+      : this.book.sample(this.time, e.walk, facing, low, cast?.id, cast?.age,
+          e.phase === 1 ? clamp(1 - e.timer / AI.bossWarning, 0, 1) : 0,
+          cast ? 0 : clamp(1 - (AI.bossCooldown - e.timer) / .36, 0, 1) ** 2);
+    this.placeBoss(camera, x, z, pose);
     const flash = low ? 0 : Math.min(.36, e.flash * 2.25);
-    this.sprite(batch, frame, e.facing < 0, Math.max(flash, e.phase === 1 ? .1 : 0));
+    this.sprite(batch, 0, facing < 0, Math.max(flash, e.phase === 1 ? .1 : 0));
     return true;
   }
 
-  private gardenSprite(id:number,pose:number,camera:T.Camera,x:number,z:number,facing:number,flash=0,opacity=1,lift=0){
-    const batch=this.batch(gardenArt[id]);
-    if(!batch.ready)return;
-    const size=rules.size[id];
-    const height=size*(1-.14*Math.max(0,flash));
-    this.object.position.set(x,.04+lift,z).addScaledVector(this.up,(gardenSole(id,pose)-.5)*height);
+  private gardenSprite(id: number, pose: GardenMotion, camera: T.Camera, x: number, z: number,
+    facing: number, flash = 0, opacity = 1) {
+    const batch = this.batch(gardenAtlas);
+    if (!batch.ready || batch.mesh.count >= batch.atlas.count) return;
+    const { size, anchorY, anchorX, tile } = gardenFrames[id];
+    const height = size * (1 - .14 * Math.max(0, flash));
+    this.object.position.set(x + facing * (.5 - anchorX) * size, .04 + pose.lift, z)
+      .addScaledVector(this.up, (anchorY - .5) * height);
     this.object.quaternion.copy(camera.quaternion);
-    this.object.scale.set(size,height,1);
-    this.sprite(batch,pose,facing<0,flash,opacity);
+    this.object.scale.set(size, height, 1);
+    batch.motion!.setXYZW(batch.mesh.count, pose.stride, pose.wind, pose.strike, pose.opening);
+    this.sprite(batch, tile, facing < 0, flash, opacity);
   }
 
-  body(e: Enemy, scenario: ScenarioId, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
-    if (e.kind === Kind.boss) return this.boss(e, scenario, camera, x, z, low);
+  body(e: Enemy, scenario: ScenarioId, camera: T.Camera, low: boolean, x: number, z: number, lag: number, cast?: BossCast) {
+    if (e.kind === Kind.boss) return this.boss(e, scenario, camera, x, z, low, cast);
     const plant=gardenEntry(e.kind);
     if(plant){
-      const pose=gardenPose(plant.id,e.walk,e.attack?.age,e.kind===K.scarecrow&&!e.phase);
-      const lift=pose===7&&e.kind===K.scarecrow&&!low?Math.sin(Math.PI*clamp((e.attack!.age-plant.aviso)/plant.activo,0,1))*.85:0;
-      this.gardenSprite(plant.id,pose,camera,x,z,e.facing,Math.min(.6,e.flash*4),1,lift);
+      const age = e.attack ? Math.max(0, e.attack.age - lag) : undefined;
+      const pose = this.pose.sample(plant.id, e.walk, age, e.kind === K.scarecrow && !e.phase, low);
+      this.gardenSprite(plant.id, pose, camera, x, z, e.facing, Math.min(.6, e.flash * 4));
       return true;
     }
     const spec = art[e.kind];
@@ -410,7 +439,7 @@ export class EnemyView {
       if (progress >= 1) continue;
       const plant=gardenEntry(dead.kind);
       if(plant){
-        this.gardenSprite(plant.id,gardenPose(plant.id,dead.walk),camera,cue.x,cue.z,dead.facing,.6,1-progress);
+        this.gardenSprite(plant.id,this.pose.sample(plant.id,dead.walk),camera,cue.x,cue.z,dead.facing,.6,1-progress);
         remaining--; continue;
       }
       const spec = art[dead.kind];
@@ -449,7 +478,9 @@ export class EnemyView {
 
   private gardenHazards(g:Game,camera:T.Camera,low:boolean){
     for(const shell of g.garden.shells){
-      this.gardenSprite(4,7,camera,shell.x,shell.z,1,0,Math.min(.8,shell.ends-g.time));
+      const left = shell.ends - this.time;
+      const shellPose = this.pose.sample(4, 0, garden[4].fin - left, false, low);
+      this.gardenSprite(4, shellPose, camera, shell.x, shell.z, 1, 0, clamp(left * 1.5, 0, 1));
     }
     for(const t of g.garden.trails){
       const dx=t.tx-t.x,dz=t.tz-t.z,angle=Math.atan2(dz,dx);
@@ -472,9 +503,21 @@ export class EnemyView {
       const angle=Math.atan2(a.dz,a.dx);
       if(!a.fired){
         if(e.kind===K.graft){
-          for(const delta of rules.spread){
-            const r=4.6;
-            this.groundMark(this.dash,e.x+r*Math.cos(angle+delta),e.z+r*Math.sin(angle+delta),2*r,.07,0x9b1834,angle+delta);
+          const needles = this.batch(thorn);
+          const draw = clamp((a.age / s.aviso - .3) / .7, 0, 1);
+          for (const delta of rules.spread) {
+            const dir = angle + delta, dx = Math.cos(dir), dz = Math.sin(dir);
+            const r = 4.6;
+            this.groundMark(this.dash, e.x+r*dx, e.z+r*dz, 2*r, .07, 0x9b1834, dir);
+            if (!low && draw && needles.ready) {
+              const reach = .42 + .52 * draw;
+              this.object.position.set(e.x + reach*dx, 1.65 - .93*draw, e.z + reach*dz);
+              this.direction.set(dx, 0, dz).applyQuaternion(this.inverse);
+              this.object.quaternion.copy(camera.quaternion)
+                .multiply(this.roll.setFromAxisAngle(this.front, Math.atan2(this.direction.y, this.direction.x)));
+              this.object.scale.set(2.2*draw, 1.28*draw, 1);
+              this.sprite(needles, 0, false, 0, draw);
+            }
           }
         }else if(e.kind===K.bud){
           const radius=.55+.85*a.age/s.aviso;
@@ -504,8 +547,7 @@ export class EnemyView {
 
   hazards(g: Game, camera: T.Camera, blend: number,low=false) {
     if(g.scenarioId==="jardin_de_tinta"){
-      this.batch(thorn);
-      this.batch(petal);
+      this.prepareGarden();
       this.gardenHazards(g,camera,low);
     }
     for (const e of g.enemies) {
@@ -617,9 +659,10 @@ export class EnemyView {
   }
 
   commit() {
-    for (const { mesh, atlas } of this.batches.values()) {
+    for (const { mesh, atlas, motion } of this.batches.values()) {
       if (!mesh.count) continue;
       mesh.instanceMatrix.needsUpdate = atlas.needsUpdate = true;
+      if (motion) motion.needsUpdate = true;
     }
     for (const mesh of [this.telegraphs, this.dash, this.brush, this.glob]) {
       if (!mesh.count) continue;
