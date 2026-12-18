@@ -1,3 +1,4 @@
+import cartographerSide from "/assets/player/marcha/3.png?url";
 import front from "/assets/player/el-cartografo/frente.png?url";
 import profile from "/assets/player/el-cartografo/derecha.png?url";
 import back from "/assets/player/el-cartografo/espalda.png?url";
@@ -7,23 +8,21 @@ import idleLeft from "/assets/player/el-borrado/idle_left.png?url";
 import idleRight from "/assets/player/el-borrado/idle_right.png?url";
 import walkFront from "/assets/player/el-borrado/walk_front.png?url";
 import walkBack from "/assets/player/el-borrado/walk_back.png?url";
-import walkLeft from "/assets/player/el-borrado/walk_left.png?url";
-import walkRight from "/assets/player/el-borrado/walk_right.png?url";
+import walkRight from "/assets/player/marcha/1.png?url";
 import cronistaIdleFront from "/assets/player/la-cronista/idle_front.png?url";
 import cronistaIdleBack from "/assets/player/la-cronista/idle_back.png?url";
 import cronistaIdleLeft from "/assets/player/la-cronista/idle_left.png?url";
 import cronistaIdleRight from "/assets/player/la-cronista/idle_right.png?url";
 import cronistaWalkFront from "/assets/player/la-cronista/walk_front.png?url";
 import cronistaWalkBack from "/assets/player/la-cronista/walk_back.png?url";
-import cronistaWalkLeft from "/assets/player/la-cronista/walk_left.png?url";
-import cronistaWalkRight from "/assets/player/la-cronista/walk_right.png?url";
+import cronistaWalkRight from "/assets/player/marcha/2.png?url";
 import type { AtlasCharacterId, AtlasClip } from "./atlas-motion";
 import { preloadImage } from "./image-preload";
 
 const urls: Record<AtlasCharacterId, Record<AtlasClip, string>> = {
   el_cartografo: {
     idle_front: front, idle_back: back, idle_left: profile, idle_right: profile,
-    walk_front: front, walk_back: back, walk_left: profile, walk_right: profile,
+    walk_front: front, walk_back: back, walk_left: cartographerSide, walk_right: cartographerSide,
   },
   el_borrado: {
     idle_front: idleFront,
@@ -32,7 +31,7 @@ const urls: Record<AtlasCharacterId, Record<AtlasClip, string>> = {
     idle_right: idleRight,
     walk_front: walkFront,
     walk_back: walkBack,
-    walk_left: walkLeft,
+    walk_left: walkRight,
     walk_right: walkRight,
   },
   la_cronista: {
@@ -42,7 +41,7 @@ const urls: Record<AtlasCharacterId, Record<AtlasClip, string>> = {
     idle_right: cronistaIdleRight,
     walk_front: cronistaWalkFront,
     walk_back: cronistaWalkBack,
-    walk_left: cronistaWalkLeft,
+    walk_left: cronistaWalkRight,
     walk_right: cronistaWalkRight,
   },
 };

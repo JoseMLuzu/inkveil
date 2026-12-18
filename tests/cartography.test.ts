@@ -28,12 +28,12 @@ test("Cartographer sheets fit the supplied grid and turns retain the walking pha
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [1536, 1024, 6]);
   }
   const animation = new AtlasAnimation("el_cartografo");
-  animation.advance(.26, 1, 0);
+  animation.advance(.26, .26 * 6.3, 0);
   assert.equal(animation.frame().sourceRect.x, 1024);
-  animation.advance(.13, -1, 0);
+  animation.advance(.13, -.13 * 6.3, 0);
   assert.ok(animation.flip);
   assert.equal(animation.frame().sourceRect.y, 512);
-  assert.equal(animation.frame().anchor.x, 264 / 512);
+  assert.equal(animation.frame().anchor.x, 335 / 512);
   animation.advance(.13, 0, -1);
   assert.equal(animation.scale, .9875);
   animation.advance(.26, 0, 1);

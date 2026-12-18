@@ -1,4 +1,5 @@
 import { WalkAura } from "./walk-aura";
+import { SideWalk, sideSize } from "./side-walk";
 import { AtlasCharacter } from "./atlas-character";
 import type { CharacterId } from "./character-config";
 import * as T from "three";
@@ -60,6 +61,7 @@ export class Character {
   private scarfPhase = 0;
   private lastStop = -1;
   private size = 1;
+  private readonly side = new SideWalk("peregrino");
   private distance = 0;
   private lastTime = 0;
   private lastX = 0;
@@ -200,9 +202,11 @@ export class Character {
     this.displayed = direction;
     this.frame = frame;
     const rect = resting ? idleUV(direction) : walkUV(frame);
+    const lateral = sheet === "side";
+    const flip = lateral ? direction === "left" : view.flipX;
     const texture = this.textures[sheet];
-    texture.offset.set(view.flipX ? rect.u + rect.width : rect.u, rect.v);
-    texture.repeat.set(view.flipX ? -rect.width : rect.width, rect.height);
+    texture.offset.set(flip ? rect.u + rect.width : rect.u, rect.v);
+    texture.repeat.set(flip ? -rect.width : rect.width, rect.height);
     this.material.map = texture;
     this.sprite.visible = true;
     this.cellUV.value.set(rect.u, rect.v, rect.width, rect.height);
@@ -211,7 +215,10 @@ export class Character {
     const layout = resting ? idle : walk;
     const sole = resting ? idle.sole : view.soles[frame];
     this.size = (SPRITE_HEIGHT * layout.cell) / layout.visibleHeight;
-    this.sprite.center.set(walk.anchorX, 1 - sole / layout.cell);
+    if (lateral) {
+      const { anchor } = this.side.frame;
+      this.sprite.center.set(flip ? 1 - anchor.x : anchor.x, 1 - anchor.y);
+    } else this.sprite.center.set(walk.anchorX, 1 - sole / layout.cell);
   }
 
   update(
@@ -227,8 +234,9 @@ export class Character {
     this.root.scale.set(1 + (1 - reveal) * 0.13, 0.35 + reveal * 0.65, 1);
 
     const elapsed = time - this.lastTime;
-    if (elapsed < 0 || reveal < 1) this.facing = "down";
-    if (elapsed < 0 || p.hp <= 0 || reveal < 1) {
+    if (p !== this.player || elapsed < 0 || p.hp <= 0 || reveal < 1) {
+      this.side.reset();
+      this.facing = "down";
       this.moving = false;
       this.distance = this.movement = this.lean = this.scarfPhase = 0;
       this.lastStop = -1;
@@ -239,11 +247,13 @@ export class Character {
       const wasMoving = this.moving;
       this.moving = travel > 1e-5;
       if (this.moving) {
+        this.side.advance(elapsed, travel);
         this.facing = facingForMotion(dx, dz, this.facing);
         this.distance = wasMoving
           ? (this.distance + travel) % walkCycle
           : walkStart;
       } else if (wasMoving) {
+        this.side.reset();
         this.lastStop = time;
       }
 
@@ -258,9 +268,10 @@ export class Character {
     this.lastTime = time;
     this.lastX = x;
     this.lastZ = z;
-    this.pose(this.facing, this.moving ? walkFrame(this.distance) : -1);
+    const lateral = this.moving && facingArt[this.facing].sheet === "side";
+    this.pose(this.facing, lateral ? this.side.index : this.moving ? walkFrame(this.distance) : -1);
 
-    const animated = !low && p.hp > 0 && reveal >= 1;
+    const animated = !low && p.hp > 0 && reveal >= 1 && !lateral;
     const pace = animated && this.moving ? this.movement : 0;
     const gait = gaitAt(this.distance);
     const lift = (1 - gait.plant) * 0.5 * pace;
@@ -285,6 +296,7 @@ export class Character {
       this.size * silhouette.height * (1 + stretch),
       1,
     );
+    if (lateral) this.sprite.scale.set(sideSize, sideSize, 1);
     this.shadow.scale.set(1 - lift * 0.12 + settle * 0.11, 1 - lift * 0.1, 1);
 
     const flicker =

@@ -1,3 +1,4 @@
+import { SideWalk } from "./side-walk";
 import map from "./assets/el-cartografo.json";
 import borrado from "./assets/el-borrado.json";
 import cronista from "./assets/la-cronista.json";
@@ -45,16 +46,18 @@ export const atlasProportions = {
 
 export const characterPreviewSize = { width: 360, height: 290, cell: 232 };
 const bounds = { left: 132, right: 228, top: 224, bottom: 268 };
-const speed = 145;
+export const previewSpeed = 145;
 
 export class AtlasAnimation {
-  constructor(private readonly id: AtlasCharacterId) {}
+  private readonly side: SideWalk;
+  constructor(private readonly id: AtlasCharacterId) { this.side = new SideWalk(id); }
 
   private facing: Facing = "down";
   private moving = false;
   private elapsedMs = 0;
 
-  get flip() { return this.id === "el_cartografo" && this.facing === "left" && map.directions.left.flipX; }
+  get lateral() { return this.moving && (this.facing === "left" || this.facing === "right"); }
+  get flip() { return this.lateral ? this.facing === "left" : this.id === "el_cartografo" && this.facing === "left" && map.directions.left.flipX; }
   get scale() { return this.id === "el_cartografo" ? map.directions[this.facing].scale : 1; }
 
   aimAtRest(angle: number) {
@@ -66,6 +69,7 @@ export class AtlasAnimation {
   }
 
   frame(reduced = false) {
+    if (this.lateral) return this.side.frame;
     const { frames } = atlasManifests[this.id].clips[this.clip];
     let remaining = reduced ? 0 : this.elapsedMs;
     for (const frame of frames) {
@@ -75,10 +79,12 @@ export class AtlasAnimation {
     return frames[0];
   }
 
-  advance(dt: number, dx: number, dy: number) {
+  advance(dt: number, dx: number, dy: number, distance = Math.hypot(dx, dy), speed?: number) {
     const moving = Math.hypot(dx, dy) > 1e-5;
     if (moving) this.facing = facingForMotion(dx, dy, this.facing);
     if (this.moving !== moving) this.elapsedMs = 0;
+    if (moving) this.side.advance(dt, distance, speed);
+    else this.side.reset();
     this.moving = moving;
     this.elapsedMs = (this.elapsedMs + dt * 1000) % atlasManifests[this.id].clips[this.clip].durationMs;
   }
@@ -91,8 +97,8 @@ export class PreviewPosition {
   step(delta: number, horizontal: number, vertical: number) {
     const dt = clamp(delta, 0, 0.05);
     const length = Math.max(1, Math.hypot(horizontal, vertical));
-    const x = clamp(this.x + horizontal * speed * dt / length, bounds.left, bounds.right);
-    const y = clamp(this.y + vertical * speed * dt / length, bounds.top, bounds.bottom);
+    const x = clamp(this.x + horizontal * previewSpeed * dt / length, bounds.left, bounds.right);
+    const y = clamp(this.y + vertical * previewSpeed * dt / length, bounds.top, bounds.bottom);
     const change = { dt, dx: x - this.x, dy: y - this.y };
     this.x = x;
     this.y = y;
@@ -107,6 +113,6 @@ export class PreviewMotion extends AtlasAnimation {
 
   step(delta: number, horizontal: number, vertical: number) {
     const { dt, dx, dy } = this.position.step(delta, horizontal, vertical);
-    this.advance(dt, dx, dy);
+    this.advance(dt, dx, dy, Math.hypot(dx, dy), previewSpeed);
   }
 }

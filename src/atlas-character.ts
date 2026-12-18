@@ -1,3 +1,4 @@
+import { sideSize } from "./side-walk";
 import * as T from "three";
 import { prepareCharacterAtlases } from "./character-atlases";
 import { AtlasAnimation, atlasProportions, atlasRatio, type AtlasClip, type AtlasCharacterId } from "./atlas-motion";
@@ -95,8 +96,8 @@ export class AtlasCharacter {
       this.animation.advance(0, 0, 0);
     } else if (time > this.lastTime) {
       const dt = time - this.lastTime;
-      this.animation.advance(dt, dx, dz * this.cameraUpY);
       const travel = Math.hypot(dx, dz);
+      this.animation.advance(dt, dx, dz * this.cameraUpY, travel);
       const response = 1 - Math.exp(-dt * 22);
       this.lean += (clamp(dx / (C.speed * dt), -1, 1) - this.lean) * response;
       this.pace += (Math.min(1, travel / (C.speed * dt)) - this.pace) * response;
@@ -116,7 +117,8 @@ export class AtlasCharacter {
       this.body.visible = this.echo.visible = false;
       return;
     }
-    const ratio = atlasRatio(id);
+    const lateral = this.animation.lateral;
+    const ratio = lateral ? 1 : atlasRatio(id);
     const { sourceRect, anchor } = this.animation.frame(low && clip.startsWith("idle"));
     const image = atlas.body.image as HTMLImageElement;
     const u = (sourceRect.x * ratio + 0.5) / image.width;
@@ -144,7 +146,7 @@ export class AtlasCharacter {
     const flicker = !low && p.invincible > 0 && Math.floor(time * 16) % 2;
     this.body.material.opacity = reveal * (flicker ? 0.58 : 1);
     this.body.center.set(flip ? 1 - anchor.x : anchor.x, 1 - anchor.y);
-    const animate = !low && !casting && p.hp > 0;
+    const animate = !low && !casting && p.hp > 0 && !lateral;
     const spring = animate ? Math.cos(this.stride) * this.pace : 0;
     const kick = archer && animate ? clamp(1 - (time - ranged.lastArrowAt) / rangedInkWeapons.bow.recoil, 0, 1) ** 2 : 0;
     this.body.material.rotation = animate ? -.057 * this.lean + kick * Math.cos(ranged.bowAngle) * .11 : 0;
@@ -157,9 +159,10 @@ export class AtlasCharacter {
       size * proportions.height * (1 - spring * .027 + breath),
       1,
     );
+    if (lateral) this.body.scale.set(sideSize, sideSize, 1);
     if (!casting && (clip === "walk_left" || clip === "walk_right")) this.walkHeading = clip === "walk_left" ? -1 : 1;
     this.body.visible = true;
-    if (casting && p.hp > 0) this.drawGesture(casting);
+    if (casting && p.hp > 0) this.drawGesture(casting, id);
 
     const fade = dash ? clamp(1 - (time - dash.started) / dashTuning.afterimage, 0, 1) : 0;
     this.echo.visible = !!dash && p.hp > 0 && fade > 0;
@@ -170,7 +173,7 @@ export class AtlasCharacter {
     }
   }
 
-  private drawGesture(casting: SpecialGesture) {
+  private drawGesture(casting: SpecialGesture, id: AtlasCharacterId) {
     const direction = casting.direction;
     const left = direction && Math.abs(direction.x) > 0.15
       ? direction.x < 0
@@ -183,7 +186,10 @@ export class AtlasCharacter {
       this.gesture.material.needsUpdate = true;
     }
     this.gesture.center.set(frame.anchor.x, 1 - frame.anchor.y);
-    this.gesture.scale.copy(this.body.scale);
+    if (this.animation.lateral) {
+      const shape = atlasProportions[id];
+      this.gesture.scale.set(bodySize * shape.width, bodySize * shape.height, 1);
+    } else this.gesture.scale.copy(this.body.scale);
     if (casting.compression) {
       this.gesture.scale.x *= 1 + casting.compression * .12;
       this.gesture.scale.y *= 1 - casting.compression * .43;
