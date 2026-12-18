@@ -1,4 +1,6 @@
 import { changes, demoButton, playAttack } from "./codex-demo";
+import { manuscript } from "./legacy-shop";
+import { upgrades, type Upgrade } from "./legacy";
 import { animateGardenPreview, gardenPreview, gardenPortrait } from "./garden-art";
 import { animateRelicPreview, relicPreview } from "./relic-preview";
 import { garden, gardenEntry, firstGardenKind } from "./garden-config";
@@ -26,7 +28,7 @@ import type { UI } from "./ui";
 
 const pages = {
   cover: "Portada", chapter: "Jugar", characters: "Personajes", "choose-character": "Elegir personaje",
-  archive: "Archivo", options: "Opciones",
+  manuscript: "El Manuscrito", archive: "Archivo", options: "Opciones",
 };
 type Page = keyof typeof pages;
 const archiveTabs = { weapons: "Armas", relics: "Relicario", enemies: "Enemigos", story: "Historia", fusions: "Fusiones" };
@@ -104,6 +106,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   let inspected = roster[0];
   let rosterPage = 0;
   let heroFirst = false;
+  let selectedUpgrade: Upgrade = upgrades[0];
   let changing = false;
 
   const heroes = roster.filter(hero => hero.status === "playable");
@@ -238,6 +241,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       ${side}
     </header>`;
     const background = codexArtwork[coverScene];
+    if (next === "manuscript") return selectorBook(top, manuscript(ui.g, selectedUpgrade), next, background);
     if (next === "chapter") return selectorBook(top, scenarioSelection(scenarioId, heroFirst ? inspected.name : undefined), "scenario", background);
     if (next === "characters" || forRun)
       return selectorBook(top, characterSelection(inspected, rosterPage, forRun, !!ui.g.practice, scenarioId, ui.g.legacy.bonus("vitality")), "characters", background);
@@ -335,7 +339,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
 
   function refreshDetail(focus: string) {
     const top = menu.scrollTop;
-    commit(markup(page), page === "archive" || page === "options");
+    commit(markup(page), page === "archive" || page === "options" || page === "manuscript");
     if (!ui.low && !reduced.matches)
       content.querySelector(".codex-detail,.hero-plate")?.animate([{opacity:.75,translate:"0 3px"},{opacity:1,translate:"0"}], {duration:155});
     menu.scrollTop = top;
@@ -405,6 +409,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
           for (const motion of demo.getAnimations({subtree:true})) motion.effect?.updateTiming({iterations:1});
         }
       }
+    } else if (b.hasAttribute("data-shop")) go("manuscript");
+    else if (b.dataset.upgrade && upgrades.includes(b.dataset.upgrade as Upgrade)) {
+      selectedUpgrade = b.dataset.upgrade as Upgrade;
+      refreshDetail(`[data-upgrade="${selectedUpgrade}"]`);
+    } else if (b.hasAttribute("data-engrave") && ui.g.buyUpgrade(selectedUpgrade)) {
+      const pages = content.querySelector(".selector-pages")!;
+      pages.innerHTML = manuscript(ui.g, selectedUpgrade, true).join("");
+      (pages.querySelector<HTMLElement>("[data-engrave]:enabled") ?? pages.querySelector<HTMLElement>('[aria-pressed=true]'))?.focus({preventScroll:true});
     } else if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
     else if (b.dataset.archive && Object.hasOwn(archiveTabs, b.dataset.archive))
       go("archive", b.dataset.archive as ArchiveTab, optionsTab, `[data-archive="${b.dataset.archive}"]`);
@@ -490,17 +502,22 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (changing || event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLSelectElement) return;
     const active = event.target;
     if (active instanceof HTMLButtonElement) {
+      if (active.dataset.upgrade && event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) content.querySelector<HTMLButtonElement>("[data-engrave]:enabled")?.focus();
+        return;
+      }
       if (event.repeat && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); return; }
       const horizontal = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
       const vertical = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
-      const group = active.closest(".book-tabs,.book-options-tabs,.book-bestiary,.book-recipe-list,.relic-grid,.story-index,.level-picker");
+      const group = active.closest(".manuscript-list,.book-tabs,.book-options-tabs,.book-bestiary,.book-recipe-list,.relic-grid,.story-index,.level-picker");
       if (group && (horizontal || vertical)) {
         event.preventDefault();
         const items = Array.from(group.querySelectorAll<HTMLButtonElement>("button"));
         const mobile = matchMedia("(max-width:730px)").matches;
         const columns = group.matches(".relic-grid") ? 4
           : mobile && group.matches(".book-tabs") ? 3
-          : group.matches(".book-bestiary,.book-recipe-list") || (mobile && group.matches(".book-options-tabs")) ? 2 : 1;
+          : group.matches(".manuscript-list,.book-bestiary,.book-recipe-list") || (mobile && group.matches(".book-options-tabs")) ? 2 : 1;
         const leaveTabs = group.matches(".book-tabs") && columns === 1 && vertical;
         const target = leaveTabs ? undefined : items[items.indexOf(active) + (horizontal || vertical * columns)];
         if (target) { target.focus(); target.click(); }

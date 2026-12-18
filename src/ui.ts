@@ -62,7 +62,7 @@ export class UI {
     prepareCardArtwork(root);
     root.innerHTML = inkHud;
     root.addEventListener("click", event => {
-      if (event.target instanceof Element && event.target.closest("[data-shop]"))
+      if (event.target instanceof Element && event.target.closest("[data-shop]") && !event.target.closest(".book-menu"))
         openShop(g, this.onMenuCue);
     });
     this.signatureArt = new BossSignature(root.querySelector<HTMLElement>("#boss-signature")!);

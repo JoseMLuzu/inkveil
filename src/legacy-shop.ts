@@ -3,7 +3,7 @@ import type { Game } from "./model";
 import { passiveArtwork } from "./passive-art";
 
 export function shopButton(balance: number) {
-  return `<button type="button" class="legacy-open" data-shop aria-haspopup="dialog"><i class="seal-coin" aria-hidden="true"></i><b data-balance>${balance}</b> Mejoras</button>`;
+  return `<button type="button" class="legacy-open" data-shop aria-label="El Manuscrito · ${balance} sellos"><i class="seal-coin" aria-hidden="true"></i><b data-balance>${balance}</b> El Manuscrito</button>`;
 }
 
 export function openShop(game: Game, cue: (confirm: boolean) => void) {
@@ -12,9 +12,10 @@ export function openShop(game: Game, cue: (confirm: boolean) => void) {
   dialog.className = "legacy-shop";
   dialog.setAttribute("aria-labelledby", "legacy-title");
   dialog.innerHTML = `<header><h2 id="legacy-title">Mejoras permanentes</h2>
+    <div class="legacy-wallet" role="status"></div>
     <button type="button" aria-label="Cerrar" autofocus>×</button></header>
-    <p>Recoge sellos de tinta y consérvalos al ganar o perder. Las mejoras se aplican a todos los personajes desde la próxima partida.</p>
-    <div class="legacy-wallet" role="status"></div><div class="legacy-grid"></div>`;
+    <p>Conservas los sellos incluso si pierdes. Empuje del Peregrino solo afecta a Página en blanco.</p>
+    <div class="legacy-grid"></div>`;
   const grid = dialog.querySelector<HTMLElement>(".legacy-grid")!;
   const wallet = dialog.querySelector<HTMLElement>(".legacy-wallet")!;
   function render() {
@@ -50,4 +51,30 @@ export function openShop(game: Game, cue: (confirm: boolean) => void) {
   document.body.append(dialog);
   render();
   dialog.showModal();
+}
+
+export function manuscript(game: Game, selected: typeof upgrades[number], bought = false) {
+  const { legacy } = game;
+  const rank = legacy.levels[selected];
+  const cost = economy.prices[rank];
+  const { name, step, unit } = economy.upgrades[selected];
+  const value = legacy.bonus(selected);
+  const missing = (cost ?? 0) - legacy.balance;
+  const rows = upgrades.map(id => {
+    const level = legacy.levels[id];
+    return `<button class="book-control" data-upgrade="${id}" aria-pressed="${id === selected}">
+      ${passiveArtwork(id)}<span>${economy.upgrades[id].name}
+      <small aria-label="Nivel ${level} de ${economy.prices.length}">${economy.prices.map((_, i) => i < level ? "◆" : "◇").join(" ")}</small></span></button>`;
+  }).join("");
+  return [`<section class="selector-page codex-index"><div class="manuscript-list">${rows}</div></section>`,
+    `<section class="selector-page codex-detail manuscript-entry" aria-live="polite">
+      <h2>${name}</h2>
+      <div class="inscription">${passiveArtwork(selected)}${bought ? '<b>Grabada</b>' : ""}</div>
+      <p>${selected === "knockback" ? "Solo afecta al Peregrino. Aumenta el empuje de Página en blanco." : "Para todos los personajes desde la próxima partida."}</p>
+      <dl class="book-stats"><div><dt>Actual</dt><dd>+${value}${unit}</dd></div>
+      ${cost ? `<div><dt>Siguiente nivel</dt><dd>+${value+step}${unit}</dd></div>` : ""}
+      <div><dt><i class="seal-coin"></i> ${legacy.balance} sellos ${legacy.temporary ? "· Solo esta sesión" : ""}</dt>
+      <dd>${cost ? "Coste · "+cost : "Nivel máximo"}</dd></div></dl>
+      <button class="selector-primary" data-engrave ${!cost || missing>0 ? "disabled" : ""}>${!cost ? "Nivel máximo" : missing>0 ? "Faltan "+missing+" sellos" : "Grabar mejora"}</button>
+    </section>`];
 }
