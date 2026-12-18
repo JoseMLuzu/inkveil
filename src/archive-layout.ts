@@ -15,7 +15,9 @@ export const archiveStacks = [
   { ...archivePoint(0.634, 0.872), radius: 1.33 },
 ] as const;
 
-export type Obstacles = readonly { x: number; z: number; radius: number }[];
+export type Obstacles = readonly { x: number; z: number; radius: number }[] & { readonly halfDepth?: number };
+// The curtain and the apron frame a shallow rectangular stage.
+export const stageBounds = { halfDepth: 12.5, width: 64, centerZ: -6.4 };
 export const gardenBasin = { ...archivePoint(.46, .43), radius: 6.38 };
 export const scenarios = {
   archivo_olvidado: {
@@ -26,11 +28,16 @@ export const scenarios = {
     name: "El Jardín de Tinta", spawn: archivePoint(.48, .63), obstacles: [gardenBasin],
     victory: "El jardín floreció al alba",
   },
+  teatro_marionetas: {
+    name: "El Teatro de las Marionetas", spawn: { x: 0, z: -9.5 },
+    obstacles: Object.assign([], { halfDepth: stageBounds.halfDepth }) as Obstacles,
+    victory: "Los hilos se rompieron al alba",
+  },
 } as const;
 export type ScenarioId = keyof typeof scenarios;
 
 export function clearOfStacks(x: number, z: number, radius: number, obstacles: Obstacles = archiveStacks) {
-  return obstacles.every(
+  return Math.abs(z) <= (obstacles.halfDepth ?? Infinity) && obstacles.every(
     (stack) => Math.hypot(x - stack.x, z - stack.z) >= stack.radius + radius,
   );
 }
@@ -45,7 +52,8 @@ export function moveAroundStacks(
   obstacles: Obstacles = archiveStacks,
 ) {
   let x = clamp(body.x + dx, -wall, wall);
-  let z = clamp(body.z + dz, -wall, wall);
+  const depth = obstacles.halfDepth ?? wall;
+  let z = clamp(body.z + dz, -depth, depth);
   for (const stack of obstacles) {
     const reach = stack.radius + radius;
     const offsetX = x - stack.x;
@@ -66,7 +74,7 @@ export function moveAroundStacks(
     z = stack.z + nz * reach;
   }
   body.x = clamp(x, -wall, wall);
-  body.z = clamp(z, -wall, wall);
+  body.z = clamp(z, -depth, depth);
 }
 
 export function stackRayDistance(
@@ -77,7 +85,9 @@ export function stackRayDistance(
   radius: number,
   obstacles: Obstacles = archiveStacks,
 ) {
-  let distance = Infinity;
+  let distance = obstacles.halfDepth && dz
+    ? Math.max(0, (Math.sign(dz) * obstacles.halfDepth - z) / dz)
+    : Infinity;
   for (const stack of obstacles) {
     const offsetX = stack.x - x,
       offsetZ = stack.z - z;

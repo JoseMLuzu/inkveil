@@ -4,6 +4,9 @@ import { gardenAtlas, thorn, petal } from "./garden-art";
 import { gardenFrames, GardenMotion } from "./garden-motion";
 import { gardenRig, gardenSeam } from "./garden-rig";
 import { garden, gardenEntry, GardenKind as K, gardenRules as rules } from "./garden-config";
+import { entranceDuration } from "./boss-motion";
+import { PuppetStage } from "./puppet-stage";
+import puppet from "/assets/enemies/bosses/Titiritero/el_titiritero.png?url";
 import binder from "/assets/enemies/bosses/Encuadernador/Encuadernador_Base.png?url";
 import flower from "/assets/enemies/bosses/Flor_Marchita/Flor_Marchita_Base.png?url";
 import type { ScenarioId } from "./archive-layout";
@@ -44,7 +47,7 @@ import puddle from "/assets/enemy-attacks/devorador-puddle.png?url";
 // Visual scale by enemy family. Range and telegraphs are measured on the ground.
 export const enemyVisualScale = [1.28, 1.27, 1.31, 1.24, 1, 1.67, 1, 1, 1, 1, 1, 1] as const;
 
-export const bossArt = { archivo_olvidado: binder, jardin_de_tinta: flower };
+export const bossArt = { archivo_olvidado: binder, jardin_de_tinta: flower, teatro_marionetas: puppet };
 
 const art = [
   {
@@ -125,6 +128,7 @@ export class EnemyView {
 
   private readonly pose = new GardenMotion();
   private readonly entrance: BossEntrance;
+  private stage?: PuppetStage;
   private time = 0;
   private readonly book = new BinderPose();
   private readonly dancer = new FlowerPose();
@@ -272,6 +276,7 @@ export class EnemyView {
   begin(camera: T.Camera, time: number) {
     this.time = time;
     this.entrance.reset();
+    this.stage?.hide();
     for (const { mesh } of this.batches.values()) mesh.count = 0;
     this.marks.begin();
     this.brush.count = this.glob.count = 0;
@@ -323,14 +328,19 @@ export class EnemyView {
   }
 
   prepareBoss(id: ScenarioId) {
-    this.batch(bossArt[id]);
+    if (id === "teatro_marionetas") {
+      this.stage ??= new PuppetStage(this.scene);
+      this.stage.prepare(this.loader);
+    } else this.batch(bossArt[id]);
     this.entrance.prepare(this.loader);
   }
 
   sketch(g: Game, camera: T.Camera, low: boolean) {
+    const fallen = g.fallenPuppet;
+    if (fallen) this.stage?.draw(g, camera, this.time, low, fallen.x, fallen.z, { death: this.time - fallen.at });
     if (!g.bossSketch || g.state === "lost") return;
     const { x, z, sources = [] } = g.bossSketch;
-    const elapsed = this.time - (C.bossAt - AI.bossDrawing);
+    const elapsed = this.time - (C.bossAt - entranceDuration(g.scenarioId));
     const absorption = Math.max(0, 1 + elapsed / AI.bossAbsorption);
     if (absorption < .41) {
       for (const source of sources) {
@@ -355,6 +365,13 @@ export class EnemyView {
       }
     }
     const id = g.scenarioId;
+    if (id === "teatro_marionetas") {
+      if (elapsed < 0) {
+        this.object.position.set(x, .035, z).addScaledVector(this.up, 2.8);
+        this.entrance.draw(x, z, this.object.position, this.up, 6.8, 0, low, sources, absorption, 4.5);
+      } else this.stage?.draw(g, camera, this.time, low, x, z, { entry: elapsed });
+      return;
+    }
     const batch = this.batch(bossArt[id]);
     if (!batch.ready) return;
     const progress = clamp(elapsed / AI.bossDrawing, 0, 1);
@@ -401,8 +418,12 @@ export class EnemyView {
     this.sprite(batch, tile, facing < 0, flash, opacity);
   }
 
-  body(e: Enemy, scenario: ScenarioId, camera: T.Camera, low: boolean, x: number, z: number, lag: number, cast?: BossCast) {
-    if (e.kind === Kind.boss) return this.boss(e, scenario, camera, x, z, low, cast);
+  body(e: Enemy, game: Game, camera: T.Camera, low: boolean, x: number, z: number, lag: number) {
+    if (e.kind === Kind.boss && game.scenarioId === "teatro_marionetas") {
+      this.stage?.draw(game, camera, this.time, low, x, z, { flash: e.flash });
+      return true;
+    }
+    if (e.kind === Kind.boss) return this.boss(e, game.scenarioId, camera, x, z, low, game.bossAttacks.cast);
     const plant=gardenEntry(e.kind);
     if(plant){
       const age = e.attack ? Math.max(0, e.attack.age - lag) : undefined;
@@ -566,7 +587,7 @@ export class EnemyView {
     } else this.prepareWave(g.time);
     for (const e of g.enemies) {
       const a = e.attack;
-      if (e.kind === Kind.boss && e.phase === 1) {
+      if (e.kind === Kind.boss && e.phase === 1 && g.scenarioId !== "teatro_marionetas") {
         const count = volleySize(g.bossPattern);
         const ring = g.bossPattern % 2 === 0;
         for (let i = 0; i < count; i++) {
@@ -674,6 +695,7 @@ export class EnemyView {
 
   dispose() {
     this.marks.dispose();
+    this.stage?.dispose();
     this.entrance.dispose();
     this.brush.material.map?.dispose();
     for (const { mesh, texture } of this.batches.values()) {

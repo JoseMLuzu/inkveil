@@ -1,6 +1,7 @@
 import { shopButton } from "./legacy-shop";
 import { economy } from "./legacy";
 import { specialKey } from "./character-config";
+import theater from "/assets/arena/teatro_base.png?url";
 import garden from "/assets/arena/jardin-de-tinta.png?url";
 import chapterArt from "/assets/menu/capitulo-el-archivo.jpg?url";
 import { relicFusionLabel, relicRequirements } from "./relics";
@@ -19,7 +20,7 @@ export function runPanel(g: Game, elapsed: string) {
   return `<section class="overlay run-overlay" role="dialog" aria-modal="true" aria-labelledby="run-title">
     <div class="run-panel" data-outcome="${g.state}">
       <header class="run-plate">
-        <img src="${g.scenarioId === "jardin_de_tinta" ? garden : chapterArt}" alt="" width="640" height="288">
+        <img src="${g.scenarioId === "jardin_de_tinta" ? garden : g.scenarioId === "teatro_marionetas" ? theater : chapterArt}" alt="" width="640" height="288">
         <div class="run-plate-copy">
           <span class="run-caption">${label}</span>
           <h1 id="run-title">${heading}</h1>

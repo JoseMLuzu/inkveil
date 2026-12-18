@@ -1,3 +1,4 @@
+import { preparePuppet } from "./puppet-view";
 import { specialKey } from "./character-config";
 import "./style.css";
 import "./ink-hud.css";
@@ -34,7 +35,7 @@ try {
   ui.prepareArena = async (id, scenario) => {
     if (scenario === "jardin_de_tinta") view.enemyView.prepareGarden();
     const special = id === "el_borrado" ? view.tachadura : id === "la_cronista" ? view.narrative : undefined;
-    await Promise.all([view.archive.prepare(scenario), view.character.prepare(id), special?.prepare()]);
+    await Promise.all([scenario === "teatro_marionetas" && preparePuppet(), view.archive.prepare(scenario), view.character.prepare(id), special?.prepare()]);
   };
   void ui.prepareArena().catch(() => {});
   void preloadUpgradeArtwork();

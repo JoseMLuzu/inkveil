@@ -1,5 +1,8 @@
 import { paintTarget, paintInkArc, paintWarningDrops, warningInk, warningIvory } from "./attack-marks";
+import { stageBounds } from "./archive-layout";
 import { bindingSeam, closingPage } from "./binding-ink";
+import { paintPuppet } from "./puppet-view";
+import type { PuppetCast } from "./puppet-combat";
 import { BossInk } from "./boss-ink";
 import * as T from "three";
 import sheet from "/assets/enemies/bosses/attacks/ink-v2/hoja.png?url";
@@ -37,7 +40,7 @@ export class BossAttackView {
   private used = 0;
   private readonly ground = archiveCanvas(1024, 1024);
   private readonly ink = archiveTexture(this.ground);
-  private last?: BossCast;
+  private last?: BossCast | PuppetCast;
   private tick = -1;
 
   readonly drops: BossInk;
@@ -153,10 +156,23 @@ export class BossAttackView {
     return true;
   }
 
-  begin(c: BossCast | undefined, camera: T.Camera, low: boolean) {
+  begin(c: BossCast | undefined, camera: T.Camera, low: boolean, puppet?: PuppetCast) {
     this.drops.begin(c, camera, low);
     for (let i = 0; i < this.used; i++) this.quads[i].visible = false;
     this.used = 0;
+    if (puppet) {
+      const tick = Math.floor(puppet.age * (low ? 24 : 60));
+      if (this.last !== puppet || tick !== this.tick) {
+        paintPuppet(this.ground, puppet, low);
+        this.last = puppet;
+        this.tick = tick;
+        this.ink.needsUpdate = true;
+      }
+      const floor = this.quad(this.ink, camera, 0, .084, stageBounds.centerZ, C.arena * 2, 0, 1, 1);
+      floor.rotation.set(-Math.PI / 2, 0, 0);
+      floor.renderOrder = -.3;
+      return;
+    }
     if (!c) {
       this.last = undefined;
       return;

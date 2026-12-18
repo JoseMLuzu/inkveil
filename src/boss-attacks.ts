@@ -6,6 +6,7 @@ import type { Game } from "./model";
 import type { Enemy } from "./types";
 import type { Point } from "./player-abilities";
 
+import { PuppetCombat } from "./puppet-combat";
 import { bossRules as rules, techniques, volleyAngle, volleySize } from "./boss-config";
 
 export type Arc = { radius: number; angle: number };
@@ -85,6 +86,7 @@ export function onThorns(cast: BossCast, p: Point) {
 }
 
 export class BossAttacks {
+  readonly puppet = new PuppetCombat();
   cast?: BossCast;
   private next = 0;
   private ready = techniques.map(() => 0);
@@ -92,6 +94,7 @@ export class BossAttacks {
   private phaseTwo = false;
 
   update(g: Game, e: Enemy, dt: number, summon: (point: Point) => void) {
+    if (g.scenarioId === "teatro_marionetas") return this.puppet.update(g,e,dt);
     if (!this.cast) {
       if (e.hp <= e.maxHp * rules.secondPhase && !this.phaseTwo) {
         this.phaseTwo = this.interlude = true;

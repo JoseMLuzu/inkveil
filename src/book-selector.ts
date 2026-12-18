@@ -15,6 +15,9 @@ import { characterPreviewSize } from "./atlas-motion";
 import { routeTuning, characters, isCharacterId, specialKey, ultimateCharge } from "./character-config";
 import { weapons } from "./progression";
 
+import moon from "/assets/arena/luna_carton.png?url";
+import theater from "/assets/arena/teatro_base.png?url";
+
 type Character = {
   id: string;
   name: string;
@@ -42,6 +45,14 @@ export const chapters = {
     boss: bosses.jardin_de_tinta.name,
     art: garden,
   },
+  teatro_marionetas: {
+    id: "teatro_marionetas",
+    name: scenarios.teatro_marionetas.name,
+    chapter: "Capítulo III",
+    title: "El último acto",
+    boss: bosses.teatro_marionetas.name,
+    art: theater,
+  },
 } as const;
 
 export const roster: readonly Character[] = [
@@ -64,6 +75,7 @@ export function scenarioSelection(id: ScenarioId, hero: Character) {
         ${Object.values(chapters).map(item => `<button type="button" data-chapter="${item.id}" aria-pressed="${id === item.id}">
           <span class="stage-scene">
             <img src="${item.art}" alt="" draggable="false">
+            ${item.id === "teatro_marionetas" ? `<img class="stage-moon" src="${moon}" alt="" draggable="false">` : ""}
             <span class="stage-wind" aria-hidden="true">${Array.from({length: 9}, (_, i) => `<i style="--i:${i}"></i>`).join("")}</span>
           </span>
           <span class="stage-number">${item.chapter}</span>

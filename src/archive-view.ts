@@ -11,6 +11,7 @@ import {
   bossStroke,
   crossedInk,
 } from "./archive-paper";
+import { TheaterView } from "./theater-view";
 import { GardenView } from "./garden-view";
 import { archivePageWidth, type ScenarioId } from "./archive-layout";
 import {
@@ -78,10 +79,12 @@ const passUV = `
 export class ArchiveView {
   private readonly stage = new T.Group();
   private readonly root = new T.Group();
+  private readonly theater = new TheaterView();
   private readonly garden = new GardenView();
   private readonly paper = new T.Texture();
   private readonly desk = new T.Texture();
   async prepare(scenario: ScenarioId = "archivo_olvidado") {
+    if (scenario === "teatro_marionetas") await this.theater.prepare();
     if (scenario === "jardin_de_tinta") await this.garden.prepare();
     if (this.paper.image) return;
     const [paper, desk] = await Promise.all([preloadImage(illustration), preloadImage(deskArt)]);
@@ -188,7 +191,7 @@ export class ArchiveView {
     const binding = new T.Mesh(new T.PlaneGeometry(), bindingMaterial(this.desk, this.paper));
     binding.frustumCulled = false;
     binding.renderOrder = -11;
-    this.stage.add(binding, this.root, this.garden.root);
+    this.stage.add(binding, this.root, this.garden.root, this.theater.root);
     const paper = new T.Mesh(this.surface, this.parchment);
     const border = new T.Mesh(this.surface, this.edge);
     const scratches = new T.Mesh(this.surface, this.ink);
@@ -265,11 +268,16 @@ export class ArchiveView {
     this.edge.uniforms.age.value = age;
     this.ink.opacity = age * 0.75;
     this.ink.visible = age > 0;
-    this.stroke.visible = brush.reveal > 0 && brush.opacity > 0;
+    this.stroke.visible = scenario !== "teatro_marionetas" && brush.reveal > 0 && brush.opacity > 0;
     this.bossMaterial.uniforms.reveal.value = brush.reveal;
     this.bossMaterial.uniforms.fade.value = brush.opacity;
     this.root.visible = scenario === "archivo_olvidado";
-    this.garden.root.visible = !this.root.visible;
+    this.garden.root.visible = scenario === "jardin_de_tinta";
+    this.theater.root.visible = scenario === "teatro_marionetas";
+    if (this.theater.root.visible) {
+      this.theater.draw(time, low);
+      return;
+    }
     if (this.garden.root.visible) {
       this.garden.draw(time, x, z, low, age, dawn);
       return;

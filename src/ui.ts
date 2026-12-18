@@ -262,7 +262,9 @@ export class UI {
     bossNode.hidden = !boss;
     if (boss) {
       const cast = g.bossAttacks.cast;
-      this.text("boss-name", cast ? `${bossName} · ${techniques[cast.id].name}` : bossName);
+      const puppet = g.bossAttacks.puppet;
+      const attack = cast ? techniques[cast.id].name : puppet.falling ? "Sin hilos" : puppet.cast?.clip.nombre;
+      this.text("boss-name", attack ? `${bossName} · ${attack}` : bossName);
       this.fill("boss-health", (boss.hp / boss.maxHp) * 100);
       this.syncMeter("boss", boss.hp, boss.maxHp);
     }
@@ -270,7 +272,7 @@ export class UI {
     this.text(
       "notice",
       !signing && !g.bossSketch && g.time >= C.bossAt - 6 && !g.bossSpawned
-        ? "Las letras empiezan a desprenderse…"
+        ? g.scenarioId === "teatro_marionetas" ? "Los hilos empiezan a tensarse…" : "Las letras empiezan a desprenderse…"
         : g.time >= C.duration && boss
           ? `El alba espera. ${bossName} sigue en pie.`
           : "",

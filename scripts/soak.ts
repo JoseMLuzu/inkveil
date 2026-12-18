@@ -11,7 +11,9 @@ const g = new Game(rng);
 const character = process.argv.includes("--el-cartografo") ? "el_cartografo"
   : process.argv.includes("--la-cronista") ? "la_cronista"
   : process.argv.includes("--el-borrado") ? "el_borrado" : "peregrino";
-g.restart(undefined, character, process.argv.includes("--garden") ? "jardin_de_tinta" : "archivo_olvidado");
+const scenario = process.argv.includes("--theater") ? "teatro_marionetas"
+  : process.argv.includes("--garden") ? "jardin_de_tinta" : "archivo_olvidado";
+g.restart(undefined, character, scenario);
 let maxEnemies = 0,
   maxShots = 0,
   maxPickups = 0,

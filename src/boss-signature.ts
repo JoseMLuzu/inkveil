@@ -5,6 +5,7 @@ import { bosses } from "./boss-motion";
 // Local pen coordinates: ascenders at 0, lowercase at 17, baseline at 45.
 // Each path is a separate pen movement, including crossbars and downstrokes.
 const letters: Record<string, [number, ...string[]]> = {
+  T: [36, "M-2 9Q1 1 13 3L39 2M22 4Q19 56 8 44M20 6L15 38"],
   E: [37, "M35 10C43 -6 2 -1 9 15Q12 22 28 20C-9 18 -6 54 26 44Q34 42 39 35", "M16 3Q2 11 15 18M12 25Q-4 42 16 45"],
   L: [36, "M1 25C29 23 34 -9 19 1C10 8 20 36 2 44C-4 47 0 39 8 40C22 42 32 52 42 39", "M18 4C10 13 19 33 8 40"],
   F: [37, "M-3 12C3 -4 33 8 40 0M23 4C15 21 26 45 6 46Q-3 46 1 38M5 26Q17 21 33 23", "M22 6C17 21 22 35 13 43"],

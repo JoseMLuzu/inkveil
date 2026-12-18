@@ -164,7 +164,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .codex-detail h2, .selector-character h2 { animation: reveal-entry .2s ease-out; }
   .book-weapon-preview > span, .option-emblem svg { animation: reveal-entry .23s ease-out, exhibit-float 3s ease-in-out infinite alternate; }
-  .book-enemy-art .book-atlas img { animation: enemy-preview var(--cycle) steps(1) infinite; }
+  .book-enemy-art .book-atlas[data-boss=""] img { animation: enemy-preview var(--cycle) steps(1) infinite; }
   .book-enemy-art .book-atlas[data-boss="jardin_de_tinta"] img { animation: flower-poise 2s ease-in-out infinite alternate; }
   .book-enemy-art .book-atlas[data-boss="archivo_olvidado"] img { animation: binder-poise 1.7s ease-in-out infinite alternate; }
   .book-options-tabs button:hover { transform: translateX(2%); }
@@ -299,3 +299,5 @@
 .garden-preview .husks:first-child {clip-path:polygon(0 0,54% 0,45% 47%,53% 70%,46% 100%,0 100%)}
 .garden-preview .husks:nth-child(2) {clip-path:polygon(54% 0,100% 0,100% 100%,46% 100%,53% 70%,45% 47%)}
 @media(max-width:720px){.garden-preview {width:min(100%,350px);min-height:125px}}
+
+.book-bestiary:has(> :only-child) { grid-template-columns: 1fr; align-content: start; grid-auto-rows: auto; }

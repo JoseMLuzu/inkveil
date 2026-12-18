@@ -41,6 +41,7 @@ const bestiary: {name:string;kind:number;threat:string;scenario?:ScenarioId}[] =
     name: chapter.boss, kind: Kind.boss, scenario: chapter.id,
     threat: chapter.id === "archivo_olvidado"
       ? "Esquiva la puntada, busca el pasillo entre las páginas y elimina las hojas que cobran vida."
+      : chapter.id === "teatro_marionetas" ? "Busca el hueco entre fachadas y esquiva las máscaras. Cuando se rompan los hilos, sal de la línea de sus pisadas."
       : "Cruza los huecos del vals, aléjate de las flores y evita las espinas.",
   })),
   ...garden.map(entry=>({name:entry.nombre,kind:entry.id+firstGardenKind,threat:entry.descripcion})),
@@ -119,6 +120,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     const enemy = bestiary[enemyIndex];
     const stats = enemySpecs[enemy.kind];
     const plant=gardenEntry(enemy.kind);
+    const theater = enemy.scenario === "teatro_marionetas";
     const chapterTwo=!!plant||enemy.scenario==="jardin_de_tinta";
     const recipe = fusionRecipes[recipeId];
     const levels = inkWeapons[archiveWeapon].levels;
@@ -132,9 +134,10 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
           <img alt="" src="${relicArt[r.icono]}">${r.receta?"<i>✦</i>":""}</button>`).join("")}</div>
           <small>4 espacios · Hasta 2 legendarias · Fusión gratis desde nivel ${relicFusionLabel}</small>`,
       enemies: `<div class="level-picker garden-tabs">
-        <button class="book-control" data-enemy-chapter="0" aria-pressed="${!chapterTwo}">I · Archivo</button>
+        <button class="book-control" data-enemy-chapter="0" aria-pressed="${!chapterTwo && !theater}">I · Archivo</button>
         <button class="book-control" data-enemy-chapter="${bestiary.findIndex(entry=>entry.kind===firstGardenKind)}" aria-pressed="${chapterTwo}">II · Jardín</button>
-        </div><div class="book-bestiary" aria-label="Enemigos">${bestiary.map((entry, index) => (!!gardenEntry(entry.kind)||entry.scenario==="jardin_de_tinta")!==chapterTwo?"":
+        <button class="book-control" data-enemy-chapter="${bestiary.findIndex(entry=>entry.scenario==="teatro_marionetas")}" aria-pressed="${theater}">III · Teatro</button>
+        </div><div class="book-bestiary" aria-label="Enemigos">${bestiary.map((entry, index) => (entry.scenario==="teatro_marionetas")!==theater || (!!gardenEntry(entry.kind)||entry.scenario==="jardin_de_tinta")!==chapterTwo?"":
         `<button type="button" class="book-control book-enemy-entry" data-enemy="${index}" aria-pressed="${enemyIndex === index}">${enemyPortrait(entry)}<span>${entry.name}</span></button>`,
       ).join("")}</div>`,
       weapons: `<div class="book-bestiary" aria-label="Armas">${inkWeaponIds.map(id =>
@@ -175,7 +178,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       story: `<h2>${chapters[storyId].name}</h2>
         <img class="book-story-art" src="${storyId === "archivo_olvidado" ? chapterArt : chapters[storyId].art}" alt="">
         <p>${storyId === "archivo_olvidado"
-          ? "En un archivo que se deshace en tinta, el Peregrino aguanta hasta el amanecer. Los fragmentos de relato permiten mejorar sus armas y con los sellos de tinta puedes comprar mejoras permanentes."
+          ? "Los nombres se borran antes del alba. Cuando el Encuadernador atraviese la página con su aguja, busca el hueco entre las puntadas."
+          : storyId === "teatro_marionetas" ? "Sobre el reloj de la tarima, tres máscaras esperan su último acto. Muévete de lado para esquivar los hilos y busca el pasillo libre antes de que se cierre el telón."
           : "Entre las ramas de tinta se abre un camino hacia el loto de papel. Rodea el estanque para separar a la horda y escapa por los senderos laterales."}</p>
         <button class="selector-primary" data-read-chapter>Jugar este capítulo →</button>`,
     };

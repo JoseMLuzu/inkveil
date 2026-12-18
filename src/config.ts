@@ -82,6 +82,7 @@ export const AI = {
   bossContactGrace: .85,
   bossStride: {
     archivo_olvidado: { pace: 1.85, radius: 3.6, lateral: .54 },
+    teatro_marionetas: { pace: 2.15, radius: 4.4, lateral: 1.45 },
     jardin_de_tinta: { pace: 2.35, radius: 5.1, lateral: 1.25 },
   },
   bossCooldown: 3.8,

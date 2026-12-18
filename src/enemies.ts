@@ -1,6 +1,7 @@
+import { stageRules } from "./puppet-combat";
 import { GardenKind as K, gardenEntry, gardenRules } from "./garden-config";
 import { gardenWave, gardenAction } from "./garden-combat";
-import { advanceBossWalk, bossStride, sketchSite, type GroundView, type InkSource } from "./boss-motion";
+import { entranceDuration, advanceBossWalk, bossStride, sketchSite, type GroundView, type InkSource } from "./boss-motion";
 import { C, W, AI, clamp, dist } from "./config";
 import type { Game } from "./model";
 import type { Enemy } from "./types";
@@ -9,7 +10,7 @@ import type { Point } from "./player-abilities";
 import { narrativeDuring, enemyTravelTime } from "./narrative-pause";
 import { Kind, enemySpecs, enemyTuning } from "./enemy-clips";
 import { advanceAttack, beginAttack, canBeginAttack } from "./enemy-attacks";
-import { clearOfStacks, moveAroundStacks } from "./archive-layout";
+import { type Obstacles, clearOfStacks, moveAroundStacks } from "./archive-layout";
 export function spawnEnemy(g: Game, kind: number, page?: Point, gardenSite?: Point) {
   // Reserve three birth slots per live bud until the spent shell is recycled.
   const buds=g.scenarioId==="jardin_de_tinta" ? g.enemies.filter(e=>e.kind===K.bud && e.hp>0).length : 0;
@@ -24,7 +25,8 @@ export function spawnEnemy(g: Game, kind: number, page?: Point, gardenSite?: Poi
     const anchored=kind===K.bud||kind===K.scarecrow;
     const r = anchored ? 4.8+g.rng()*2.5 : AI.spawnBaseDistance + g.rng() * 5;
     x = clamp(g.player.x + Math.cos(a) * r, -22, 22);
-    z = clamp(g.player.z + Math.sin(a) * r, -22, 22);
+    const depth = (g.scenario.obstacles as Obstacles).halfDepth ?? 22;
+    z = clamp(g.player.z + Math.sin(a) * r, -depth, depth);
     if (
       Math.hypot(x - g.player.x, z - g.player.z) >= (anchored?4.5:AI.spawnMinDistance) &&
       clearOfStacks(x, z, spec.radius, g.scenario.obstacles)
@@ -84,7 +86,7 @@ function absorbHorde(g: Game, view?: GroundView) {
 }
 
 export function updateHordes(g: Game, dt: number, view?: GroundView) {
-  const drawAt = C.bossAt - AI.bossDrawing;
+  const drawAt = C.bossAt - entranceDuration(g.scenarioId);
   if (!g.bossSpawned && !g.bossSketch && g.time >= drawAt - AI.bossAbsorption) {
     const site = sketchSite(g.player, enemySpecs[Kind.boss].radius, g.scenario.obstacles);
     if (site) {
@@ -191,6 +193,11 @@ export function updateEnemies(
     if (e.kind === Kind.boss) {
       if (g.bossAttacks.update(g, e, dt, point => spawnEnemy(g, Kind.borron, point))) continue;
       const stride = bossStride(g.scenarioId, d, g.bossAttacks.cast ? AI.bossCooldown - .5 : e.timer, g.bossPattern);
+      if (g.bossAttacks.puppet.loose) {
+        stride.forward = clamp((d - 2.3) * .75, -.5, 1);
+        stride.side *= .42;
+        stride.pace = stageRules.chaseSpeed;
+      }
       const rx = d < .001 ? -e.facing : p.x - e.x, rz = p.z - e.z;
       tx = e.x + rx * stride.forward - rz * stride.side;
       tz = e.z + rz * stride.forward + rx * stride.side;
@@ -204,8 +211,14 @@ export function updateEnemies(
     moveAroundStacks(e, dx * step, dz * step, e.radius, C.arena - 0.5, true, g.scenario.obstacles);
     const facingX = e.kind === K.graft || e.kind === Kind.errata || e.kind === Kind.boss ? aim.x - e.x : dx * move;
     if (Math.abs(facingX) > 0.08) e.facing = Math.sign(facingX);
-    if (e.kind === Kind.boss) advanceBossWalk(e, dt);
-    else if (move || e.kind === Kind.errata || e.kind===K.graft) e.walk += dt;
+    if (e.kind === Kind.boss) {
+      advanceBossWalk(e, dt);
+      if (g.scenarioId === "teatro_marionetas") {
+        g.bossAttacks.puppet.travel(g, e);
+        // Recover on the move without stacking contact damage on top of the attack.
+        if (g.bossAttacks.puppet.pursuing) continue;
+      }
+    } else if (move || e.kind === Kind.errata || e.kind===K.graft) e.walk += dt;
     const bodyDamage = enemySpecs[e.kind].contact;
     if (e.kind === Kind.boss && g.bossEnteredAt !== undefined && g.time - g.bossEnteredAt < AI.bossContactGrace) continue;
     if (bodyDamage && dist(e, p) < e.radius + 0.45) g.takeDamage(bodyDamage,false,e);

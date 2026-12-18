@@ -10,6 +10,7 @@ export type CueKind =
   | "burst";
 
 export type SpecialCueKind =
+  | "string-snap" | "wood-step" | "stage-crash"
   | "binding-slam" | "binding-pull" | "paper-land"
   | "page-gather" | "page-release"
   | "ink-gather" | "ink-dash" | "ink-seam"

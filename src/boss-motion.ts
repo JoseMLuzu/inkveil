@@ -1,3 +1,4 @@
+import puppet from "./assets/puppeteer.json";
 import manifest from "./assets/boss-movement.json";
 import { clearOfStacks, type Obstacles, type ScenarioId } from "./archive-layout";
 import { AI, clamp } from "./config";
@@ -9,11 +10,22 @@ function motion(id: string, name: string, size: number, soles: number[]) {
   return { name, size, clip, soles };
 }
 
+export const [descent, idle, stride, collapse] = puppet;
+export function entranceDuration(id: ScenarioId) {
+  return id === "teatro_marionetas" ? descent.duracionSegundos : AI.bossDrawing;
+}
+
 // Bottom of the planted foot in each original cell, measured from the top.
 export const bosses = {
   archivo_olvidado: motion("Encuadernador", "El Encuadernador", 4.95, [493, 493, 489, 492, 493, 488]),
   jardin_de_tinta: motion("Flor_Marchita", "La Flor Marchita", 4.8, [494, 494, 494, 497, 497, 498]),
-} satisfies Record<ScenarioId, ReturnType<typeof motion>>;
+  teatro_marionetas: {
+    name: "El Titiritero", size: 7.65,
+    clip: { frameCount: stride.frames, frameDurationMs: stride.segundosPorFrame * 1000,
+      durationMs: stride.duracionSegundos * 1000, atlas: "Titiritero/" + stride.archivo },
+    soles: Array(stride.frames).fill(stride.ancla[1]) as number[],
+  },
+} satisfies Record<ScenarioId, { name: string; size: number; clip: { frameCount: number; frameDurationMs: number; durationMs: number; atlas: string }; soles: number[] }>;
 
 export type InkSource = Pick<Enemy, "id" | "kind" | "x" | "z" | "walk" | "facing">;
 export type GroundView = { x: number; z: number; halfWidth: number; halfDepth: number };
@@ -29,7 +41,7 @@ export function bossFrame(id: ScenarioId, seconds: number) {
 }
 
 export function bossAnchor(id: ScenarioId, frame: number) {
-  return bosses[id].soles[frame] / manifest.frameHeight;
+  return bosses[id].soles[frame] / (id === "teatro_marionetas" ? stride.celda[1] : manifest.frameHeight);
 }
 
 // Favor lateral entrances so the drawing stays clear of the timer and the player.

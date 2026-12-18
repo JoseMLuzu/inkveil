@@ -118,6 +118,7 @@ export class Game {
   bossSpawned = false;
   bossSketch?: Point & { sources?: InkSource[] };
   bossEnteredAt: number | undefined;
+  fallenPuppet?: Point & { at: number; facing: number };
   bossDead = false;
   bossPattern = 0;
   bossAttacks = new BossAttacks();
@@ -181,6 +182,7 @@ export class Game {
     this.bossSpawned = false;
     this.bossSketch = undefined;
     this.bossEnteredAt = undefined;
+    this.fallenPuppet = undefined;
     this.bossDead = false;
     this.bossPattern = 0;
     this.state = "playing";
@@ -498,6 +500,8 @@ export class Game {
       // Keep only pose data: the enemy itself can return to the pool immediately.
       if (e.kind !== Kind.boss && !e.page) death.defeated = { kind: e.kind, facing: e.facing, walk: e.walk };
       if (e.kind === Kind.boss) {
+        if (this.scenarioId === "teatro_marionetas")
+          this.fallenPuppet = { x: e.x, z: e.z, at: this.time, facing: e.facing };
         this.bossDead = true;
         this.bossAttacks = new BossAttacks();
         this.shots = this.shots.filter(s => s.style !== "ivory" && s.style !== "crimson");
@@ -554,6 +558,7 @@ export class Game {
     if (p.hp <= 0) {
       p.hp = 0;
       this.bossSketch = undefined;
+      this.bossAttacks = new BossAttacks();
       this.clearEnemyHazards();
       this.clearPlayerInk();
       for (const enemy of this.enemies) {

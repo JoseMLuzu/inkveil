@@ -4,15 +4,17 @@ import { SpecialAccents } from "./special-accents";
 import { NarrativeView } from "./narrative-view";
 import { TachaduraView } from "./tachadura-view";
 import { ArchiveView, archivePalette } from "./archive-view";
-import { archivePageDepth, archivePageWidth } from "./archive-layout";
+import { archivePageDepth, archivePageWidth, stageBounds } from "./archive-layout";
 import { archiveCanvas, archiveTexture } from "./archive-paper";
+import { descent } from "./boss-motion";
+import { stageDepth } from "./theater-view";
 import { BossAttackView } from "./boss-attack-view";
 import { EnemyView, enemyVisualScale } from "./enemy-view";
 import { Kind } from "./enemy-clips";
 import { weaponFeedback } from "./feedback";
 import { FeedbackView } from "./feedback-view";
 import * as T from "three";
-import { C, W, P, clamp } from "./config";
+import { AI, C, W, P, clamp } from "./config";
 import type { Game } from "./model";
 import { InkView } from "./ink-render";
 import { RangedInkView } from "./ranged-ink-view";
@@ -47,6 +49,8 @@ export class View {
   readonly groundView = { x: 0, z: 0, halfWidth: 0, halfDepth: 0 };
   private readonly ritualPoint = new T.Vector3();
   private readonly follow = new CameraFollow();
+  private stageOffset = 0;
+  private lastStageTime = -1;
   private readonly motion = { x: 0, z: 0, time: 0, sickleAngle: 0 };
   renderer: T.WebGLRenderer;
   scene = new T.Scene();
@@ -270,7 +274,13 @@ export class View {
     const p = g.player,
       t = g.time;
     const garden = g.scenarioId === "jardin_de_tinta";
-    const zoom = garden ? .86 : 1;
+    const theater = g.scenarioId === "teatro_marionetas";
+    // Leave headroom for the entire suspension rig, with a gradual return after defeat.
+    const act = theater
+      ? T.MathUtils.smoothstep(t, C.bossAt - descent.duracionSegundos - AI.bossAbsorption, C.bossAt - 1)
+        * (g.fallenPuppet ? 1 - T.MathUtils.smoothstep(t - g.fallenPuppet.at, .4, 1.7) : 1)
+      : 0;
+    const zoom = theater ? .9 - .055 * act : garden ? .86 : 1;
     if (this.camera.zoom !== zoom) {
       this.camera.zoom = zoom;
       this.camera.updateProjectionMatrix();
@@ -358,7 +368,18 @@ export class View {
     this.follow.sample(p, this.motion, reducedSpecials);
     const focusX = T.MathUtils.lerp(clamp(this.follow.x, -limitX, limitX), x, framing) + offsetX * (1 - framing);
     const ritualZ = z - this.camera.top * .28 / groundForeshortening;
-    const focusZ = T.MathUtils.lerp(clamp(this.follow.z - (garden ? 2.35 : 0), -north, south), ritualZ, framing) + offsetZ * (1 - framing);
+    let focusZ = T.MathUtils.lerp(clamp(this.follow.z - (garden ? 2.35 : 0), -north, south), ritualZ, framing) + offsetZ * (1 - framing);
+    if (theater) {
+      const room = Math.max(0, stageDepth / 2 - halfDepth);
+      const target = act ? g.bossSketch ?? g.enemies.find(e => e.kind === Kind.boss) ?? g.fallenPuppet : undefined;
+      // Follow the midpoint of the fight gently, without tracking every lunge.
+      const offset = target ? clamp(1.6 - .48 * (target.z - z), -4.2, 3.95) : 0;
+      const dt = time - this.lastStageTime;
+      const mix = dt < 0 || dt > .25 ? 1 : 1 - Math.exp(-dt * (reducedSpecials ? 2 : 4.5));
+      this.stageOffset += (offset - this.stageOffset) * mix;
+      this.lastStageTime = time;
+      focusZ = clamp(focusZ - (3 + this.stageOffset * act) * (1 - framing), stageBounds.centerZ - room, stageBounds.centerZ + room);
+    }
     this.groundView.x = focusX;
     this.groundView.z = focusZ;
     this.groundView.halfWidth = this.camera.right / zoom;
@@ -371,9 +392,9 @@ export class View {
     this.archive.draw(time, this.motion, g.bossEnteredAt, reducedSpecials, g.scenarioId);
     if (!g.bossSpawned && g.time >= C.bossAt - 8) {
       this.enemyView.prepareBoss(g.scenarioId);
-      this.bossView.prepare(!garden);
+      if (!theater) this.bossView.prepare(!garden);
     }
-    this.bossView.begin(g.bossAttacks.cast, this.camera, reducedSpecials);
+    this.bossView.begin(g.bossAttacks.cast, this.camera, reducedSpecials, g.bossAttacks.puppet.cast);
     this.enemyView.begin(this.camera, time);
     this.enemyView.sketch(g, this.camera, reducedSpecials);
     const counts = [0, 0, 0, 0, 0];
@@ -383,7 +404,7 @@ export class View {
     for (const e of g.enemies) {
       const ex = renderX(e, blend), ez = renderZ(e, blend);
       const visualScale = enemyVisualScale[e.kind];
-      this.matrix(
+      if (!theater || e.kind !== Kind.boss) this.matrix(
         this.shadows,
         shadow++,
         ex,
@@ -396,7 +417,7 @@ export class View {
         true,
       );
       if (e.page && this.bossView.page(e, this.camera, ex, ez)) continue;
-      if (this.enemyView.body(e, g.scenarioId, this.camera, reducedSpecials, ex, ez, t - time, g.bossAttacks.cast)) continue;
+      if (this.enemyView.body(e, g, this.camera, reducedSpecials, ex, ez, t - time)) continue;
       const kind = e.kind === Kind.recorte ? Kind.borron : e.kind;
       const i = counts[kind]++;
       const mesh = this.bodies[kind];
