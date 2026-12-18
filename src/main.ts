@@ -142,6 +142,7 @@ try {
     const axis = input.axis();
     return axis.x || axis.z ? axis : (stick(0) ?? axis);
   };
+  ui.dashAxis = movement;
   ui.onArenaFocus = () => {
     input.keys.clear();
     canvas.focus({ preventScroll: true });

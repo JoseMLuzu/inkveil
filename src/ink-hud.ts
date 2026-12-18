@@ -7,7 +7,7 @@ import cronistaPortrait from "/assets/player/la-cronista/portrait.png?url";
 import borradoPortrait from "/assets/player/el-borrado/portrait.png?url";
 import { specialKey, type CharacterId } from "./character-config";
 import portrait from "/assets/player/direcciones/idle-poses.png?url";
-import burstInk from "/assets/vfx/arrow-hit.png?url";
+import { dashIcon, tallyIcon } from "./hud-icons";
 import { fusionPortrait } from "./fusion-art";
 import { fusionRecipes } from "./fusion-config";
 import { weaponArtwork } from "./weapon-art";
@@ -28,13 +28,16 @@ export const inkHud = `
   <section class="resources" aria-label="Recursos">
     <span class="hud-portrait" aria-hidden="true"><img id="hud-character-image" src="${portrait}" alt=""></span>
     <div class="hud-vitals">
-      <div class="vital-label"><span><i aria-hidden="true">♥</i> Vida</span><span id="hp-text" title="◈ Escudo de papel"></span></div>
+      <div class="vital-label"><span id="hp-text"></span><span id="shield" title="Escudo de papel"></span></div>
       <div class="bar health" id="hp-meter" role="meter" aria-label="Vida" aria-valuemin="0"><i id="hp"></i></div>
-      <div class="vital-label seal-counter"><span><i class="seal-coin" aria-hidden="true"></i> Sellos</span><span id="coins"></span></div>
+      <div class="hud-tallies">
+        <span title="Sellos de tinta"><i class="seal-coin" aria-hidden="true"></i><span class="hud-sr">Sellos </span><span id="coins"></span></span>
+        <span title="Enemigos derrotados">${tallyIcon}<span class="hud-sr">Derrotados </span><span id="kills"></span></span>
+      </div>
       <small id="ailment" role="status"></small>
     </div>
   </section>
-  <div class="night"><small id="arena-caption">El Archivo Olvidado</small><strong id="clock"></strong><div class="timeline"><i id="time-fill"></i></div></div>
+  <div class="night"><small class="hud-sr" id="arena-caption">El Archivo Olvidado</small><strong id="clock"></strong><div class="timeline"><i id="time-fill"></i></div></div>
   <div class="tools">
     <button type="button" id="sound" aria-label="Sonido" title="Sonido"><span class="sound-icon" aria-hidden="true"><i></i></span></button>
     <button type="button" id="settings" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true">⚙</span></button>
@@ -51,19 +54,26 @@ export const inkHud = `
   <div class="hud-collection">
     <div class="hud-armory">
       <button type="button" id="fusion-button" hidden></button>
-      <div id="inventory" aria-label="Armas equipadas"></div>
+      <div class="hud-case">
+        <div id="inventory" aria-label="Armas equipadas"></div>
+        <div id="passive-items" aria-label="Reliquias equipadas"></div>
+      </div>
     </div>
     <div class="special-hud">
-    <button type="button" id="burst-button" class="burst-control" aria-label="Especial (${specialKey.label})" aria-describedby="burst">
-      <span class="burst-emblem" aria-hidden="true"><i style="--burst-art:url('${burstInk}')"></i></span>
-      <kbd>${specialKey.label}</kbd><span id="burst-name" class="burst-name" aria-hidden="true"></span><span id="burst"></span>
-    </button>
-    <div id="ultimate-meter" class="bar ultimate-meter" role="meter" aria-label="Carga de definitiva"
-      aria-valuemin="0" aria-valuemax="100" hidden><i id="ultimate"></i></div>
+      <button type="button" id="burst-button" class="burst-control" aria-label="Especial (${specialKey.label})" aria-describedby="burst">
+        <span class="burst-emblem" aria-hidden="true"><i id="special-icon"></i></span>
+        <span class="burst-copy">
+          <span id="burst-name" class="burst-name"></span>
+          <span class="burst-status"><kbd>${specialKey.label}</kbd><span id="burst"></span></span>
+        </span>
+      </button>
+      <div id="ultimate-meter" role="meter" aria-label="Carga de definitiva" aria-valuemin="0" aria-valuemax="100" hidden></div>
     </div>
-    <div class="hud-passive-group"><div id="passive-items" aria-label="Reliquias equipadas"></div><span id="kills"></span></div>
+    <button type="button" id="dash-button" class="dash-hud" title="Esquiva con Shift" aria-label="Esquiva (Shift)">
+      <span class="burst-emblem">${dashIcon}</span><kbd>Shift</kbd>
+    </button>
   </div>
-  <div class="experience"><span id="level" class="${paper}"></span><div id="xp-meter" class="bar xp" role="meter" aria-label="Experiencia" aria-valuemin="0"><i id="xp"></i></div><small id="xp-text"></small></div>
+  <div class="experience"><span id="level"></span><div id="xp-meter" class="bar xp" role="meter" aria-label="Experiencia" aria-valuemin="0"><i id="xp"></i></div><small id="xp-text"></small></div>
 </footer>
 <div id="overlay"></div><pre id="debug" hidden></pre>`;
 

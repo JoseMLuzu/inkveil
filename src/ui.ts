@@ -1,3 +1,4 @@
+import { specialIcons } from "./hud-icons";
 import { openShop } from "./legacy-shop";
 import { BossSignature } from "./boss-signature";
 import { techniques } from "./boss-config";
@@ -7,14 +8,14 @@ import type { Point } from "./player-abilities";
 import { FusionRitual, type RitualSound } from "./fusion-ritual";
 import { prepareCardArtwork } from "./card-art";
 import type { mountCharacterPreview } from "./character-preview";
-import { relicFusionLabel, relicRequirements, recipes, canCombine } from "./relics";
+import { relicSlots, relicFusionLabel, relicRequirements, recipes, canCombine } from "./relics";
 import { fusionIds, fusionLevel, fusionRequirements } from "./fusion-config";
 import { hudLoadout, hudRelics, hudPortraits, inkHud, upgradeCard } from "./ink-hud";
 import type { InkTransitionOptions } from "./ink-transition";
 import { mountBookMenu } from "./book-menu";
 import { runPanel } from "./run-panel";
 import type { Game } from "./model";
-import { canFuse, xpNeeded } from "./progression";
+import { canFuse, xpNeeded, weaponSlots } from "./progression";
 import { C } from "./config";
 export const clock = (t: number) =>
   `${Math.floor(t / 60)
@@ -40,6 +41,7 @@ export class UI {
   onArenaFocus = () => {};
   onQuality = () => {};
   prepareArena = async (_id?: CharacterId, _scenario?: Game["scenarioId"]) => {};
+  dashAxis: () => Point | undefined = () => undefined;
   specialAim: () => Point | undefined = () => undefined;
   private readonly signatureArt: BossSignature;
   private hudCharacter?: CharacterId;
@@ -75,6 +77,10 @@ export class UI {
       settings.querySelector("summary")?.focus();
     });
     root.querySelector("#sound")!.addEventListener("click", () => this.toggleSound());
+    root.querySelector("#dash-button")!.addEventListener("click", () => {
+      g.dash(this.dashAxis());
+      this.update();
+    });
     root.querySelector("#burst-button")!.addEventListener("click", () => {
       g.burst(this.specialAim());
       this.update();
@@ -153,13 +159,23 @@ export class UI {
     (this.root.querySelector("#" + id) as HTMLElement).style.width =
       `${Math.max(0, Math.min(100, value))}%`;
   }
+  private ring(id: string, fraction: number) {
+    const element = this.root.querySelector<HTMLElement>("#" + id)!;
+    const fill = Math.round(Math.max(0, Math.min(1, fraction)) * 100) + "%";
+    if (element.style.getPropertyValue("--fill") !== fill) element.style.setProperty("--fill", fill);
+  }
+
   update() {
     const g = this.g,
       p = g.player;
     this.text("clock", clock(g.time));
-    this.text("arena-caption", g.practice ? "Partida de prueba" : g.scenario.name);
+    const caption = g.practice ? "Partida de prueba" : g.scenario.name;
+    this.text("arena-caption", caption);
+    const clockPanel = this.root.querySelector<HTMLElement>(".night")!;
+    if (clockPanel.title !== caption) clockPanel.title = caption;
     this.fill("time-fill", (g.time / C.duration) * 100);
-    this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}${g.relic.shield ? " · ◈ "+Math.ceil(g.relic.shield):""}`);
+    this.text("hp-text", `${Math.ceil(p.hp)} / ${p.maxHp}`);
+    this.text("shield", g.relic.shield ? "◈ " + Math.ceil(g.relic.shield) : "");
     this.fill("hp", (p.hp / p.maxHp) * 100);
     this.root.querySelector(".resources")!.classList.toggle("critical", p.hp > 0 && p.hp <= p.maxHp * .27);
     this.text("coins", g.practice ? "Prueba" : String(Math.floor(g.coins)));
@@ -177,13 +193,20 @@ export class UI {
     this.fill("xp", (g.xp / needed) * 100);
     this.syncMeter("xp", g.xp, needed);
     this.text("xp-text", `${g.xp} / ${needed} EXP`);
-    this.text("kills", `${g.kills} derrotados`);
+    this.text("kills", String(g.kills));
+    const dash = g.abilities.dashProgress(g.time);
+    this.ring("dash-button", dash);
+    const dashButton = this.root.querySelector<HTMLButtonElement>("#dash-button")!;
+    const canDash = g.abilities.canDash(g);
+    if (dashButton.disabled === canDash) dashButton.disabled = !canDash;
     const cooldown = g.burstCooldown;
     const special = g.character.special;
-    const ready = g.canBurst();
+    const ready = g.burstReady();
+    const enabled = g.state === "playing" && ready;
     const burstButton = this.root.querySelector<HTMLButtonElement>("#burst-button")!;
     if (this.hudCharacter !== p.characterId) {
       this.hudCharacter = p.characterId;
+      this.root.querySelector("#special-icon")!.innerHTML = specialIcons[p.characterId];
       this.text("burst-name", special.name);
       burstButton.setAttribute("aria-label", `${special.name} (${specialKey.label})`);
       burstButton.title = special.type === "cooldown"
@@ -194,22 +217,23 @@ export class UI {
       image.src = hudPortraits[p.characterId];
       image.parentElement!.dataset.character = p.characterId;
     }
-    if (burstButton.disabled === ready) burstButton.disabled = !ready;
+    if (burstButton.disabled === enabled) burstButton.disabled = !enabled;
     if (special.type === "ultimate") {
       const charge = g.ultimateCharge;
       const displayedCharge = Math.floor(charge);
       const casting = g.abilities.tachadura || g.abilities.narrativeField || g.route.cast;
       const status = ready ? "ready" : casting ? "casting" : "ink";
       if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
-      this.fill("ultimate", charge / ultimateCharge.max * 100);
+      this.ring("burst-button", charge / ultimateCharge.max);
       this.syncMeter("ultimate", charge, ultimateCharge.max);
-      this.text("burst", ready ? `Lista · ${displayedCharge} / ${ultimateCharge.max}` :
-        casting ? "En curso" : charge >= ultimateCharge.max && p.characterId === "el_cartografo" && !g.abilities.dashActive(g.time) ? "Sin objetivo" : `Carga · ${displayedCharge} / ${ultimateCharge.max}`);
+      this.text("burst", ready ? "Lista" :
+        casting ? "En curso" : charge >= ultimateCharge.max && p.characterId === "el_cartografo" && !g.abilities.dashActive(g.time) ? "Sin objetivo" : `${displayedCharge} / ${ultimateCharge.max}`);
     } else {
+      this.ring("burst-button", 1 - cooldown / special.cooldown);
       const status = cooldown > 1e-7 ? "cooldown" : ready ? "ready" : "blocked";
       if (burstButton.dataset.status !== status) burstButton.dataset.status = status;
       this.text("burst",
-        status === "cooldown" ? `Recarga · ${cooldown.toFixed(1)} s` :
+        status === "cooldown" ? `${cooldown.toFixed(1)} s` :
         status === "ready" ? "Lista" : "No disponible",
       );
     }
@@ -217,8 +241,10 @@ export class UI {
     const loadout = JSON.stringify(g.build);
     if (this.loadoutSignature !== loadout) {
       this.loadoutSignature = loadout;
-      this.root.querySelector("#inventory")!.innerHTML = hudLoadout(g);
-      this.root.querySelector("#passive-items")!.innerHTML = hudRelics(g, this.relicLevels);
+      this.root.querySelector("#inventory")!.innerHTML = hudLoadout(g) +
+        '<span class="empty-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 3 - weaponSlots(g.build)));
+      this.root.querySelector("#passive-items")!.innerHTML = hudRelics(g, this.relicLevels) +
+        '<span class="empty-slot" aria-hidden="true"></span>'.repeat(Math.max(0, relicSlots - Object.keys(g.build.relics ?? {}).length));
       this.relicLevels = { ...g.build.relics };
     }
     const fusion = this.root.querySelector<HTMLButtonElement>("#fusion-button")!;
