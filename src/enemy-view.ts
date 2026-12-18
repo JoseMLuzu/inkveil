@@ -98,6 +98,7 @@ const art = [
   },
 ];
 
+export const enemyAttackArt = (kind: number) => art[kind]?.attack;
 export const enemyWalkArt = (kind: number) => art[kind]?.walk;
 
 type SpriteBatch = {

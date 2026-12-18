@@ -3,15 +3,13 @@
   color: #f7dfba;
   border: none;
   padding: .6em .2em;
-  font: italic 700 clamp(13px,1.4cqw,23px)/1 var(--display);
+  font: 600 clamp(13px,1.4cqw,23px)/1 var(--display);
   background: transparent;
   text-shadow: 1px 2px 3px #150b0c;
 }
 .codex-links button:is(:hover,:focus-visible) { color: #ffbf74; text-decoration: underline; text-underline-offset: .3em; }
 .codex-index, .codex-detail { min-height: 0; }
-.codex-detail { gap: 1cqw; }
-.codex-detail h2 { font-size: clamp(24px,2.85cqw,44px); }
-.codex-detail p { font-size: clamp(14px,1.38cqw,22px); }
+.codex-detail { gap: .8cqw; }
 .book-tabs, .level-picker { display: flex; gap: .3em; }
 .book-tabs button, .level-picker button {
   flex: 1;
@@ -24,12 +22,6 @@
   border: 0;
   box-shadow: none;
   clip-path: var(--brush-edge);
-}
-.book-tabs button[aria-pressed="true"], .book-options-tabs button[aria-pressed="true"],
-.selector-character .selector-primary:enabled::before {
-  background: linear-gradient(110deg,#661719,#a33824,#65161b),var(--book-desk) center/cover;
-  background-blend-mode: hard-light;
-  color: #ffebbe;
 }
 .book-tabs button:focus-visible, .book-options-tabs button:focus-visible { box-shadow: inset 0 0 0 4px #d69949; }
 .book-bestiary, .book-recipe-list, .story-index {
@@ -47,20 +39,40 @@
   position: relative;
   text-align: left;
   min-width: 0;
-  padding: .25em .4em;
+  padding: .25em .35em;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+  text-wrap: balance;
   gap: .35em;
-  font: 700 clamp(12px,1.35cqw,21px)/1.08 var(--display);
-  background: linear-gradient(120deg,#ffebc8a3,#c796604d);
-  border: 1px solid #885e3b88;
-  box-shadow: inset 0 0 0 3px #efd2a49e, 0 2px 3px #461b132c;
+  font: 650 clamp(11px,1.32cqw,22px)/1.08 var(--display);
+  background: linear-gradient(120deg, #fff0ca80, #ffe3b338);
+  border: 1px solid #9257355c;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #fff0c249, 0 2px 3px #622e191e;
+  color: #302016;
 }
-.codex-index > div button[aria-pressed="true"] {
-  color: #ffebc5;
-  background: radial-gradient(ellipse at 12% 60%,#b75436,#74211f 74%);
-  box-shadow: inset 0 0 0 2px #732315,inset 0 0 0 3px #ebb474,0 3px 5px #35140f77;
+.codex-index :is(.book-bestiary,.book-recipe-list,.relic-grid) button[aria-pressed="true"] {
+  background: linear-gradient(97deg, #f3d39bf0 18%, #daab77bf 30%, transparent 40%), var(--ink-ribbon);
+  color: #fff0c9;
+  border-color: #522619;
+  box-shadow: inset 0 0 0 2px #48231b, inset 0 0 0 3px #d6a360, 0 3px 5px #431e1577;
+}
+.codex-index :is(.book-bestiary,.book-recipe-list) button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  right: 5%;
+  width: .48em;
+  aspect-ratio: 1;
+  border-radius: 80% 0 70%;
+  background: var(--gold-line);
+  transform: rotate(-45deg);
+}
+.codex-index .relic-grid button[aria-pressed="true"] {
+  background: radial-gradient(ellipse closest-side, #ffe6a4 40%, #cb8e4d 74%, #63231d);
 }
 .codex-index :is(.weapon-portrait,.book-atlas) {
-  width: 39%;
+  width: 36%;
   height: auto;
   flex: none;
   display: grid;
@@ -84,7 +96,7 @@
   max-width: 100%;
   aspect-ratio: 1;
 }
-.book-atlas:not([data-boss=""]) img { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 99%; }
+.book-atlas[data-boss]:not([data-boss=""]) img { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 99%; }
 .book-stats, .book-controls { display: grid; gap: .4em; }
 .book-stats div, .book-controls div, .level-row {
   display: flex;
@@ -98,6 +110,10 @@
 .level-row span, .book-stats dd { color: #842d1c; }
 .codex-detail .book-note-line { font-size: .81em; color: #782a1d; font-style: italic; }
 .story-index { grid-template-columns: 1fr; }
+@media (min-width:731px) {
+  .codex-index .book-enemy-entry { font-size: 1.22cqw; }
+  .codex-index .book-enemy-entry .book-atlas { width: 31%; }
+}
 .codex-index .story-index button { overflow: hidden; padding: 0; border: 2px solid #774729; }
 .story-index img { width: 100%; height: 100%; object-fit: cover; }
 .story-index span {
@@ -139,7 +155,7 @@
 }
 .book-settings { display: grid; gap: .6em; }
 .book-setting { padding: .9em; font: 700 clamp(15px,1.62cqw,25px)/1.1 var(--display); }
-.book-setting::after { transform: scale(1.2); }
+
 .book-controls kbd {
   display: inline-block;
   padding: .24em .6em;
@@ -152,22 +168,23 @@
 }
 .book-settings .practice-picker { margin: .4em 0; font: 700 1em/1.2 var(--display); }
 .book-settings select { width: 100%; padding: .7em; font: inherit; }
-.selector-portrait .stage-seal { width: 27%; top: 5%; right: 7%; }
-.selector-portrait[aria-pressed=true] .selector-portrait-name { background: linear-gradient(100deg,#651a17,#a53624,#6d2019); }
-.selector-character .selector-primary { width: 100%; }
-.selector-character .selector-actions { margin-top: 0; }
-.selector-current-scenario { text-align: center; }
-.selector-motion {
-  background: radial-gradient(ellipse closest-side,#ffefc3aa,#a6683533 70%,transparent);
-}
-.selector-special { padding: .65em .5em; border-block: 1px solid #95532f70; background: linear-gradient(90deg,transparent,#bd77331f,transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .codex-detail h2, .selector-character h2 { animation: reveal-entry .2s ease-out; }
+  .book-menu:not(.reduced-effects) :is(.codex-detail,.selector-character) h2 { animation: reveal-entry .2s ease-out; }
   .book-weapon-preview > span, .option-emblem svg { animation: reveal-entry .23s ease-out, exhibit-float 3s ease-in-out infinite alternate; }
   .book-enemy-art .book-atlas[data-boss=""] img { animation: enemy-preview var(--cycle) steps(1) infinite; }
   .book-enemy-art .book-atlas[data-boss="jardin_de_tinta"] img { animation: flower-poise 2s ease-in-out infinite alternate; }
   .book-enemy-art .book-atlas[data-boss="archivo_olvidado"] img { animation: binder-poise 1.7s ease-in-out infinite alternate; }
   .book-options-tabs button:hover { transform: translateX(2%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-menu:not(.reduced-effects) .book-enemy-art [data-boss="teatro_marionetas"] img {
+    transform-origin: 50% 0;
+    animation: puppet-swing 1.9s ease-in-out infinite alternate;
+  }
+}
+@keyframes puppet-swing {
+  from { transform: translateY(1%) rotate(-3deg) scale(.95); }
+  to { transform: translateY(4%) rotate(3deg) scale(.95); }
 }
 @keyframes binder-poise { from { transform: scale(.96,.93); } to { transform: scale(.94,.98); } }
 @keyframes flower-poise { from { transform: rotate(-2deg) scaleY(.97); } to { transform: rotate(2deg); } }
@@ -188,6 +205,7 @@
   .book-tabs { display: grid; grid-template-columns: repeat(2,1fr); }
   .book-bestiary,.book-recipe-list,.story-index { grid-auto-rows: auto; gap: 6px; }
   .codex-index > div button { min-height: 58px; font-size: 12px; }
+  .codex-index .book-enemy-entry { hyphens: auto; }
   .story-index button { height: 105px; }
   .codex-detail { gap: 10px; }
   .option-emblem { min-height: 86px; }
@@ -236,12 +254,12 @@
   35% { opacity: 1; }
   to { opacity: 0; transform: translateY(-3.3em) rotate(-45deg); }
 }
-.book-menu.reduced-effects :is(.aura-sample,.option-emblem svg,.book-weapon-preview > span,.stage-wind i,.title-hero img,.title-hero i,.book-motes),
+.book-menu.reduced-effects :is(.aura-sample,.option-emblem svg,.book-weapon-preview > span,.stage-wind i,.book-motes),
 .book-menu.reduced-effects .aura-sample::before,
 .book-menu.reduced-effects .aura-sample::after { animation: none; }
 @media (min-width:731px) and (max-width:960px) {
-  .selector-book .selector-page { font-size: 1.53cqw; }
-  .codex-detail p { font-size: 1.5cqw; }
+  .codex-book .codex-detail p { font-size: 1.54cqw; }
+
   .selector-book .selector-primary, .book-setting { padding-block: .42em; }
   .book-ingredients > span { font-size: 1.32cqw; }
   .book-ingredients .weapon-portrait { height: 27px; }
@@ -263,22 +281,125 @@
 .relic-grid button:nth-child(17){grid-column:2}
 .relic-grid img {width:100%; height:100%; object-fit:contain; filter:drop-shadow(1px 3px 2px #42221744)}
 .relic-grid i {position:absolute; top:5%; right:6%; color:#932d21}
-.relic-preview {position:relative; width:min(100%,32cqw);aspect-ratio:256/180; display:grid; place-items:center; min-height:0}
-.relic-preview img {position:absolute; width:41%; filter:drop-shadow(2px 6px 3px #3e160d44)}
-.relic-preview::after {content:"";position:absolute;inset:0;background:var(--sheet) 0 0/400% 400% no-repeat;pointer-events:none}
-@media (prefers-reduced-motion:no-preference){
-  .relic-preview::after {animation:relic-x .333333s steps(4) infinite,relic-y 1.333333s steps(4) infinite}
-}
-@keyframes relic-x {to{background-position-x:133.3333%}}
-@keyframes relic-y {to{background-position-y:133.3333%}}
+.relic-preview {position:relative; width:min(100%,32cqw);aspect-ratio:352/226; display:grid; place-items:center; min-height:0;background:radial-gradient(ellipse at 55% 65%,#c6945355,transparent 68%)}
+.relic-preview-icon {position:absolute; top:1%; left:1%; width:20%; filter:drop-shadow(2px 6px 3px #3e160d44)}
+.relic-preview-actor {position:absolute;object-fit:contain;filter:drop-shadow(1px 3px 2px #3e160d66)}
+.relic-clip {position:absolute;inset:0;background-repeat:no-repeat;pointer-events:none}
 .relic-recipe {display:flex; gap:.45em; align-items:center; justify-content:center; color:#71231e; font-weight:bold}
 .relic-recipe button {padding:.28em; display:flex; align-items:center; font:bold clamp(12px,1.35cqw,19px)/1.1 var(--display)}
 .relic-recipe img {width:4cqw; height:4cqw; object-fit:contain}
-.book-tabs:has([data-archive]) button {font-size:clamp(11px,1.16cqw,18px)}
+
 @media(max-width:720px) {
   .relic-grid {min-height:245px}
   .relic-preview {width:min(100%,230px); min-height:110px}
   .relic-recipe img {width:32px;height:32px}
+}
+
+.codex-detail p { font: 500 clamp(13px, 1.45cqw, 23px)/1.2 var(--display); }
+.codex-book .book-tabs { gap: 0; border-bottom: 1px solid #a57d503f; padding-bottom: .6em; }
+.codex-book .book-tabs button {
+  background: transparent;
+  font: 600 clamp(11px, 1.25cqw, 21px)/1.15 var(--display);
+  flex: 1 0 auto;
+  min-width: 0;
+  padding: .35em .18em;
+  min-height: 28px;
+}
+.codex-book .book-tabs button[aria-pressed="true"],
+.codex-book .book-options-tabs button[aria-pressed="true"] { background: var(--ink-ribbon); color: #ffedcb; }
+.codex-index small { text-align: center; font-size: clamp(10px, 1.1cqw, 18px); }
+.codex-book :is(.book-weapon-preview,.option-emblem) {
+  background: radial-gradient(ellipse closest-side, #fff1cc50, transparent);
+}
+.codex-book .option-emblem::before {
+  content: "";
+  position: absolute;
+  width: min(60%, 12cqw);
+  aspect-ratio: 1;
+  border: 1px solid #98663626;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .32em #9c6d3912, 0 0 0 .8em #9c6d390a;
+  pointer-events: none;
+}
+.codex-book .level-picker button, .codex-book .book-setting {
+  border: 1px solid #b382494d;
+  box-shadow: none;
+  border-radius: 2px;
+  background: #ffebc1a3;
+}
+.codex-book .level-picker button[aria-pressed="true"] { background: #792f26; color: #fff0c9; border-color: #792f26; }
+.codex-book .book-options-tabs { gap: 1.25cqw; }
+.codex-book .book-options-tabs button {
+  color: #372417;
+  background: #ffeac388;
+  border: 1px solid #a3713e33;
+  font: 600 clamp(17px, 2.15cqw, 35px)/1.1 var(--display);
+  padding: .55em .7em;
+  clip-path: none;
+}
+.codex-book .book-options-tabs button[aria-pressed="true"] {
+  clip-path: var(--brush-edge);
+  padding-inline: 1.2em;
+}
+.book-options-tabs button[aria-pressed="true"] :is(svg,span) { color: #f2c078; }
+.book-options-tabs button[aria-pressed="true"] span { font-size: 0; }
+.book-options-tabs button[aria-pressed="true"] span::after {
+  content: "";
+  display: block;
+  width: 1.2cqw;
+  min-width: 8px;
+  aspect-ratio: 1;
+  border-radius: 80% 0 70%;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.codex-bell {
+  height: 96%;
+  aspect-ratio: 1;
+  max-width: 100%;
+  position: absolute;
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse, #000 56%, transparent 76%);
+}
+.codex-bell img {
+  position: absolute;
+  width: 454.55%;
+  height: auto;
+  max-width: none;
+  left: -256.8%;
+  top: -80%;
+}
+.codex-book .relic-preview {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: none;
+}
+.codex-book .relic-preview-icon { top: 0; left: 50%; transform: translateX(-50%); height: 48%; width: auto; }
+.relic-demo { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); height: 53%; aspect-ratio: 352/226; max-width: 100%; }
+.codex-book .story-index { gap: .9cqw; }
+.codex-book .story-index button { min-height: 0; }
+.codex-book .codex-detail:has(.book-story-art) h2 { font-size: clamp(23px, 2.8cqw, 48px); }
+.book-stats, .level-row { padding-inline: .45em; }
+.codex-book .book-story-art { mask-image: radial-gradient(ellipse, #000 50%, transparent 76%); }
+@media (min-width: 731px) and (max-width: 1050px) {
+  .codex-book .book-tabs button { font-size: clamp(10px, 1.25cqw, 15px); }
+}
+@media (max-width: 730px) {
+  .codex-book .book-tabs { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .codex-book .book-tabs button { min-height: 40px; font-size: 13px; }
+  .codex-book .book-options-tabs { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+  .codex-book .book-options-tabs button, .codex-book .book-options-tabs button[aria-pressed="true"] {
+    font-size: clamp(12px, 3.6vw, 16px);
+    padding: .88em .64em;
+  }
+  .codex-book .book-options-tabs button svg { flex: none; }
+  .codex-book .book-setting { font-size: 15px; }
+  .codex-book .relic-preview { flex: none; height: 230px; }
+  .codex-book .relic-grid { flex: none; height: 300px; }
+  .codex-book .option-emblem { min-height: 185px; }
+  .codex-book .story-index { flex: none; }
 }
 
 .garden-tabs {margin-top:.45em}
@@ -300,4 +421,109 @@
 .garden-preview .husks:nth-child(2) {clip-path:polygon(54% 0,100% 0,100% 100%,46% 100%,53% 70%,45% 47%)}
 @media(max-width:720px){.garden-preview {width:min(100%,350px);min-height:125px}}
 
+.codex-book .book-settings :is(button, label, select) { color: #341c13; }
+.codex-book .book-settings select { background: #f3d3a5; }
+
+@media(min-width:731px) {
+  .selector-book[data-selector-layout="archive"] .selector-pages { margin: 0 15.8% 4.8%; }
+  .codex-detail { gap: .53cqw; }
+  .codex-index .book-bestiary button, .codex-index .book-recipe-list button { min-height: 0; }
+  .codex-book .book-tabs button { font-size: 1.2cqw; }
+  .codex-detail .level-picker button { min-height: 2.65cqw; padding-block: .28em; }
+}
+
+.demo-button {
+  align-self: center;
+  padding: .3em 1.25em;
+  background: var(--ink-ribbon);
+  clip-path: var(--brush-edge);
+  color: #ffe6ac;
+  border: none;
+  font: 650 .88em var(--display);
+}
+.demo-button:is(:hover,:focus-visible) { background: #852b22; box-shadow: inset 0 0 0 2px #ebbe85; }
+.level-change { color: var(--wine); font-weight: 650; }
+.level-change:empty { display: none; }
+.demo-sheet { overflow: hidden; }
+.demo-sheet img { position: absolute; width: 300%; height: 200%; max-width: none; inset: 0 auto auto 0; }
+.book-enemy-art:has(.demo-sheet) .book-atlas { visibility: hidden; }
+.book-weapon-preview:has(.demo-sheet) .weapon-portrait { opacity: .32; }
+.codex-book .relic-preview-icon { left: 17%; height: auto; width: 34%; top: 50%; transform: translate(-50%,-50%); }
+.codex-book .relic-preview { overflow: hidden; }
+.relic-demo { height: auto; width: 75%; bottom: 50%; left: 65%; transform: translate(-50%,50%); }
+[data-relic-preview="0"] .relic-clip { display:none; }
+.healing-drop { position:absolute; top:38%; left:62%; width:6%; aspect-ratio:1; background:#230f15; border-radius:80% 0 75% 75%; transform: rotate(-45deg); }
+.healing-value { position:absolute; top:8%; left:14%; color:#832414; }
+.codex-book .relic-grid { gap:.35em; }
+.book-story-art { position:relative; overflow:hidden; }
+.book-story-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.book-story-art[data-landscape="jardin_de_tinta"] img { transform:scale(1.65); transform-origin:44% 34%; }
+.codex-detail:has(.book-fusion-preview) {
+  background: radial-gradient(ellipse at top, #472426, #201314 80%);
+  color: #ffe4b7; padding: 1em; border-radius: 3px; box-shadow: inset 0 0 0 3px #351a16,inset 0 0 0 4px #ae7f48;
+}
+.selector-book .codex-detail:has(.book-fusion-preview) h2 { color: #ffdd9b; font-size: 1.8em; }
+.codex-book .book-fusion-preview { background: radial-gradient(ellipse closest-side,#ffdea3,#c49366a6 55%,transparent); }
+.book-ingredients > span { background: #f4d7a9; color: #301810; }
+.codex-detail:has(.book-fusion-preview) .book-note-line { color: #ebcba2; font-size: .88em; }
+.codex-book .garden-preview { width:auto; height:100%; max-width:100%; flex: 0 1 auto; }
+.codex-book .book-enemy-art > span { height: 77%; }
+@media(max-width:730px) {
+  .codex-book .garden-preview { height:auto; width:100%; }
+  .codex-book .relic-preview { height: 170px; }
+}
+@media (min-width:731px) {
+  .codex-detail > :is(.book-stats,.level-picker,.relic-recipe) { margin-right: 3.4cqw; }
+  .codex-detail > .book-settings { margin-right: 2.8cqw; }
+  .codex-detail .book-controls { font-size: .94em; }
+  .book-enemy-art:has(+ .demo-button) > span { height: 61%; }
+}
+.book-fusion-preview::before { display:none; }
+@media(prefers-reduced-motion:reduce) {
+  .selector-book *, .selector-book *::after { transition:none; }
+}
+
+.codex-index > div button:enabled:not([aria-pressed="true"]):is(:hover,:focus-visible),
+.codex-book .level-picker button[aria-pressed="false"]:hover {
+  border-color: #87361b;
+  box-shadow: inset 0 0 0 1px #ffedbb, inset 0 0 10px #c4773866, 0 3px 6px #51231542;
+  background-color: #f6d8a4;
+}
+.codex-index > div button { border-radius: 2px 7px; }
+.codex-book .book-tabs button[aria-pressed="false"]:hover { color: #781c15; background: #a05c2e24; }
+.codex-book .book-tabs button[aria-pressed="true"] { background: var(--wax-ribbon); }
+.codex-book .level-picker button { border-radius: 2px 6px; border-color: #9b673e80; }
+.codex-book .level-picker button[aria-pressed="true"] {
+  background: var(--ink-ribbon);
+  box-shadow: inset 0 0 0 2px #581f18, inset 0 0 0 3px #e6af6d;
+}
+.codex-detail .demo-button { padding: .44em 1.5em; color: #fff0c9; }
+.codex-book .book-settings .book-setting {
+  padding-inline: 1em;
+  border: 1px solid #8c502f9c;
+  background: var(--paper-grain),#ffe9bb9e;
+  box-shadow: inset 0 0 0 2px #ffe6bc78, 0 2px 3px #57301c34;
+  border-radius: 2px 9px;
+}
+.codex-book .book-setting::after {
+  width: 2.7em; height: 1.35em;
+  background: radial-gradient(circle at 25% center,#ead1a9 0 22%,#98704a 24%,transparent 28%),#4a342a;
+  border: 1px solid #533220;
+  box-shadow: inset 0 0 0 1px #ebc18466;
+}
+.codex-book .book-setting[aria-pressed="true"]::after {
+  background: radial-gradient(circle at 75% center,#ffefb4 0 21%,#d09a4d 24%,transparent 28%),#8e281b;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .book-menu:not(.reduced-effects) .codex-index > div button { transition: transform .16s ease-out, box-shadow .16s; }
+  .book-menu:not(.reduced-effects) .codex-index > div button:hover { transform: translateY(-2px); }
+  .book-menu:not(.reduced-effects) .codex-index > div button:active { transform: scale(.98); }
+}
 .book-bestiary:has(> :only-child) { grid-template-columns: 1fr; align-content: start; grid-auto-rows: auto; }
+.codex-index .book-bestiary .book-enemy-entry:only-child { font-size: 1.18em; min-height: 5em; }
+.book-bestiary .book-enemy-entry:only-child .book-atlas { width: 31%; }
+@media (max-width: 730px) {
+  .codex-book .book-tabs { grid-template-columns: repeat(6,1fr); }
+  .codex-book .book-tabs button { grid-column: span 2; }
+  .codex-book .book-tabs button:nth-child(n+4) { grid-column: span 3; }
+}

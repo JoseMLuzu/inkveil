@@ -1,4 +1,6 @@
+import { changes, demoButton, playAttack } from "./codex-demo";
 import { animateGardenPreview, gardenPreview, gardenPortrait } from "./garden-art";
+import { animateRelicPreview, relicPreview } from "./relic-preview";
 import { garden, gardenEntry, firstGardenKind } from "./garden-config";
 import { relicFusionLabel, recipes, relics } from "./relics";
 import { relicArt } from "./relic-art";
@@ -143,21 +145,23 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     };
     const entries: Record<ArchiveTab, string> = {
       relics: `<h2>${relic.nombre}</h2>
-        <div class="relic-preview" style="--sheet:url('${relicArt[page.atlas]}')"><img alt="" src="${relicArt[relic.icono]}"></div>
+        ${relicPreview(relic.id, relicLevel)}${demoButton("Repetir efecto")}
         <div class="level-picker" aria-label="Nivel de la reliquia">${relic.receta?"✦ Legendaria":relic.niveles.map((_,i)=>
-          `<button class="book-control" data-rank="${i}" aria-label="Nivel ${i+1}" aria-pressed="${i===relicLevel}">${"◆".repeat(i+1)}</button>`).join("")}</div>
+          `<button class="book-control" data-rank="${i}" aria-label="Nivel ${i+1}" aria-pressed="${i===relicLevel}">${"I".repeat(i+1)}</button>`).join("")}</div>
         <p>${page.descripcion}</p>
         <div class="relic-recipe">${(relic.receta??result!.receta!).map(i=>
           `<button class="book-control" data-relic="${i}" title="${relics[i].nombre} ${relicFusionLabel}"><img alt="${relics[i].nombre}" src="${relicArt[relics[i].icono]}">${relicFusionLabel}</button>`).join("+")}
           → <button class="book-control" data-relic="${result?.id??relicIndex}">${result?.nombre??relic.nombre}</button></div>`,
-      enemies: plant ? `<h2>${enemy.name}</h2>${gardenPreview(plant.id)}
+      enemies: plant ? `<h2>${enemy.name}</h2>${gardenPreview(plant.id)}${demoButton("Repetir ataque")}
         <div class="level-row"><strong>${plant.ataque}</strong><span>Desde ${Math.floor(plant.desde/60)}:${String(plant.desde%60).padStart(2,"0")}</span></div>
         <p>${enemy.threat}${plant.id===5?" Puede dejar un manuscrito de fusión.":""}</p>
-        <dl class="book-stats"><div><dt>Vida</dt><dd>${plant.vida}</dd></div><div><dt>Daño</dt><dd>${plant.danio}</dd></div></dl>` : `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy)}</div>
+        <dl class="book-stats"><div><dt>Vida</dt><dd>${plant.vida}</dd></div><div><dt>Daño</dt><dd>${plant.danio}</dd></div></dl>` : `<h2>${enemy.name}</h2><div class="book-enemy-art">${enemyPortrait(enemy)}</div>${enemy.scenario ? "" : demoButton("Ver ataque")}
         <p>${enemy.threat}</p><dl class="book-stats"><div><dt>Vida base</dt><dd>${stats.hp}</dd></div><div><dt>Velocidad base</dt><dd>${speed} m/s</dd></div></dl>`,
       weapons: `<h2>${weapons[archiveWeapon].name}</h2><div class="book-weapon-preview">${weaponArtwork(archiveWeapon, weaponLevel)}</div>
+        ${demoButton("Ver ataque")}
         <p>${levels[weaponLevel - 1].text}</p>
-        <div class="level-row"><strong>Nivel ${weaponLevel}</strong><span>${levels[weaponLevel - 1].damage} de daño</span></div>
+        <small class="level-change">${changes(archiveWeapon, weaponLevel-1)}</small>
+        <div class="level-row"><strong>Nivel ${weaponLevel}</strong><span>${weaponLevel>1 ? levels[weaponLevel-2].damage + " → " : ""}${levels[weaponLevel - 1].damage} de daño</span></div>
         <div class="level-picker" role="group" aria-label="Nivel del arma">${levels.map((_, i) =>
           `<button class="book-control" data-level="${i+1}" aria-pressed="${weaponLevel === i+1}">${i+1}</button>`).join("")}</div>`,
       fusions: `<h2>${recipe.name}</h2><div class="book-weapon-preview book-fusion-preview">${fusionPortrait(recipeId)}</div>
@@ -165,13 +169,14 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
         <div class="book-ingredients" aria-label="Armas necesarias">${recipe.pair.map((id) =>
           `<span>${weaponArtwork(id, fusionLevel)}<span>${weapons[id].name}<small>Nivel ${fusionLevel}</small></span></span>`,
         ).join("")}</div>
-        <p class="book-note-line">${manuscriptSource}</p>`,
+        <p class="book-note-line"><strong>Además, recoge un manuscrito.</strong> ${manuscriptSource}</p>`,
       story: `<h2>${chapters[storyId].name}</h2>
-        <img class="book-story-art" src="${storyId === "archivo_olvidado" ? chapterArt : chapters[storyId].art}" alt="">
+        <div class="book-story-art" data-landscape="${storyId}"><img src="${storyId === "archivo_olvidado" ? chapterArt : chapters[storyId].art}" alt=""></div>
         <p>${storyId === "archivo_olvidado"
           ? "Los nombres se borran antes del alba. Cuando el Encuadernador atraviese la página con su aguja, busca el hueco entre las puntadas."
           : storyId === "teatro_marionetas" ? "Sobre el reloj de la tarima, tres máscaras esperan su último acto. Muévete de lado para esquivar los hilos y busca el pasillo libre antes de que se cierre el telón."
           : "Entre las ramas de tinta se abre un camino hacia el loto de papel. Rodea el estanque para separar a la horda y escapa por los senderos laterales."}</p>
+        <strong>Jefe final · ${chapters[storyId].boss}</strong>
         <button class="selector-primary" data-read-chapter>Jugar este capítulo →</button>`,
     };
     return spread(`<nav class="book-tabs" aria-label="Secciones del archivo">${tabs(archiveTabs, "archive", tab)}</nav>
@@ -252,6 +257,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       content.querySelector(".codex-detail")!.replaceWith(template.content.querySelector(".codex-detail")!);
     } else content.innerHTML = html;
     animateGardenPreview(content, ui.low || matchMedia("(prefers-reduced-motion: reduce)").matches);
+    animateRelicPreview(content, ui.low || matchMedia("(prefers-reduced-motion: reduce)").matches);
     const preview = content.querySelector<HTMLElement>("[data-atlas-preview]");
     const id = preview?.dataset.atlasPreview;
     ui.menuPreview = preview && id && isCharacterId(id)
@@ -381,7 +387,23 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     // WebKit can leave focus on the document after pointer activation.
     if (document.activeElement !== b) b.focus({ preventScroll: true });
     if (!b.dataset.setting) ui.onMenuCue(true);
-    if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
+    if (b.hasAttribute("data-replay")) {
+      if (archiveTab === "weapons" || (archiveTab === "enemies" && !gardenEntry(bestiary[enemyIndex].kind)))
+        playAttack(content, archiveWeapon, bestiary[enemyIndex].kind);
+      else {
+        const demo = content.querySelector<HTMLElement>(".garden-preview,.relic-preview")!;
+        const motions = demo.getAnimations({subtree:true});
+        if (motions.length) for (const motion of motions) {
+          if (ui.low || reduced.matches) motion.effect?.updateTiming({iterations:1,fill:"forwards"});
+          motion.currentTime = 0;
+          motion.play();
+        }
+        else {
+          animateRelicPreview(content, false);
+          for (const motion of demo.getAnimations({subtree:true})) motion.effect?.updateTiming({iterations:1});
+        }
+      }
+    } else if (b.dataset.page && Object.hasOwn(pages, b.dataset.page)) go(b.dataset.page as Page);
     else if (b.dataset.archive && Object.hasOwn(archiveTabs, b.dataset.archive))
       go("archive", b.dataset.archive as ArchiveTab, optionsTab, `[data-archive="${b.dataset.archive}"]`);
     else if (b.dataset.option && Object.hasOwn(optionsTabs, b.dataset.option))

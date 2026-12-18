@@ -34,7 +34,7 @@ export function animateGardenPreview(root: HTMLElement, low: boolean) {
   const id = Number(el.dataset.gardenPreview);
   const s = garden[id], frame = gardenFrames[id];
   const pose = new GardenMotion();
-  const width = frame.size * (id === 5 ? 42 : 48);
+  const width = frame.size * (id === 5 ? 44 : id === 0 ? 67 : 54);
   const duration = s.celdas * 100;
   const options = { duration, iterations: Infinity };
   el.querySelectorAll<HTMLElement>("span:not(.seedling)").forEach((body, part) => {
