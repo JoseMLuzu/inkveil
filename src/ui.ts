@@ -1,3 +1,5 @@
+import { readMix, saveMix } from "./audio-settings";
+import type { InkWeaponId } from "./ink-config";
 import { specialIcons } from "./hud-icons";
 import { openShop } from "./legacy-shop";
 import { BossSignature } from "./boss-signature";
@@ -31,7 +33,9 @@ export class UI {
   fps = 0;
   low = false;
   auraEnabled = true;
+  readonly mix = readMix();
   soundEnabled = false;
+  onPreview = (_weapon: InkWeaponId) => {};
   lastChoiceAt = -Infinity;
   private loadoutSignature = "";
   private relicLevels: Game["build"]["relics"] = {};
@@ -91,6 +95,27 @@ export class UI {
       g.openFusion();
       this.update();
     });
+    root.addEventListener("input", event => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement)) return;
+      const channel = input.dataset.volume;
+      if (channel !== "music" && channel !== "effects") return;
+      this.mix[channel] = input.valueAsNumber;
+      input.parentElement!.querySelector("output")!.textContent = input.value + " %";
+      saveMix(this.mix);
+      this.onSound();
+    });
+    root.addEventListener("change", event => {
+      if (event.target instanceof HTMLInputElement && event.target.dataset.volume === "effects")
+        this.onMenuCue(true);
+    });
+    this.syncSound();
+  }
+
+  activateSound() {
+    if (!this.mix.enabled || this.soundEnabled) return;
+    this.soundEnabled = true;
+    this.root.querySelector(".title-sound")?.setAttribute("aria-pressed", "true");
     this.syncSound();
   }
 
@@ -101,8 +126,10 @@ export class UI {
   }
 
   toggleSound() {
-    this.soundEnabled = !this.soundEnabled;
+    this.mix.enabled = this.soundEnabled = !this.soundEnabled;
+    saveMix(this.mix);
     this.onSound();
+    if (this.soundEnabled) this.onMenuCue(true);
     this.syncSound();
   }
 
@@ -148,7 +175,10 @@ export class UI {
     // Keep the second click of a double-click from selecting the next level-up card.
     const now = performance.now();
     if (now - this.lastChoiceAt < 250) return false;
+    const relicFusion = this.g.state === "fusion" && this.g.cards[index]?.relic !== undefined;
     if (!this.g.choose(index, token)) return false;
+    if (relicFusion) this.onRitualSound("reveal");
+    else this.onMenuCue(true);
     this.lastChoiceAt = now;
     this.update();
     return true;
@@ -344,7 +374,7 @@ export class UI {
       cards[0]?.focus({ preventScroll: true });
       return;
     }
-    overlay.innerHTML = runPanel(g, clock(g.time));
+    overlay.innerHTML = runPanel(g, clock(g.time), this.mix);
     overlay.querySelector("[data-return-menu]")?.addEventListener("click", async () => {
       const changed = await this.navigate(() => {
         g.leaveRun();

@@ -119,3 +119,14 @@
   .run-actions .book-control { padding-inline:8px; font-size:15px; }
   .run-copy summary { min-height:32px; }
 }
+@media (min-width:651px) and (max-height:700px) {
+  .run-panel:has(#pause-settings[open]) .run-copy { padding: 14px 22px; }
+  .run-panel:has(#pause-settings[open]) .run-stats { padding-bottom: 6px; }
+  .run-panel:has(#pause-settings[open]) .run-stats dd { font-size: 28px; }
+  .run-panel:has(#pause-settings[open]) .run-loadout { padding-block: 5px; }
+  .run-copy:has(#pause-settings[open]) details { margin-block: 2px; padding-block: 3px; }
+  .run-copy:has(#pause-settings[open]) .run-actions { margin-top: 6px; }
+  .run-copy .pause-settings { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .pause-settings > :is([data-pause-sound],label) { grid-column: 1/-1; }
+  .run-copy .pause-settings button { padding: 4px 7px; font-size: 14px; }
+}

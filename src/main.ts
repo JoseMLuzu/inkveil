@@ -28,7 +28,7 @@ try {
   canvas.tabIndex = -1;
   const view = new View(canvas);
   const ui = new UI(document.querySelector("#ui")!, game),
-    sound = new Sound(),
+    sound = new Sound(ui.mix),
     clock = new FixedClock();
   const intro = new OpeningIntro(ui.root, () => sound.introImpact());
   const ink = new InkTransition(ui.root);
@@ -71,18 +71,23 @@ try {
   ui.low = view.low;
   view.quality(ui.low);
   ui.onQuality = () => view.quality(ui.low);
-  let nextMenuTick = 0;
-  ui.onMenuCue = (confirm) => {
-    const now = performance.now();
-    if (!sound.enabled || (!confirm && now < nextMenuTick)) return;
-    nextMenuTick = now + 85;
-    if (confirm) {
-      sound.tone(210, .14, .035, "triangle", .43);
-      sound.tone(840, .12, .016, "sine", .81);
-    } else sound.tone(560, .055, .018, "triangle", .67);
+  // The first gesture also unlocks Web Audio on browsers that block autoplay.
+  const unlockSound = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest(".title-sound")) return;
+    ui.activateSound();
+    sound.unlock();
   };
-  ui.onSound = () => sound.toggle();
-  ui.onRitualSound = (phase) => sound.fusionRitual(phase);
+  window.addEventListener("pointerdown", unlockSound, true);
+  window.addEventListener("keydown", unlockSound, true);
+  window.addEventListener("touchend", unlockSound, true);
+  document.addEventListener("visibilitychange", () => sound.visibility());
+  ui.onMenuCue = confirm => sound.menu(confirm);
+  ui.onPreview = weapon => sound.preview(weapon);
+  ui.onSound = () => {
+    sound.unlock();
+    sound.applyMix();
+  };
+  ui.onRitualSound = phase => sound.fusionRitual(phase, game.fusionReveal);
   let pointer: { x: number; y: number } | undefined;
   let pad: Gamepad | undefined;
   let gamepadIndex: number | undefined;
@@ -204,7 +209,7 @@ try {
       const point = view.ritualPosition();
       ui.advanceRitual(document.hidden ? 0 : Math.min(elapsed, .06), point.x, point.y);
     }
-    if (!intro.active) sound.update(game);
+    sound.update(game, intro.active);
     if (!document.hidden) ink.update(elapsed);
     frames++;
     if (now - fpsStart >= 1000) {

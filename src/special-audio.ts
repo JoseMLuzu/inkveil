@@ -1,149 +1,116 @@
-import type { SpecialCue, SpecialCueKind } from "./feedback";
+import sprite from "./assets/audio/foley.json";
+import file from "./assets/audio/foley.wav?url";
+import { decode } from "./score";
+import type { FusionId } from "./fusion-config";
+import type { SpecialCueKind } from "./feedback";
 
-type Voice = [shape: "sine" | "triangle" | "paper", from: number, to: number,
-  duration: number, gain: number, swell?: number];
+type Sample = keyof typeof sprite;
+type Layer = [sample: Sample, gain: number, pitch: number, delay: number, pan: number];
 
-const sounds: Record<SpecialCueKind, Voice[]> = {
-  "string-snap": [
-    ["paper", 5500, 1200, .09, .23],
-    ["triangle", 725, 145, .24, .075],
-    ["triangle", 310, 62, .31, .045],
-  ],
-  "wood-step": [
-    ["triangle", 204, 79, .12, .074],
-    ["sine", 93, 44, .25, .095],
-    ["paper", 1040, 330, .12, .10],
-  ],
-  "stage-crash": [
-    ["sine", 129, 32, .58, .32],
-    ["triangle", 242, 55, .26, .14],
-    ["paper", 3100, 280, .48, .35],
-    ["paper", 690, 81, .56, .24],
-  ],
-  "binding-pull": [
-    ["paper", 260, 1250, .42, .105, .86],
-    ["triangle", 48, 83, .39, .06, .78],
-  ],
-  "binding-slam": [
-    ["sine", 136, 33, .5, .26],
-    ["triangle", 188, 53, .22, .115],
-    ["paper", 3200, 310, .31, .25],
-    ["sine", 560, 172, .15, .045, .32],
-  ],
-  "paper-land": [
-    ["paper", 1640, 240, .24, .18],
-    ["sine", 187, 56, .28, .14],
-    ["sine", 340, 710, .14, .036, .28],
-  ],
-  "page-gather": [
-    ["sine", 59, 132, .25, .085, .74],
-    ["paper", 330, 1350, .24, .10, .70],
-  ],
-  "page-release": [
-    ["sine", 115, 37, .41, .20],
-    ["triangle", 228, 82, .22, .10],
-    ["paper", 2600, 480, .36, .23],
-  ],
-  "ink-gather": [
-    ["paper", 880, 2200, .12, .14, .56],
-    ["sine", 144, 265, .105, .061, .49],
-  ],
-  "ink-dash": [
-    ["paper", 2600, 680, .235, .18, .16],
-    ["triangle", 250, 94, .14, .063],
-  ],
-  "ink-seam": [
-    ["paper", 4000, 1200, .11, .27],
-    ["triangle", 530, 124, .17, .11],
-    ["sine", 112, 43, .24, .13],
-  ],
-  "quill-write": [
-    ["paper", 1900, 3000, .22, .14, .38],
-    ["triangle", 146, 220, .21, .048, .47],
-  ],
-  "margin-seal": [
-    ["sine", 148, 128, .57, .105, .12],
-    ["triangle", 222, 196, .42, .047, .11],
-    ["sine", 330, 294, .59, .064, .19],
-    ["paper", 1680, 990, .14, .10],
-  ],
-  "quill-line": [
-    ["paper", 2450, 890, .16, .14, .15],
-    ["triangle", 294, 196, .12, .063],
-  ],
-  "margin-impact": [
-    ["paper", 990, 270, .42, .21],
-    ["sine", 133, 35, .44, .24],
-    ["triangle", 330, 91, .28, .10],
-  ],
+// The two voices of a fusion meet at the attack's contact frame.
+const duets: Record<FusionId, Layer[]> = {
+  crossfire_script: [["pistols", .32, .81, 0, -.29], ["katana", .4, .75, .035, .29]],
+  severed_verse: [["kusarigama", .31, .83, 0, -.42], ["katana", .38, .9, .07, .42]],
+  split_sentence: [["pistols", .34, .94, 0, .32], ["bow", .33, 1.35, .022, -.32]],
+  final_decree: [["seal", .37, .83, 0, 0], ["bow", .23, .71, .019, .22]],
+  forbidden_canvas: [["seal", .41, .72, 0, 0], ["brush", .35, .7, .044, -.18]],
+  living_mural: [["brush", .34, .78, 0, -.32], ["inkwell", .35, .91, .115, .32]],
+  plaguewheel: [["disc", .32, .74, 0, .23], ["inkwell", .28, .73, .046, -.23]],
+  endless_margin: [["disc", .32, .88, 0, -.35], ["kusarigama", .32, 1.17, .055, .35]],
 };
 
-export class SpecialAudio {
-  private readonly mix: GainNode;
-  private readonly paper: AudioBuffer;
-  private lastCue = 0;
-  private audible = false;
+const levels: Partial<Record<Sample, number>> = {
+  katana: .36, pistols: .32, brush: .39, seal: .42, inkwell: .38, bow: .39,
+  roll: .27, porcelain: .34, spit: .15,
+  disc: .26, return: .19, kusarigama: .21, dash: .24, warning: .24, arrow: .22,
+  "wood-step": .23, "quill-line": .29, "stage-crash": .58, "ink-seam": .51,
+  "margin-impact": .52, "page-release": .48, "binding-slam": .45, entrance: .55,
+  summon: .4, petals: .26, bloom: .32,
+};
 
-  constructor(private readonly context: AudioContext) {
-    this.mix = context.createGain();
-    this.mix.gain.value = 0;
-    this.mix.connect(context.destination);
-    this.paper = context.createBuffer(1, Math.ceil(context.sampleRate * .6), context.sampleRate);
-    const buffer = this.paper.getChannelData(0);
-    let seed = 63013;
-    for (let i = 0; i < buffer.length; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      buffer[i] = seed / 2147483648 - 1;
-    }
+const gaps: Partial<Record<Sample, number>> = {
+  spit: .25, warning: .63, kusarigama: .155, hit: .105, death: .14, impact: .125, heal: .38,
+  pickup: .09, coin: .11, hover: .095, hurt: .17, confirm: .065,
+};
+
+export class Effects {
+  private buffer?: AudioBuffer;
+  private readonly request = new AbortController();
+  private readonly voices = new Set<AudioBufferSourceNode>();
+  private readonly readyAt = new Map<Sample, number>();
+  private pending?: { sample: Sample; gain: number; at: number };
+
+  constructor(private ctx: AudioContext, private bus: GainNode) {
+    const { signal } = this.request;
+    void decode(ctx, file, signal).then(buffer => {
+      if (signal.aborted) return;
+      this.buffer = buffer;
+      if (this.pending && ctx.currentTime - this.pending.at < .25)
+        this.play(this.pending.sample, this.pending.gain);
+      this.pending = undefined;
+    }).catch(error => {
+      if (!signal.aborted) console.warn("Could not decode effects", error);
+    });
   }
 
-  update(cues: readonly SpecialCue[], time: number, audible: boolean) {
-    if (audible !== this.audible) {
-      this.mix.gain.setTargetAtTime(audible ? 1 : 0, this.context.currentTime, .015);
-      this.audible = audible;
+  action(kind: SpecialCueKind, seed = 0) {
+    if (isFusion(kind)) {
+      for (const layer of duets[kind]) this.play(...layer);
+      return;
     }
-    for (const cue of cues) {
-      if (cue.seed <= this.lastCue) continue;
-      this.lastCue = cue.seed;
-      if (audible && time - cue.at < .16)
-        for (const layer of sounds[cue.kind]) this.play(layer);
-    }
+    const side = seed % 2 ? 1 : -1;
+    const pan = kind === "pistols" ? side * .28 : kind === "katana" ? side * .16 : 0;
+    const pitch = kind === "pistols" ? 1 + side * .065
+      : kind === "katana" || kind === "kusarigama" || kind === "wood-step" || kind === "porcelain"
+        ? 1 + .031 * (seed % 5 - 2) : 1;
+    this.play(kind, levels[kind] ?? .37, pitch, 0, pan);
   }
 
-  private play([shape, from, to, duration, volume, swell = .035]: Voice) {
-    const ctx = this.context;
-    const start = ctx.currentTime;
-    const stop = start + duration;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + duration * swell);
-    gain.gain.exponentialRampToValueAtTime(.0001, stop);
-    gain.connect(this.mix);
-
-    if (shape === "paper") {
-      const src = ctx.createBufferSource();
-      const filter = ctx.createBiquadFilter();
-      src.buffer = this.paper;
-      filter.type = "bandpass";
-      filter.Q.value = .85;
-      filter.frequency.setValueAtTime(from, start);
-      filter.frequency.exponentialRampToValueAtTime(to, stop);
-      src.connect(filter).connect(gain);
-      src.start(start, 0, duration);
-      src.onended = () => { src.disconnect(); filter.disconnect(); gain.disconnect(); };
-    } else {
-      const src = ctx.createOscillator();
-      src.type = shape;
-      src.frequency.setValueAtTime(from, start);
-      src.frequency.exponentialRampToValueAtTime(to, stop);
-      src.connect(gain);
-      src.start(start);
-      src.stop(stop);
-      src.onended = () => { src.disconnect(); gain.disconnect(); };
+  play(sample: Sample, gain: number, pitch = 1, delay = 0, pan = 0) {
+    const now = this.ctx.currentTime;
+    if (!this.buffer) {
+      this.pending = { sample, gain, at: now };
+      return;
     }
+    // Leave headroom for attack warnings and story cues under heavy load.
+    if (this.voices.size >= (gain < .2 ? 12 : 24) || now < (this.readyAt.get(sample) ?? 0)) return;
+    this.readyAt.set(sample, now + (gaps[sample] ?? .043));
+    const [offset, duration] = sprite[sample];
+    const source = this.ctx.createBufferSource();
+    const volume = this.ctx.createGain();
+    source.buffer = this.buffer;
+    source.playbackRate.value = pitch;
+    volume.gain.value = gain;
+    source.connect(volume);
+    const stereo = pan && this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : undefined;
+    if (stereo) {
+      stereo.pan.value = pan;
+      volume.connect(stereo).connect(this.bus);
+    } else volume.connect(this.bus);
+    this.voices.add(source);
+    source.onended = () => {
+      source.disconnect();
+      volume.disconnect();
+      stereo?.disconnect();
+      this.voices.delete(source);
+    };
+    source.start(now + delay, offset, duration);
+  }
+
+  clear() {
+    for (const source of this.voices) source.stop();
+    this.voices.clear();
+    this.readyAt.clear();
+    this.pending = undefined;
   }
 
   dispose() {
-    this.mix.disconnect();
+    this.request.abort();
+    this.clear();
+    this.buffer = undefined;
   }
+}
+
+function isFusion(kind: SpecialCueKind): kind is FusionId {
+  return Object.hasOwn(duets, kind);
 }

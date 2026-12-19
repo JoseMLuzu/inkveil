@@ -11,11 +11,11 @@ export class ArchiveAudio {
   private lastState = "";
   private levelBucket = -1;
 
-  constructor(private readonly context: AudioContext) {
+  constructor(private readonly context: AudioContext, output: AudioNode) {
     const ctx = context;
     this.bus = ctx.createGain();
     this.bus.gain.value = 0;
-    this.bus.connect(ctx.destination);
+    this.bus.connect(output);
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const samples = this.noise.getChannelData(0);

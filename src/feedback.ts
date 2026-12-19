@@ -1,3 +1,6 @@
+import type { FusionId } from "./fusion-config";
+import type { InkWeaponId } from "./ink-config";
+
 export type CueKind =
   | "hit"
   | "ink-hit"
@@ -10,6 +13,9 @@ export type CueKind =
   | "burst";
 
 export type SpecialCueKind =
+  | InkWeaponId | FusionId | "return" | "dash" | "warning"
+  | "draw" | "arrow" | "summon" | "entrance" | "petals" | "bloom" | "thorns"
+  | "porcelain" | "roll" | "scrape" | "spit"
   | "string-snap" | "wood-step" | "stage-crash"
   | "binding-slam" | "binding-pull" | "paper-land"
   | "page-gather" | "page-release"
@@ -44,6 +50,7 @@ export class CombatFeedback {
   readonly cues: CombatCue[] = [];
   readonly specials: SpecialCue[] = [];
   private sequence = 0;
+  private specialSequence = 0;
   private lastImpact?: CombatCue;
 
   emit(kind: CueKind, x: number, z: number, at: number, amount = 0): CombatCue {
@@ -68,7 +75,11 @@ export class CombatFeedback {
   }
 
   special(kind: SpecialCueKind, at: number) {
-    this.specials.push({ kind, at, seed: ++this.sequence });
+    // Several chain contacts or simultaneous projectiles share one sound.
+    const last = this.specials.at(-1);
+    if (last?.at === at && last.kind === kind && (kind === "pistols" || kind === "kusarigama" || kind === "warning")) return;
+    if (this.specials.length >= 64) this.specials.shift();
+    this.specials.push({ kind, at, seed: ++this.specialSequence });
   }
 
   expire(now: number) {

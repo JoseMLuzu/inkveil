@@ -1,3 +1,4 @@
+import { volumeControls } from "./audio-settings";
 import { changes, demoButton, playAttack } from "./codex-demo";
 import { manuscript } from "./legacy-shop";
 import { upgrades, type Upgrade } from "./legacy";
@@ -197,7 +198,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
   function options(tab: OptionsTab) {
     const entries: Record<OptionsTab, string> = {
       diagnostics: practicePicker(ui.g.practice),
-      sound: `<button type="button" class="book-control book-setting" data-setting="sound" aria-pressed="${ui.soundEnabled}">Sonido ${ui.soundEnabled ? "activado" : "desactivado"}</button>`,
+      sound: `<button type="button" class="book-control book-setting" data-setting="sound" aria-pressed="${ui.soundEnabled}">Sonido ${ui.soundEnabled ? "activado" : "desactivado"}</button>${volumeControls(ui.mix)}`,
       image: `<button type="button" class="book-control book-setting" data-setting="quality" aria-pressed="${!ui.low}">Efectos ${ui.low ? "reducidos" : "altos"}</button>
         <button type="button" class="book-control book-setting" data-aura></button>`,
       controls: `<dl class="book-controls">
@@ -210,7 +211,7 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
       </dl>`,
     };
     const help = {
-      sound: "Activa los sonidos del menú, el ambiente y los golpes en combate.",
+      sound: "Ajusta la música del libro y los sonidos del combate.",
       image: "Reduce los efectos para aligerar el combate. El aura añade gotas de tinta o fragmentos de papel al caminar de lado.",
       diagnostics: "Prueba un arma al máximo o una fusión desde el inicio. Elige Partida normal para volver al equipo de tu personaje.",
       controls: "",
@@ -392,7 +393,8 @@ export function mountBookMenu(host: HTMLElement, ui: UI) {
     if (!b) return;
     // WebKit can leave focus on the document after pointer activation.
     if (document.activeElement !== b) b.focus({ preventScroll: true });
-    if (!b.dataset.setting) ui.onMenuCue(true);
+    if (b.hasAttribute("data-replay") && archiveTab === "weapons") ui.onPreview(archiveWeapon);
+    else if (!b.dataset.setting) ui.onMenuCue(true);
     if (b.hasAttribute("data-replay")) {
       if (archiveTab === "weapons" || (archiveTab === "enemies" && !gardenEntry(bestiary[enemyIndex].kind)))
         playAttack(content, archiveWeapon, bestiary[enemyIndex].kind);

@@ -1,3 +1,4 @@
+import { volumeControls, type Mix } from "./audio-settings";
 import { shopButton } from "./legacy-shop";
 import { economy } from "./legacy";
 import { specialKey } from "./character-config";
@@ -11,7 +12,7 @@ import type { Game } from "./model";
 import { practicePicker } from "./practice";
 import { weapons } from "./progression";
 
-export function runPanel(g: Game, elapsed: string) {
+export function runPanel(g: Game, elapsed: string, mix: Mix) {
   const paused = g.state === "paused";
   const won = g.state === "won";
   const heading = paused ? "Partida en pausa" : won ? g.scenario.victory : "La tinta te alcanzó";
@@ -40,6 +41,7 @@ export function runPanel(g: Game, elapsed: string) {
         </div>
         ${paused ? `<details id="pause-settings"><summary>Ajustes</summary><div class="pause-settings">
           <button type="button" class="aura-setting book-setting" data-pause-sound></button>
+          ${volumeControls(mix)}
           <button type="button" class="aura-setting book-setting" data-pause-quality></button>
           <button type="button" class="aura-setting book-setting" data-aura></button>
         </div></details>

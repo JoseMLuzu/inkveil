@@ -527,3 +527,27 @@
   .codex-book .book-tabs button { grid-column: span 2; }
   .codex-book .book-tabs button:nth-child(n+4) { grid-column: span 3; }
 }
+
+.volume-control {
+  display: grid;
+  grid-template-columns: 4.5em minmax(48px, 1fr) 3.5em;
+  gap: .6em;
+  align-items: center;
+  min-height: 30px;
+  padding-inline: .65em;
+  color: #452316;
+  font: 700 clamp(14px, 1.39cqw, 21px)/1.2 var(--display);
+}
+.volume-control input {
+  width: 100%;
+  margin: 0;
+  accent-color: #89291b;
+  cursor: pointer;
+}
+.volume-control input:focus-visible { outline: 2px solid #7b2d18; outline-offset: 3px; }
+.volume-control output {
+  text-align: right;
+  color: #731d17;
+  font-variant-numeric: tabular-nums;
+}
+.pause-settings .volume-control { font-size: 15px; }
