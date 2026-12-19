@@ -109,6 +109,7 @@ function buildCast(g: Game, id: FusionId, scale: number, debut: boolean): Fusion
 }
 
 function resolvePulse(g: Game, id: FusionId, cast: FusionCast, pulse: Pulse) {
+  g.feedback.special(id, g.time);
   const reach = pulse.areas.reduce((max, area) => Math.max(max, "from" in area
     ? Math.max(dist(cast, area.from), dist(cast, area.to)) + area.width / 2
     : dist(cast, area) + area.radius), 0);

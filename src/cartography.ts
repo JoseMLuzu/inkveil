@@ -43,7 +43,7 @@ export class Cartography {
       ends: flights[flights.length - 1].launch + tuning.flight + tuning.fade,
       flights, damage: tuning.damage * damage, width: tuning.width * range,
     };
-    g.feedback.special("quill-write", g.time);
+    g.feedback.special("draw", g.time);
     this.marks.length = 0;
   }
 
@@ -82,7 +82,7 @@ export class Cartography {
         });
       if (t >= 1) {
         f.landed = true;
-        g.feedback.special(f === cast.flights[cast.flights.length - 1] ? "margin-seal" : "quill-line", g.time);
+        g.feedback.special(f === cast.flights[cast.flights.length - 1] ? "margin-impact" : "arrow", g.time);
       }
     }
     if (g.time >= cast.ends) this.cast = undefined;

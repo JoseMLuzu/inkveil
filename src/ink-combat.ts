@@ -155,12 +155,15 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
             0.22 * cast.rangeScale,
             cast.criticalChance,
           )
-        )
+        ) {
           g.pistolFlashes[barrel] = { ...muzzle, angle, reach, at: g.time };
+          g.feedback.special("pistols", g.time);
+        }
       }
       break;
     }
     case "katana": {
+      g.feedback.special("katana", g.time);
       const spec = inkWeapons.katana;
       const level = spec.levels[cast.level];
       const radius = spec.range * cast.rangeScale;
@@ -208,6 +211,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
       break;
     }
     case "brush": {
+      g.feedback.special("brush", g.time);
       const spec = inkWeapons.brush;
       const level = spec.levels[cast.level];
       const angle = level.crossed ? [-spec.crossAngle, spec.crossAngle] : [0];
@@ -232,6 +236,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
     case "seal": {
       const target = followSealTarget(g, cast);
       if (!target) break;
+      g.feedback.special("seal", g.time);
       const level = inkWeapons.seal.levels[cast.level];
       const radius = level.radius * cast.rangeScale;
       g.addInkImpact(
@@ -283,6 +288,7 @@ function release(g: Game, cast: InkCast, event: number, pistolTarget?: Enemy) {
         cast.targetX = target.x;
         cast.targetZ = target.z;
       }
+      g.feedback.special("inkwell", g.time);
       g.addInkImpact(
         "inkwell",
         cast.targetX,

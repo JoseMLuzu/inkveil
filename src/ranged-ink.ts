@@ -247,10 +247,14 @@ function castBow(g: Game, level: number, sizeScale: number, intervalScale: numbe
       hits: new Set<number>(),
     };
     state.arrows.push(arrow);
+    g.feedback.special("bow", g.time);
     for(const echo of (cast.copies ??= g.relic.plan(g, targetWithId(g, cast.target)))){
       const copy = {...arrow,previous:{...from},hits:new Set<number>(),criticalChance:secondaryHit,damage:arrow.damage*echo.ratio};
       g.relic.after(g,echo,0,()=>{
-        if(g.build.weapons.bow && state.arrows.length<spec.arrowCap)state.arrows.push(copy);
+        if (g.build.weapons.bow && state.arrows.length < spec.arrowCap) {
+          state.arrows.push(copy);
+          g.feedback.special("bow", g.time);
+        }
       });
     }
     if (stats.echo && !cast.echo && state.echoes.length < spec.echoCap) {
@@ -286,6 +290,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
   const angle = Math.atan2(target.z - p.z, target.x - p.x);
   const reach = clamp(dist(p, target) + 2.8, 4.7, spec.range);
   const side = C.arena - 0.45;
+  g.feedback.special("disc", g.time);
   const copies=g.relic.plan(g, target);
   for (let i = 0; i < stats.count; i++) {
     const direction =
@@ -328,6 +333,7 @@ function launchDiscs(g: Game, level: number, scale: number, intervalScale: numbe
         copy.starts=g.time;
         copy.ends=g.time+spec.outwardTime;
         state.discs.push(copy);
+        g.feedback.special("disc", g.time);
       });
     }
   }
@@ -367,6 +373,7 @@ function planReturn(g: Game, d: Disc) {
 }
 
 function startReturn(g: Game, d: Disc) {
+  g.feedback.special("return", g.time);
   d.stage = "return";
   d.returnUntil = g.time + weapons.disc.returnTime;
   planReturn(g, d);

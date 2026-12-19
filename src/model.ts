@@ -257,6 +257,7 @@ export class Game {
   }
   dash(axis?: Point) {
     if (!this.abilities.activateDash(this, axis)) return false;
+    this.feedback.special("dash", this.time);
     this.relic.dash(this);
     return true;
   }

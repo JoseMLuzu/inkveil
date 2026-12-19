@@ -33,6 +33,7 @@ export function updateKusarigama(
 
   if (start > g.kusarigamaAngle) g.relic.orbitCopies = undefined;
   function strike(enemy: import("./types").Enemy, amount:number) {
+    g.feedback.special("kusarigama", g.time);
     hurt(g,enemy,amount,"ink-hit",true,criticalChance);
     const id=enemy.id;
     for (const copy of (g.relic.orbitCopies ??= g.relic.plan(g, enemy))) {
