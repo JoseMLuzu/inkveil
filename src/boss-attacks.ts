@@ -105,6 +105,7 @@ export class BossAttacks {
           e.dx = Math.atan2(g.player.z - e.z, g.player.x - e.x);
         }
         if (e.timer <= 0) {
+          g.feedback.special(g.scenarioId === "jardin_de_tinta" ? "petals" : "paper-land", g.time);
           const ring = g.bossPattern % 2 === 0;
           const count = volleySize(g.bossPattern);
           const speed = ring ? AI.bossRingSpeed : AI.bossFanSpeed;
@@ -143,7 +144,8 @@ export class BossAttacks {
       if (c.id < 2) {
         g.feedback.special("binding-slam", g.time);
         g.feedback.impact(e.x, e.z, g.time, c.id === 1 ? .86 : .63);
-      } else g.feedback.special(c.id === 2 ? "ink-seam" : "quill-line", g.time);
+      } else if (c.id === 2) g.feedback.special("ink-seam", g.time);
+      else if (c.id === 5) g.feedback.special("thorns", g.time);
     }
     if (
       c.id === 0 &&
@@ -160,6 +162,7 @@ export class BossAttacks {
     if (c.id === 3) {
       for (let wave = 0; wave < rules.petalWaves; wave++) {
         if (!crossed(spec.hit + wave * rules.waveGap)) continue;
+        g.feedback.special("petals", g.time);
         for (let i = 0; i < rules.petals; i++) {
           const a = c.angle + (i * Math.PI * 2) / rules.petals + wave * rules.petalTurn;
           const dx = Math.cos(a),
@@ -189,7 +192,7 @@ export class BossAttacks {
           e.z = from.z + (point.z - from.z) * progress;
         }
         if (crossed(begin + rules.jump + rules.bloom)) {
-          g.feedback.special("margin-seal", g.time);
+          g.feedback.special("bloom", g.time);
           if (dist(point, p) <= rules.flowerRadius) hit();
         }
       });

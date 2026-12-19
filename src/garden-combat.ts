@@ -69,6 +69,7 @@ export function gardenWave(g: Game, roll: number) {
 }
 
 function start(g: Game, e: Enemy, aim: Point, d: number) {
+  if (e.kind === K.runner || e.kind === K.scarecrow) g.feedback.special("warning", g.time);
   const spec = gardenEntry(e.kind);
   const dx = d ? (aim.x - e.x) / d : e.facing,
     dz = d ? (aim.z - e.z) / d : 0;
@@ -143,6 +144,7 @@ export function gardenAction(
       }
     }
     if (e.kind === K.graft) {
+      g.feedback.special("spit", g.time);
       for (const delta of rules.spread) {
         const angle = Math.atan2(a.dz, a.dx) + delta;
         const dx = Math.cos(angle),

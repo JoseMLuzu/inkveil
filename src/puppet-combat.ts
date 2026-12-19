@@ -112,7 +112,11 @@ export function advancePuppet(g: Game, e: Enemy, c: PuppetCast, dt: number) {
             : c.clip.id === "rodante"
               ? c.end
               : c.origin;
-      g.feedback.special(c.clip.id === "decorado" ? "binding-pull" : "binding-slam", g.time);
+      const sound = c.clip.id === "mascaras" || c.clip.id === "rodante" ? "porcelain"
+        : c.clip.id === "barrido" ? "scrape"
+        : c.clip.id === "zancada" ? "wood-step"
+        : c.clip.id === "decorado" ? "binding-pull" : "binding-slam";
+      g.feedback.special(sound, g.time);
       g.feedback.impact(q.x, q.z, g.time, i === times.length - 1 ? 0.65 : 0.36);
     }
   switch (c.clip.id) {
@@ -156,6 +160,7 @@ export function advancePuppet(g: Game, e: Enemy, c: PuppetCast, dt: number) {
       });
       break;
     case "rodante": {
+      if (crosses(r.launch)) g.feedback.special("roll", g.time);
       if (t < r.launch || prev > hit) break;
       const sample = (at: number) => between(c.origin, c.end, unit((at - r.launch) / (hit - r.launch)));
       const a = sample(prev),

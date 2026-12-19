@@ -96,7 +96,7 @@ export function updateHordes(g: Game, dt: number, view?: GroundView) {
         g.garden.slow=1;
         g.shots=g.shots.filter(s=>s.style!=="thorn");
       }
-      g.feedback.special("quill-write", g.time);
+      g.feedback.special("summon", g.time);
     }
   }
   if (g.bossSketch && g.time < C.bossAt) return;
@@ -106,7 +106,7 @@ export function updateHordes(g: Game, dt: number, view?: GroundView) {
       g.bossSpawned = true;
       g.bossEnteredAt = g.time;
       g.bossSketch = undefined;
-      g.feedback.special("margin-seal", g.time);
+      g.feedback.special("entrance", g.time);
     }
   }
   const garden=g.scenarioId==="jardin_de_tinta";
@@ -158,6 +158,7 @@ export function updateEnemies(
     if (!plant && canBeginAttack(e, d)) {
       const side = aim.x - e.x;
       if (Math.abs(side) > 0.08) e.facing = Math.sign(side);
+      if (e.kind === Kind.tachon || e.kind === Kind.recorte) g.feedback.special("warning", g.time);
       beginAttack(e, aim);
       continue;
     }

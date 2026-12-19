@@ -70,6 +70,7 @@ export function advanceAttack(
   const p = g.player;
   if (!a.fired && a.age + 1e-8 >= clip.event) {
     a.fired = true;
+    if (e.kind === Kind.errata || e.kind === Kind.devorador) g.feedback.special("spit", g.time);
     switch (e.kind) {
       case Kind.borron:
         if (dist(e, p) <= enemyTuning.borron.range)
