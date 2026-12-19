@@ -51,6 +51,12 @@ The game saves the balance and ranks to `inkveil.legacy.v1` in browser local sto
 
 Story fragments award experience. The three fragment designs represent values under 10 XP, from 10 to 39 XP, and 40 XP or higher.
 
+## Sound
+
+The first click, tap or key press unlocks audio. Use the speaker on the cover to listen before selecting a menu item. **Opciones → Sonido** and the pause settings have independent music and effect sliders. **Archivo → Armas** plays the weapon sound when you replay an attack. The game saves audio preferences locally.
+
+The [audio source guide](scripts/audio/README.md) covers the seven original music loops, effects bank and mixer.
+
 ## Characters and specials
 
 - **El Peregrino** starts with 100 health and Katana de tinta. **Página en blanco** has a 7-second cooldown. The wave hits once, erases hostile shots, and pushes surviving enemies. The boss resists the push.
