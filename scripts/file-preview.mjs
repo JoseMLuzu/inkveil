@@ -9,7 +9,7 @@ await build({
   format: "iife",
   outfile: "dist/file-preview.js",
   minify: true,
-  loader: { ".png": "dataurl", ".jpg": "dataurl", ".svg": "dataurl" },
+  loader: { ".wav": "dataurl", ".mp3": "dataurl", ".png": "dataurl", ".jpg": "dataurl", ".svg": "dataurl" },
   plugins: [
     {
       name: "inline-game-sprites",
